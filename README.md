@@ -2,7 +2,9 @@
 
 **Select a FIT or GPX file in Finder. Press the space bar. Explore the route on a geographic map.**
 
-![FIT workflow illustration: select a FIT recording, press space, and explore a geographic route overview with start and finish markers. GPX files use the same workflow.](docs/assets/fit-preview-workflow.svg)
+![Quick Look preview of GrindGrindGrindGrindGrindGrind.fit showing its route near Quincy and Taylorsville, recorded statistics, start and finish markers, and Fit Route control.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/801e558f-d8e6-4922-6859-fea39b136c00/full)
+
+![Quick Look preview of DONUTS-RCC-FRIDAY-2343767472.fit showing its route through Santa Monica, Venice, Marina del Rey and the coast near LAX, recorded statistics, and Fit Route control.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/85a043a0-b5b8-4d2f-1b07-3d7362982c00/full)
 
 <p align="center">
   <img alt="Platform: macOS 15 or later" src="https://img.shields.io/badge/macOS-15%2B-1263ff?style=flat-square" />
@@ -13,7 +15,7 @@
 
 FIT Preview is a native macOS app with an embedded Quick Look extension for FIT activity and course files and GPX tracks and routes. It reads the recording on your Mac and draws its route over a labeled Apple Maps basemap.
 
-The illustrations explain the workflow and data flow. They are diagrams; visual acceptance of the installed Quick Look interface is still pending. See the [verification record](docs/VERIFICATION.md).
+The screenshots above show the installed Quick Look extension previewing two real FIT files. The data-flow diagram below explains local decoding and map imagery. See the [verification notes](docs/VERIFICATION.md).
 
 ## What appears in the preview
 
@@ -29,7 +31,7 @@ The illustrations explain the workflow and data flow. They are diagrams; visual 
 
 ## Get started
 
-[**Download FIT Preview for macOS**](https://github.com/bleeckerj/nfl-fit-file-preview/releases/download/v1.0.0-preview.2/FIT-Preview-1.0.0-preview.2-universal.dmg)
+[**Download FIT Preview for macOS**](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.0.0-preview.2)
 
 The development prerelease supports FIT and GPX files on macOS 15 or later, with Apple silicon and Intel executables. It is Developer ID-signed and **not notarized**. Independent installation on another Mac and runtime behavior on Intel and macOS 15 remain unverified. See the [release notes and checksums](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.0.0-preview.2).
 
