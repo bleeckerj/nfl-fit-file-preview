@@ -2,9 +2,13 @@
 
 **Select a FIT or GPX file in Finder. Press the space bar. Explore the route on a geographic map.**
 
-![Quick Look preview of GrindGrindGrindGrindGrindGrind.fit showing its route near Quincy and Taylorsville, recorded statistics, start and finish markers, and Fit Route control.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/801e558f-d8e6-4922-6859-fea39b136c00/full)
+### FIT file preview
 
-![Quick Look preview of DONUTS-RCC-FRIDAY-2343767472.fit showing its route through Santa Monica, Venice, Marina del Rey and the coast near LAX, recorded statistics, and Fit Route control.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/85a043a0-b5b8-4d2f-1b07-3d7362982c00/full)
+![Actual Quick Look preview of a FIT file showing its recorded coastal route, distance, activity time, and map controls.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/34222f95-f3fe-4b92-ed59-55e13e863b00/full)
+
+### GPX file preview
+
+![Actual Quick Look preview of a GPX file showing its route along Malibu and into the Santa Monica Mountains, approximate distance, elapsed time, and map controls.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/badd1de5-42eb-4855-5a87-d3c465d34f00/full)
 
 <p align="center">
   <img alt="Platform: macOS 15 or later" src="https://img.shields.io/badge/macOS-15%2B-1263ff?style=flat-square" />
@@ -15,7 +19,7 @@
 
 FIT Preview is a native macOS app with an embedded Quick Look extension for FIT activity and course files and GPX tracks and routes. It reads the recording on your Mac and draws its route over a labeled Apple Maps basemap.
 
-The screenshots above show the installed Quick Look extension previewing two real FIT files. The data-flow diagram below explains local decoding and map imagery. See the [verification notes](docs/VERIFICATION.md).
+The screenshots above show the installed Quick Look extension previewing a real FIT file and a real GPX file. The example filenames preserve the privacy of the source filenames. The data-flow diagram below explains local decoding and map imagery. See the [verification notes](docs/VERIFICATION.md).
 
 ## What appears in the preview
 
