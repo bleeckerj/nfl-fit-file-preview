@@ -14,7 +14,7 @@ struct SetupView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Text("Select a .fit or .gpx file in Finder and press the space bar. The preview shows the route on a map, with distance and time when available. GPX distance is approximate; GPX time is elapsed time within each segment.")
+            Text("Select a .fit or .gpx file in Finder and press the space bar. The preview shows the route, available distance and time, ascent and descent, and a static elevation profile. Choose Show details for coordinates, stored names, and sensor summaries. GPX distance is approximate; GPX time is elapsed time within each segment.")
                 .fixedSize(horizontal: false, vertical: true)
             Text("If Finder shows only a file icon, enable FIT Route Preview under System Settings → General → Login Items & Extensions → Quick Look. Keep this app in your Applications folder.")
                 .fixedSize(horizontal: false, vertical: true)

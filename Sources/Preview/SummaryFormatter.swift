@@ -27,6 +27,12 @@ enum SummaryFormatter {
                 items.append("\(summary.durationIsElapsed ? "Elapsed" : "Activity time"): \(text)")
             }
         }
+        if let ascent = summary.metadata.elevation.ascent {
+            items.append(MetadataFormatter.ascentText(ascent, symbol: "↑"))
+        }
+        if let descent = summary.metadata.elevation.descent {
+            items.append(MetadataFormatter.ascentText(descent, symbol: "↓"))
+        }
         return items.isEmpty ? "No recorded summary available" : items.joined(separator: "   ·   ")
     }
 }

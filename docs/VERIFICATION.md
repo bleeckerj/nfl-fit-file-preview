@@ -32,6 +32,18 @@ Verified October 1, 2026, on macOS 27.0.1 with Xcode 27 and Apple Swift 6.4.
 - The rebuilt local Debug app was installed with the previous installation backed up. The downloadable prerelease is not notarized.
 - Visible Finder preview behavior remains on the acceptance checklist below.
 
+## Metadata display verification — October 28, 2026
+
+- The full suite passed 55 tests, including the real FIT integration sample. After strengthening native UI coverage, both targeted native tests passed: details disclosure/scrolling/reset at 600 × 480, 900 × 620, and 1200 × 800; and chart drawing for flat and below-sea-level profiles in light and dark appearances.
+- Metadata fixtures cover enhanced FIT elevation/speed fallback, supplied-summary precedence, indoor sensors, recording-device selection, invalid sensor values, per-session sensor averages, summary-first timestamp attribution, and avoidance of lap/session double counting.
+- GPX fixtures cover selected-track names, document fallback, multiple names, bounded text, CDATA, GPX 1.0, Garmin TrackPointExtension v1/v2 sensors, foreign/nested extension isolation, partial elevation coverage, and 25,000 elevation-bearing points.
+- Calculation and presentation tests cover the 3-meter elevation deadband, segment-gap exclusion, valid zero and negative elevations, chart reduction preserving peaks, copyable coordinates, regional length/temperature units, and elapsed-average speed labels.
+- The real FIT sample decoded 6,491 GPS points in approximately 1.55 seconds during the final full-suite run.
+- The native host app and Quick Look extension built successfully. Strict code-signature verification passed for the local Debug app and embedded extension; this build uses ad hoc signing.
+- The command-line route exporter compiled successfully with the new formatter dependency. No map image was exported during this verification.
+- Documentation prose checks, shell syntax checks, and whitespace checks passed. Build and test logs remain in the ignored `.build` folder as `metadata-build.log`, `metadata-tests.log`, `metadata-ui-tests.log`, and `metadata-exporter-build.log`.
+- The installed app and extension were not replaced. These automated native view checks do not establish Finder-hosted appearance, live basemap behavior, keyboard navigation, or coordinate copying through the system clipboard. The new metadata layout still needs those checks in the installed extension. No servers were started or reused.
+
 ## Remaining visual acceptance
 
 The desktop was initially locked. After it became available, concurrent Finder activity prevented completing a controlled Finder space-bar check. The separate CLI preview window also timed out in the accessibility tool. No rendered map screenshot was accepted as verification.

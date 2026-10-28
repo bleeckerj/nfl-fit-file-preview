@@ -29,6 +29,9 @@ The screenshots above show the installed Quick Look extension previewing a real 
 | **Interactive map** | Pan, zoom, and use **Fit Route** to return to the overview. |
 | **Start and finish** | Markers identify the first and last valid GPS positions. |
 | **Recorded summary** | Shows available date, distance, and time. GPX distance is approximate and GPX duration is labeled Elapsed. |
+| **Route metadata** | Shows stored route names, ascent/descent, elevation range, activity type, and source/device information when available. |
+| **Elevation profile** | A static chart below the map shows elevation against geographic distance, preserving segment breaks and missing elevations. |
+| **Expandable details** | Select **Show details** for copyable start/finish coordinates, stored descriptions, sensor summaries, and session details. |
 | **GPS gaps and pauses** | Missing positions, FIT timer stops and session boundaries, and GPX track segments remain separate. |
 | **Files without GPS** | Displays an explanation and any available summary, including indoor activities and settings files. |
 | **Invalid files** | Displays a readable error for unreadable, malformed, or oversized recordings. |
@@ -89,6 +92,18 @@ The installer stages and verifies the new app, saves the previous FIT Preview bu
 
 Activity time uses complete FIT session timer totals. When those are unavailable, complete session elapsed totals are labeled **Elapsed**. Large gaps between record timestamps are never interpreted as activity time. Missing summary fields remain absent; course files without sessions can use their recorded distance field.
 
+### Metadata and elevation
+
+The preview uses stored names from the displayed track or route, falling back to the document name and then the filename. It does not look up place names online. Start and finish coordinates appear in decimal degrees in selectable details. Measurement units follow the Mac's regional measurement settings.
+
+FIT ascent and descent prefer complete session totals. When totals are unavailable, the preview estimates climbing and descending from point elevations only if every displayed GPS point has an elevation. The estimate uses a 3-meter vertical deadband within each segment and is labeled **Estimated**. Small changes accumulate against the last accepted elevation until they reach 3 meters. Estimated totals can differ from the recording device's totals.
+
+The elevation profile uses geographic distance measured between adjacent GPS points, excluding gaps; this can differ from the file's supplied distance. Missing elevations and segment boundaries break the chart. Details identify partial elevation coverage. Minimum and maximum values calculated from available point elevations are labeled as sample values. Flat and below-sea-level profiles are supported.
+
+FIT details include available speed, heart rate, cadence, power, sensor temperature, and energy summaries. File-supplied summaries take precedence. Fallback sensor summaries are explicitly labeled **Sample average**, **Sample maximum**, or **Sample minimum**; averages give equal weight to each available sample and may cover only part of the activity. Sensor temperature describes the device reading, not weather conditions. Files with multiple FIT sessions show sensor summaries per session rather than a combined average. Indoor files can show summaries without a GPS route.
+
+GPX Garmin TrackPointExtension v1/v2 heart rate, cadence, and air temperature are supported. Other vendor sensor extensions are ignored. When distance and a valid duration are available without a supplied average speed, details calculate an average from those totals; **Elapsed average speed** includes pauses represented by that duration. Moving time and GPS-derived maximum speed are not inferred.
+
 GPX 1.0 and 1.1 tracks and routes use the same map. When a file contains both, valid track points take precedence over the planned route. Each track segment and route remains separate; invalid coordinates split the line. Standalone waypoints are not connected into a route, so waypoint-only files show the no-route explanation.
 
 GPX distance is estimated from adjacent coordinates within each segment and labeled **Approx.** It excludes elevation and the gaps between segments. **Elapsed** sums timestamp differences within segments only when all displayed points have valid, nondecreasing timestamps. Missing or reversed times leave duration absent. The date uses the first available displayed point timestamp, falling back to GPX metadata time. XML external resources are never fetched and custom internal entity declarations are rejected. The [GPX schema](https://www.topografix.com/GPX/1/1/) documents the source format.
@@ -139,7 +154,9 @@ bash scripts/test.sh /path/to/recording.fit
 
 The second command copies the recording to the ignored `.build/Verification` folder. Activity recordings and build artifacts are excluded from Git.
 
-**Latest verification, October 25, 2026: 38 tests passed, including 15 GPX tests.** GPX coverage includes tracks and routes, namespaces, segment boundaries, estimated distance, elapsed time, external entity isolation, invalid XML, file dispatch, cancellation, size limits, and 25,000 points.
+**Metadata verification, October 28, 2026: 55 full-suite tests passed, followed by two targeted native UI tests.** Coverage includes supplied versus estimated elevation totals, sensor summaries, multiple FIT sessions, GPX extension namespaces and CDATA, regional units, 25,000 elevation-bearing points, details scrolling and reset behavior, and chart drawing in light and dark appearances. The app and extension built successfully. The updated native preview has not been visually checked in Finder; see the [verification notes](docs/VERIFICATION.md).
+
+**GPX verification, October 25, 2026: 38 tests passed, including 15 GPX tests.** GPX coverage includes tracks and routes, namespaces, segment boundaries, estimated distance, elapsed time, external entity isolation, invalid XML, file dispatch, cancellation, size limits, and 25,000 points.
 
 **Original FIT verification: 23 tests passed.** Coverage includes binary decoding, compressed timestamp rollover, big-endian records, developer payload preservation, CRC failures, malformed definitions, missing GPS, valid zero coordinates, multiple sessions, pause gaps, cancellation, date-line geometry, and a 25,000-point recording. A real OMATA recording with **6,491 GPS points** decoded in approximately **one second** on the development Mac.
 
@@ -163,7 +180,7 @@ A notarized release still needs:
 - Hardened runtime, notarization, and a stapled approval ticket.
 - Clean-install and Finder checks on another Mac, including supported macOS versions and any advertised CPU architectures.
 
-The app supports FIT and GPX route previews. Elevation charts, playback, and Finder thumbnails are outside the current implementation.
+The app supports FIT and GPX route previews with optional metadata and a static elevation chart. Playback and Finder thumbnails are outside the current implementation.
 
 ## Project configuration and dependencies
 

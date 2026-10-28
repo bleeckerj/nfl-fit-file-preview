@@ -20,10 +20,18 @@ struct RouteSummary: Sendable {
     let durationSeconds: Double?
     let durationIsElapsed: Bool
     var distanceIsEstimated = false
+    var metadata = RouteMetadata()
 
     var start: RouteCoordinate? { segments.first?.first }
     var end: RouteCoordinate? { segments.last?.last }
     var pointCount: Int { segments.reduce(0) { $0 + $1.count } }
+
+    var calculatedAverageSpeed: RouteMetric? {
+        guard metadata.sessions.isEmpty,
+              metadata.sensors.first(where: { $0.kind == .speed })?.average?.origin != .file,
+              let distanceMeters, let durationSeconds, durationSeconds > 0 else { return nil }
+        return RouteMetric(distanceMeters / durationSeconds, origin: .estimated)
+    }
 }
 
 enum FITPreviewError: LocalizedError {

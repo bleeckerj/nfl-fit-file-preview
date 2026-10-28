@@ -2,18 +2,24 @@ import AppKit
 
 final class RoutePreviewView: NSView {
     private let titleLabel = NSTextField(labelWithString: "Route")
+    private let filenameLabel = NSTextField(labelWithString: "")
     private let detailsLabel = NSTextField(wrappingLabelWithString: "")
     private let messageLabel = NSTextField(wrappingLabelWithString: "")
     private let fitButton = NSButton(title: "Fit Route", target: nil, action: nil)
     private let routeMap = RouteMapView()
+    private let chart = ElevationChartView()
+    private let metadataDetails = MetadataDetailsView()
     private let content = NSView()
+    private let layout = NSStackView()
 
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
-        layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
         titleLabel.font = .systemFont(ofSize: 17, weight: .semibold)
         titleLabel.lineBreakMode = .byTruncatingMiddle
+        filenameLabel.font = .systemFont(ofSize: 11)
+        filenameLabel.textColor = .secondaryLabelColor
+        filenameLabel.lineBreakMode = .byTruncatingMiddle
         detailsLabel.font = .systemFont(ofSize: 12)
         detailsLabel.textColor = .secondaryLabelColor
         messageLabel.alignment = .center
@@ -23,68 +29,110 @@ final class RoutePreviewView: NSView {
         fitButton.target = self
         fitButton.action = #selector(fitRoute)
         fitButton.setAccessibilityHelp("Show the entire recorded route")
-        [titleLabel, detailsLabel, fitButton, content].forEach {
-            $0.translatesAutoresizingMaskIntoConstraints = false
-            addSubview($0)
+        let heading = NSStackView(views: [titleLabel, filenameLabel, detailsLabel])
+        heading.orientation = .vertical
+        heading.alignment = .leading
+        heading.spacing = 5
+        let header = NSView()
+        for view in [heading, fitButton] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            header.addSubview(view)
         }
-        [routeMap, messageLabel].forEach {
-            $0.translatesAutoresizingMaskIntoConstraints = false
-            content.addSubview($0)
+        layout.orientation = .vertical
+        layout.alignment = .leading
+        layout.spacing = 0
+        layout.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(layout)
+        for view in [header, content, chart, metadataDetails] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            layout.addArrangedSubview(view)
+            view.widthAnchor.constraint(equalTo: layout.widthAnchor).isActive = true
         }
+        for view in [routeMap, messageLabel] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            content.addSubview(view)
+        }
+        let chartHeight = chart.heightAnchor.constraint(equalToConstant: 110)
+        chartHeight.priority = .defaultHigh
+        let mapHeight = content.heightAnchor.constraint(greaterThanOrEqualToConstant: 100)
+        mapHeight.priority = .defaultHigh
         NSLayoutConstraint.activate([
-            titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 20),
-            titleLabel.topAnchor.constraint(equalTo: topAnchor, constant: 16),
-            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: fitButton.leadingAnchor, constant: -16),
-            fitButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -20),
-            fitButton.centerYAnchor.constraint(equalTo: titleLabel.centerYAnchor),
-            detailsLabel.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
-            detailsLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -20),
-            detailsLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 6),
-            content.topAnchor.constraint(equalTo: detailsLabel.bottomAnchor, constant: 16),
-            content.leadingAnchor.constraint(equalTo: leadingAnchor),
-            content.trailingAnchor.constraint(equalTo: trailingAnchor),
-            content.bottomAnchor.constraint(equalTo: bottomAnchor),
+            layout.leadingAnchor.constraint(equalTo: leadingAnchor),
+            layout.trailingAnchor.constraint(equalTo: trailingAnchor),
+            layout.topAnchor.constraint(equalTo: topAnchor),
+            layout.bottomAnchor.constraint(equalTo: bottomAnchor),
+            heading.leadingAnchor.constraint(equalTo: header.leadingAnchor, constant: 20),
+            heading.topAnchor.constraint(equalTo: header.topAnchor, constant: 16),
+            heading.bottomAnchor.constraint(equalTo: header.bottomAnchor, constant: -12),
+            heading.trailingAnchor.constraint(equalTo: fitButton.leadingAnchor, constant: -16),
+            detailsLabel.widthAnchor.constraint(equalTo: heading.widthAnchor),
+            titleLabel.widthAnchor.constraint(equalTo: heading.widthAnchor),
+            filenameLabel.widthAnchor.constraint(equalTo: heading.widthAnchor),
+            fitButton.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: -20),
+            fitButton.topAnchor.constraint(equalTo: heading.topAnchor),
             routeMap.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             routeMap.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             routeMap.topAnchor.constraint(equalTo: content.topAnchor),
             routeMap.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             messageLabel.centerXAnchor.constraint(equalTo: content.centerXAnchor),
             messageLabel.centerYAnchor.constraint(equalTo: content.centerYAnchor),
-            messageLabel.widthAnchor.constraint(lessThanOrEqualTo: content.widthAnchor, multiplier: 0.8)
+            messageLabel.widthAnchor.constraint(lessThanOrEqualTo: content.widthAnchor, multiplier: 0.8),
+            chart.heightAnchor.constraint(greaterThanOrEqualToConstant: 60), chartHeight, mapHeight
         ])
+        metadataDetails.limitHeight(relativeTo: self)
+        loading(filename: "Route")
         showMessage("Select a FIT or GPX file to preview its route.")
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    override func updateLayer() {
+        layer?.backgroundColor = NSColor.textBackgroundColor.cgColor
+    }
+
     func loading(filename: String) {
         titleLabel.stringValue = filename
+        titleLabel.toolTip = filename
+        filenameLabel.stringValue = ""
+        filenameLabel.isHidden = true
         detailsLabel.stringValue = ""
+        resetMetadata()
         showMessage("Reading recorded route…")
     }
 
     func display(_ summary: RouteSummary) {
-        titleLabel.stringValue = summary.filename
+        titleLabel.stringValue = summary.metadata.name ?? summary.filename
+        titleLabel.toolTip = titleLabel.stringValue
+        filenameLabel.stringValue = summary.filename
+        filenameLabel.isHidden = summary.metadata.name == nil
         detailsLabel.stringValue = SummaryFormatter.details(for: summary)
+        chart.display(summary.metadata.elevation)
+        metadataDetails.display(MetadataFormatter.sections(for: summary))
         guard summary.start != nil else {
             showMessage("No GPS route in this file.\nIndoor activities, settings, and summary files may contain no positions.")
             return
         }
         messageLabel.isHidden = true
         routeMap.isHidden = false
-        fitButton.isHidden = false
+        fitButton.isEnabled = true
         routeMap.display(summary)
     }
 
     func showError(_ error: Error) {
         detailsLabel.stringValue = ""
+        resetMetadata()
         showMessage(error.localizedDescription)
+    }
+
+    private func resetMetadata() {
+        chart.display(RouteElevation())
+        metadataDetails.reset()
     }
 
     private func showMessage(_ message: String) {
         routeMap.reset()
         routeMap.isHidden = true
-        fitButton.isHidden = true
+        fitButton.isEnabled = false
         messageLabel.stringValue = message
         messageLabel.isHidden = false
     }

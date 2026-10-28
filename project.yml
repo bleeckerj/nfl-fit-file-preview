@@ -93,7 +93,7 @@ targets:
   FITPreviewTests:
     type: bundle.unit-test
     platform: macOS
-    sources: [Tests, Sources/Core, Sources/Preview/RouteMapGeometry.swift, Sources/Preview/SummaryFormatter.swift]
+    sources: [Tests, Sources/Core, Sources/Preview]
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.nearfuturelaboratory.fitpreview.tests
       GENERATE_INFOPLIST_FILE: YES

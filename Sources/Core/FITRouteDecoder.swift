@@ -38,12 +38,14 @@ enum FITRouteDecoder {
         } catch {
             throw FITPreviewError.malformed
         }
-        return listener.summary(filename: filename)
+        return try listener.summary(filename: filename)
     }
 }
 
 private final class RouteListener: MesgListener {
     private var builder = RouteSegmentBuilder()
+    private var elevations = RouteElevationAccumulator()
+    private var metadata = FITMetadataAccumulator()
     private var firstDate: Date?
     private var sessionDates: [Date] = []
     private var sessionDistances: [Double?] = []
@@ -53,6 +55,7 @@ private final class RouteListener: MesgListener {
 
     func onMesg(_ mesg: Mesg) throws {
         try Task.checkCancellation()
+        metadata.read(mesg)
         switch mesg.mesgNum {
         case MesgNum.record.rawValue:
             let record = RecordMesg(mesg: mesg)
@@ -63,11 +66,14 @@ private final class RouteListener: MesgListener {
             guard let latitude = record.getPositionLat(), let longitude = record.getPositionLong(),
                   latitude != Int32.max, longitude != Int32.max else {
                 builder.split()
+                elevations.split()
                 return
             }
             let degreesPerSemicircle = 180.0 / 2_147_483_648.0
-            builder.append(RouteCoordinate(latitude: Double(latitude) * degreesPerSemicircle,
-                                           longitude: Double(longitude) * degreesPerSemicircle))
+            let coordinate = RouteCoordinate(latitude: Double(latitude) * degreesPerSemicircle,
+                                             longitude: Double(longitude) * degreesPerSemicircle)
+            builder.append(coordinate)
+            elevations.append(coordinate, altitude: record.getEnhancedAltitude() ?? record.getAltitude())
         case MesgNum.session.rawValue:
             let session = SessionMesg(mesg: mesg)
             if let start = date(session.getStartTime()) { sessionDates.append(start) }
@@ -76,19 +82,21 @@ private final class RouteListener: MesgListener {
             elapsedDurations.append(nonnegative(session.getTotalElapsedTime()))
             recordDistance = nil
             builder.split()
+            elevations.split()
         case MesgNum.event.rawValue:
             let event = EventMesg(mesg: mesg)
             if event.getEvent() == .timer,
                let type = event.getEventType(),
                [.stop, .stopAll, .stopDisable, .stopDisableAll].contains(type) {
                 builder.split()
+                elevations.split()
             }
         default:
             break
         }
     }
 
-    func summary(filename: String) -> RouteSummary {
+    func summary(filename: String) throws -> RouteSummary {
         let timer = completeTotal(timerDurations)
         let elapsed = completeTotal(elapsedDurations)
         let distance = completeTotal(sessionDistances)
@@ -98,7 +106,8 @@ private final class RouteListener: MesgListener {
                             date: sessionDates.min() ?? firstDate,
                             distanceMeters: distance ?? fallbackDistance,
                             durationSeconds: timer ?? elapsed,
-                            durationIsElapsed: timer == nil && elapsed != nil)
+                            durationIsElapsed: timer == nil && elapsed != nil,
+                            metadata: try metadata.finish(elevation: elevations.finish()))
     }
 
     private func nonnegative(_ value: Double?) -> Double? {
