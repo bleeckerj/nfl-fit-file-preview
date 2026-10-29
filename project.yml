@@ -91,6 +91,11 @@ targets:
       - name: Bundle MapLibre resources
         script: 'bash "$SRCROOT/scripts/bundle-maplibre.sh"'
         basedOnDependencyAnalysis: false
+        outputFiles:
+          - '$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/MapLibre.html'
+          - '$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/MapLibreConfiguration.json'
+          - '$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/MapLibre-LICENSE.txt'
+          - '$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/MapLibreLicenses'
     dependencies:
       - package: GarminFIT
         product: FITSwiftSDK
@@ -105,6 +110,11 @@ targets:
       - name: Bundle MapLibre resources
         script: 'bash "$SRCROOT/scripts/bundle-maplibre.sh"'
         basedOnDependencyAnalysis: false
+        outputFiles:
+          - '$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/MapLibre.html'
+          - '$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/MapLibreConfiguration.json'
+          - '$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/MapLibre-LICENSE.txt'
+          - '$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/MapLibreLicenses'
     dependencies:
       - package: GarminFIT
         product: FITSwiftSDK

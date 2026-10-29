@@ -4,7 +4,7 @@ import { resolve, join } from 'node:path';
 import { readConfiguration } from './maplibre-config.mjs';
 const root = resolve(import.meta.dirname, '..');
 const output = process.argv[2] || join(root, '.build/MapLibre');
-const config = readConfiguration(join(root, 'Configuration/MapLibre.local.json'));
+const config = readConfiguration(join(root, 'Configuration/MapLibre.local.json'), process.argv[3] || 'Debug');
 const worker = await build({ entryPoints: [join(root, 'node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs')],
   bundle: true, format: 'esm', minify: true, write: false, legalComments: 'inline' });
 const app = await build({ entryPoints: [join(root, 'WebMap/map.ts')], bundle: true,

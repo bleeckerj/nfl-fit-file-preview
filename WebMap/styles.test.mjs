@@ -27,3 +27,7 @@ test('missing configuration has no provider requests; secret tokens are rejected
   assert.deepEqual(readConfiguration('.build/definitely-missing-map-config.json'), {});
   for (const value of ['sk.secret', '', null, 'pk.token with spaces']) assert.throws(() => publicToken(value));
 });
+
+test('Release builds never read local developer credentials', () => {
+  assert.deepEqual(readConfiguration('Configuration/MapLibre.local.json', 'Release'), {});
+});

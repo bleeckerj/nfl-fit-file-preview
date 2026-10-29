@@ -5,7 +5,8 @@ export function publicToken(value) {
   }
   return value;
 }
-export function readConfiguration(path) {
+export function readConfiguration(path, configuration = "Debug") {
+  if (configuration !== "Debug") return {};
   try {
     const value = JSON.parse(readFileSync(path, 'utf8'));
     return { publicToken: publicToken(value.publicToken) };

@@ -8,7 +8,9 @@ Blackbird uses Overland Traces' monochrome Mapbox satellite recipe: saturation â
 
 Use Node.js 22 or later and run `npm ci` once in the project folder. MapLibre GL JS 6.10.0 and the resource bundler are pinned in the package lockfile. Xcode and `bash scripts/build.sh` run the same resource build phase. Garmin's native dependencies still use Swift Package Manager.
 
-Create the ignored file `Configuration/MapLibre.local.json` with a `publicToken` field containing your dedicated public Mapbox token. Use your own `pk.` token with read permissions for satellite imagery. Secret `sk.` tokens are rejected. Do not commit the local configuration or generated resources. Rebuild after changing configuration; Xcode copies the inspectable public token into the extension bundle, and Mapbox requests include it.
+For Debug development builds, create the ignored file `Configuration/MapLibre.local.json` with a `publicToken` field containing your dedicated public Mapbox token. Use your own `pk.` token with read permissions for satellite imagery. Secret `sk.` tokens are rejected. Do not commit the local configuration or generated resources. Rebuild after changing configuration; Xcode copies the inspectable public token into the extension bundle, and Mapbox requests include it.
+
+Julian authorized reuse of the OVERLAND TRACES public token for personal development. It is stored only in the ignored local configuration. Release and other non-Debug builds omit that configuration automatically. Public releases must use end users' own tokens; a user-facing token setup interface remains future work before distributing MapLibre-enabled builds.
 
 Without this file, the build succeeds with Apple Maps and disabled MapLibre choices. A visible setup hint explains the requirement. Invalid configuration fails the build with a message that excludes the supplied value.
 
