@@ -87,6 +87,10 @@ targets:
       PRODUCT_BUNDLE_IDENTIFIER: com.nearfuturelaboratory.fitpreview.quicklook
       APPLICATION_EXTENSION_API_ONLY: YES
       SKIP_INSTALL: YES
+    preBuildScripts:
+      - name: Bundle MapLibre resources
+        script: 'bash "$SRCROOT/scripts/bundle-maplibre.sh"'
+        basedOnDependencyAnalysis: false
     dependencies:
       - package: GarminFIT
         product: FITSwiftSDK
@@ -97,6 +101,10 @@ targets:
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.nearfuturelaboratory.fitpreview.tests
       GENERATE_INFOPLIST_FILE: YES
+    preBuildScripts:
+      - name: Bundle MapLibre resources
+        script: 'bash "$SRCROOT/scripts/bundle-maplibre.sh"'
+        basedOnDependencyAnalysis: false
     dependencies:
       - package: GarminFIT
         product: FITSwiftSDK

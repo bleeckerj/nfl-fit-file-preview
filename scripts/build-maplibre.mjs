@@ -1,0 +1,36 @@
+import { build } from 'esbuild';
+import { readFile, mkdir, writeFile, readdir, copyFile } from 'node:fs/promises';
+import { resolve, join } from 'node:path';
+import { readConfiguration } from './maplibre-config.mjs';
+const root = resolve(import.meta.dirname, '..');
+const output = process.argv[2] || join(root, '.build/MapLibre');
+const config = readConfiguration(join(root, 'Configuration/MapLibre.local.json'));
+const worker = await build({ entryPoints: [join(root, 'node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs')],
+  bundle: true, format: 'esm', minify: true, write: false, legalComments: 'inline' });
+const app = await build({ entryPoints: [join(root, 'WebMap/map.ts')], bundle: true,
+  format: 'iife', minify: true, write: false, legalComments: 'inline',
+  define: { MAP_WORKER_CODE: JSON.stringify(worker.outputFiles[0].text) } });
+const css = await readFile(join(root, 'node_modules/maplibre-gl/dist/maplibre-gl.css'), 'utf8');
+const script = app.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+const logo = await readFile(join(root, 'WebMap/mapbox-logo.svg'), 'utf8');
+const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; img-src data: blob:; connect-src https://api.mapbox.com https://a.tiles.mapbox.com https://b.tiles.mapbox.com https://tiles.openfreemap.org https://tiles.mapterhorn.com">
+<style>${css}\nhtml,body,#map{margin:0;width:100%;height:100%;background:#000} .mapbox-logo{display:block;width:88px;margin:0 0 6px 8px} .mapbox-logo svg{display:block;width:88px;height:auto} .maplibregl-ctrl-attrib{max-width:calc(100vw - 110px)}</style>
+<title>Recorded route map</title></head><body><div id="map" aria-label="Recorded route map"></div>
+<template id="mapbox-logo">${logo}</template><script>${script}</script></body></html>`;
+await mkdir(output, { recursive: true });
+await writeFile(join(output, 'MapLibre.html'), html);
+await writeFile(join(output, 'MapLibreConfiguration.json'), JSON.stringify(config));
+await copyFile(join(root, 'node_modules/maplibre-gl/LICENSE.txt'), join(output, 'MapLibre-LICENSE.txt'));
+const licenses = join(output, 'MapLibreLicenses');
+await mkdir(licenses, { recursive: true });
+const lock = JSON.parse(await readFile(join(root, 'package-lock.json'), 'utf8'));
+for (const path of Object.keys(lock.packages).filter(p => p.startsWith('node_modules/'))) {
+  let files;
+  try { files = await readdir(join(root, path)); } catch { continue; }
+  for (const name of files.filter(n => /^(license|licence|notice|copying)(\.|$)/i.test(n))) {
+    try { await copyFile(join(root, path, name), join(licenses, path.replaceAll('/', '_') + '-' + name)); } catch { /* Some packages use a license directory. */ }
+  }
+}
+console.log('Bundled MapLibre 6.10.0, worker, styles, logo, and local configuration.');

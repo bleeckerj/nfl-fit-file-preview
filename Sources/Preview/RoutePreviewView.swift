@@ -6,7 +6,7 @@ final class RoutePreviewView: NSView {
     private let detailsLabel = NSTextField(wrappingLabelWithString: "")
     private let messageLabel = NSTextField(wrappingLabelWithString: "")
     private let fitButton = NSButton(title: "Fit Route", target: nil, action: nil)
-    private let routeMap = RouteMapView()
+    private let routeMap = RouteMapContainer()
     private let chart = ElevationChartView()
     private let metadataDetails = MetadataDetailsView()
     private let content = NSView()
@@ -34,7 +34,7 @@ final class RoutePreviewView: NSView {
         heading.alignment = .leading
         heading.spacing = 5
         let header = NSView()
-        for view in [heading, fitButton] {
+        for view in [heading, fitButton, routeMap.controls] {
             view.translatesAutoresizingMaskIntoConstraints = false
             header.addSubview(view)
         }
@@ -63,7 +63,10 @@ final class RoutePreviewView: NSView {
             layout.bottomAnchor.constraint(equalTo: bottomAnchor),
             heading.leadingAnchor.constraint(equalTo: header.leadingAnchor, constant: 20),
             heading.topAnchor.constraint(equalTo: header.topAnchor, constant: 16),
-            heading.bottomAnchor.constraint(equalTo: header.bottomAnchor, constant: -12),
+            routeMap.controls.topAnchor.constraint(equalTo: heading.bottomAnchor, constant: 10),
+            routeMap.controls.leadingAnchor.constraint(equalTo: header.leadingAnchor, constant: 20),
+            routeMap.controls.trailingAnchor.constraint(lessThanOrEqualTo: header.trailingAnchor, constant: -20),
+            routeMap.controls.bottomAnchor.constraint(equalTo: header.bottomAnchor, constant: -12),
             heading.trailingAnchor.constraint(equalTo: fitButton.leadingAnchor, constant: -16),
             detailsLabel.widthAnchor.constraint(equalTo: heading.widthAnchor),
             titleLabel.widthAnchor.constraint(equalTo: heading.widthAnchor),

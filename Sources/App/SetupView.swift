@@ -18,7 +18,7 @@ struct SetupView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text("If Finder shows only a file icon, enable FIT Route Preview under System Settings → General → Login Items & Extensions → Quick Look. Keep this app in your Applications folder.")
                 .fixedSize(horizontal: false, vertical: true)
-            Text("FIT and GPX files are decoded on your Mac. Apple Maps uses a network connection for geographic imagery. GPS gaps remain separate on the map.")
+            Text("FIT and GPX files are decoded on your Mac. Apple Maps is the default. Optional Blackbird and Satellite maps use Mapbox imagery, OpenFreeMap labels, and Mapterhorn terrain; they require a public Mapbox token configured when building the app. Map services receive requests for the viewed area. GPS gaps remain separate on the map.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

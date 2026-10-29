@@ -3,6 +3,21 @@ import XCTest
 
 @MainActor
 final class RoutePreviewViewTests: XCTestCase {
+    func testMapChoicesRemainOnAppleWithoutConfiguration() {
+        let resources = MapLibreResources(bundle: Bundle(for: NSObject.self))
+        let map = RouteMapContainer(resources: resources)
+        XCTAssertEqual(map.selectedStyle, .apple)
+        XCTAssertEqual(map.selectedPitch, 0)
+        let picker = map.controls.arrangedSubviews.compactMap { $0 as? NSPopUpButton }.first!
+        XCTAssertEqual(picker.itemTitles, ["Apple Maps", "Blackbird", "Satellite"])
+        XCTAssertFalse(picker.item(at: 1)!.isEnabled)
+        XCTAssertFalse(picker.item(at: 2)!.isEnabled)
+        map.select(.blackbird)
+        XCTAssertEqual(map.selectedStyle, .apple)
+        map.reset()
+        XCTAssertFalse(picker.isEnabled)
+    }
+
     func testDisclosureAndFileSwitchResetAtDifferentSizes() {
         for size in [NSSize(width: 900, height: 620), NSSize(width: 600, height: 480), NSSize(width: 1200, height: 800)] {
             let view = RoutePreviewView(frame: NSRect(origin: .zero, size: size))

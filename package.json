@@ -1,0 +1,11 @@
+{
+  "name": "fit-preview-map-resources",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-maplibre.mjs",
+    "test": "node --test WebMap/*.test.mjs"
+  },
+  "dependencies": { "maplibre-gl": "6.10.0" },
+  "devDependencies": { "esbuild": "0.28.1" }
+}

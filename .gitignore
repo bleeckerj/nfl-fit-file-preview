@@ -7,3 +7,5 @@ xcuserdata/
 *.xcuserstate
 .env*
 releases/
+node_modules/
+Configuration/MapLibre.local.json

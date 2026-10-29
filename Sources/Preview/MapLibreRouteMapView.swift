@@ -1,0 +1,152 @@
+import AppKit
+import WebKit
+
+final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate {
+    private var web: WKWebView?
+    private var relay: MapStatusRelay?
+    private let resources: MapLibreResources
+    private let suppliedConfiguration: WKWebViewConfiguration?
+    private var generation = 0
+    private var ready = false
+    private var summary: RouteSummary?
+    private var loadTimeout: DispatchWorkItem?
+    var style: RouteMapStyle = .blackbird
+    var pitch = 0
+    var onStatus: ((String) -> Void)?
+    var onState: ((String) -> Void)?
+    // Allows a network-free worker/geometry test without a provider credential.
+    var allowsUnconfiguredMap = false
+
+    init(resources: MapLibreResources = MapLibreResources(), configuration: WKWebViewConfiguration? = nil) {
+        self.resources = resources
+        self.suppliedConfiguration = configuration
+        super.init(frame: .zero)
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    func display(_ summary: RouteSummary) {
+        self.summary = summary
+        generation += 1
+        guard resources.isConfigured || allowsUnconfiguredMap else {
+            onStatus?("Configure a public Mapbox token to use Blackbird or Satellite. Select Apple Maps to continue.")
+            return
+        }
+        onStatus?("Loading map…")
+        if web == nil { loadWebView() }
+        if ready { sendRoute() }
+        startTimeout()
+    }
+
+    private func loadWebView() {
+        guard let html = resources.html else {
+            onStatus?("Map resources are unavailable. Select Apple Maps to continue."); return
+        }
+        let configuration = suppliedConfiguration ?? WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        let relay = MapStatusRelay(owner: self)
+        self.relay = relay
+        configuration.userContentController.add(relay, name: "mapStatus")
+        let web = WKWebView(frame: bounds, configuration: configuration)
+        web.navigationDelegate = self
+        web.setAccessibilityLabel("Recorded route map")
+        web.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(web)
+        NSLayoutConstraint.activate([
+            web.leadingAnchor.constraint(equalTo: leadingAnchor), web.trailingAnchor.constraint(equalTo: trailingAnchor),
+            web.topAnchor.constraint(equalTo: topAnchor), web.bottomAnchor.constraint(equalTo: bottomAnchor)
+        ])
+        self.web = web
+        web.loadHTMLString(html, baseURL: URL(string: "https://fit-preview.invalid/"))
+    }
+
+    private func sendRoute() {
+        guard let summary, let payload = MapLibreRoutePayload(summary) else { return }
+        web?.callAsyncJavaScript("window.routeMap.display(route, style, pitch, token, generation)",
+            arguments: ["route": (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(payload))) ?? [:],
+                        "style": style.identifier, "pitch": pitch, "token": allowsUnconfiguredMap ? NSNull() : (resources.token as Any? ?? NSNull()),
+                        "generation": generation], in: nil, in: .page) { [weak self, generation] result in
+            guard let self, self.generation == generation else { return }
+            if case .failure = result { self.showFailure() }
+        }
+    }
+
+    func diagnostics(_ completion: @escaping (Any?, Error?) -> Void) {
+        guard let web else { completion(nil, nil); return }
+        web.evaluateJavaScript("({ api: typeof window.routeMap, map: window.routeMap?.diagnostics() })", completionHandler: completion)
+    }
+
+    func fitRoute() { web?.evaluateJavaScript("window.routeMap?.fit()", completionHandler: nil) }
+    func setPitch(_ value: Int) {
+        pitch = value
+        guard ready else { return }
+        web?.callAsyncJavaScript("window.routeMap.tilt(pitch)", arguments: ["pitch": value],
+                                in: nil, in: .page, completionHandler: nil)
+    }
+
+    func reset() {
+        generation += 1
+        summary = nil; ready = false
+        loadTimeout?.cancel(); loadTimeout = nil
+        web?.configuration.userContentController.removeScriptMessageHandler(forName: "mapStatus")
+        web?.stopLoading()
+        web?.navigationDelegate = nil
+        web?.removeFromSuperview()
+        web = nil; relay = nil
+    }
+
+    fileprivate func receive(_ message: WKScriptMessage) {
+        guard message.webView === web, message.frameInfo.isMainFrame, let body = message.body as? [String: Any],
+              let state = body["state"] as? String else { return }
+        if state == "ready" {
+            guard !ready else { return }
+            ready = true; sendRoute(); onState?(state); return
+        }
+        guard body["generation"] as? Int == generation else { return }
+        if state == "rendered" { loadTimeout?.cancel(); onStatus?("") }
+        if state == "unavailable" { showFailure() }
+        onState?(state)
+    }
+
+    private func startTimeout() {
+        loadTimeout?.cancel()
+        let request = generation
+        let timeout = DispatchWorkItem { [weak self] in
+            guard let self, self.generation == request else { return }
+            self.showFailure()
+        }
+        loadTimeout = timeout
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20, execute: timeout)
+    }
+    private func showFailure() {
+        onStatus?("Map imagery is unavailable. Recorded stats remain available. Select Apple Maps to try another basemap.")
+    }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        reset(); showFailure()
+    }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { showFailure() }
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { showFailure() }
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        if navigationAction.navigationType == .linkActivated, let url = navigationAction.request.url,
+           url.scheme == "https", let host = url.host,
+           ["www.mapbox.com", "mapbox.com", "www.openstreetmap.org", "openstreetmap.org",
+            "openfreemap.org", "mapterhorn.com", "www.maxar.com"].contains(host) {
+            NSWorkspace.shared.open(url)
+        }
+        // Keep the embedded document local; only explicit provider-link clicks open externally.
+        decisionHandler(["about:blank", "https://fit-preview.invalid/"].contains(navigationAction.request.url?.absoluteString ?? "") && navigationAction.navigationType == .other ? .allow : .cancel)
+    }
+    deinit {
+        loadTimeout?.cancel()
+        web?.configuration.userContentController.removeScriptMessageHandler(forName: "mapStatus")
+        web?.stopLoading()
+    }
+}
+
+private final class MapStatusRelay: NSObject, WKScriptMessageHandler {
+    weak var owner: MapLibreRouteMapView?
+    init(owner: MapLibreRouteMapView) { self.owner = owner }
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        owner?.receive(message)
+    }
+}

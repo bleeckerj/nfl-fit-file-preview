@@ -1,7 +1,7 @@
 import AppKit
 import MapKit
 
-final class RouteMapView: NSView, MKMapViewDelegate {
+final class RouteMapView: NSView, RouteMapRenderer, MKMapViewDelegate {
     private let map = MKMapView()
     private let status = NSTextField(labelWithString: "")
     private var routeBounds: RouteBounds?

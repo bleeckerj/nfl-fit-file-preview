@@ -51,3 +51,17 @@ The desktop was initially locked. After it became available, concurrent Finder a
 Map imagery, visible route framing and labels, marker placement, pan/zoom, Fit Route, window resizing, rapid file switching, and offline presentation still need hands-on checks in the installed extension. Automated decoding and geometry tests cover the underlying calculations, but they do not establish these visible behaviors.
 
 This is a locally signed development build. Public distribution and independent verification on macOS 15 remain outside the completed checks.
+
+## MapLibre integration, October 28, 2026
+
+The local implementation adds Apple Maps, Blackbird, and Satellite choices and an independent Flat/45° control for MapLibre. Apple Maps remains the initial default. MapLibre GL JS 6.10.0, its worker, CSS, logo, configuration, and license notices are bundled inside the extension and test bundle.
+
+- Three JavaScript tests pass for style-spec validation, provider configuration, and rejection of secret-token configuration.
+- All 60 native tests pass. New checks cover date-line serialization, segment gaps, a single-point file switch, 25,000 points, missing configuration, bundled WebKit worker startup, and rapid file/style replacement with 45° tilt.
+- XCTest's background WebKit host does not receive display frames. The renderer smoke test injects a timer-driven frame clock only into its test configuration. The production view uses normal WebKit frame scheduling. Initial tests without this test clock timed out before MapLibre's style loaded.
+- The canonical Debug app build succeeds. Strict ad hoc signature checks pass for the app and embedded extension, including their generated resources. The existing sandbox and network-client entitlements remain intact.
+- A supplemental browser check loaded the bundled worker and local geometry layers without console errors. It did not verify satellite imagery, terrain, buildings, or labels.
+
+No Mapbox token was configured for this run. Live provider access, native request-origin compatibility, provider error/recovery behavior, actual imagery and attribution appearance, and Finder-hosted visual acceptance remain pending. The installed app was not replaced. This build is awaiting UI acceptance; see [the MapLibre acceptance checklist](MAPLIBRE.md).
+
+The diagnostic server `fit-maplibre-review-fd2b8adbb2b3` remains managed by Server Control at `http://127.0.0.1:8856/MapLibre.html`. It serves the web renderer shell, which receives route data from the native host; opening the shell alone does not display a route. Use `serverctl inspect`, `logs`, `restart`, or `stop` with that ID. No other servers were started or reused.

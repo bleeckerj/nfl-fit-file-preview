@@ -17,7 +17,7 @@
   <img alt="Release status: development build" src="https://img.shields.io/badge/status-development%20build-ff675c?style=flat-square" />
 </p>
 
-FIT Preview is a native macOS app with an embedded Quick Look extension for FIT activity and course files and GPX tracks and routes. It reads the recording on your Mac and draws its route over a labeled Apple Maps basemap.
+FIT Preview is a native macOS app with an embedded Quick Look extension for FIT activity and course files and GPX tracks and routes. It reads the recording on your Mac and draws its route over a labeled Apple Maps basemap by default. Development builds also offer optional Blackbird and Satellite views using bundled MapLibre GL JS; see the [MapLibre setup and acceptance checks](docs/MAPLIBRE.md).
 
 The screenshots above show the installed Quick Look extension previewing a real FIT file and a real GPX file. The example filenames preserve the privacy of the source filenames. The data-flow diagram below explains local decoding and map imagery. See the [verification notes](docs/VERIFICATION.md).
 
@@ -52,11 +52,13 @@ macOS may block the first launch of this unnotarized preview. Follow [Apple's in
 
 - macOS 15 or later.
 - Xcode with Swift 6 package support; development was verified with Xcode 27 on macOS 27.0.1.
-- Network access for the initial Swift Package Manager dependency download and Apple Maps imagery.
+- Node.js 22 or later and `npm ci` for the bundled MapLibre resources.
+- Network access for initial dependency downloads and map imagery.
 
 ```sh
 git clone https://github.com/bleeckerj/nfl-fit-file-preview.git
 cd nfl-fit-file-preview
+npm ci
 bash scripts/build.sh
 bash scripts/install.sh
 ```
@@ -86,8 +88,8 @@ The installer stages and verifies the new app, saves the previous FIT Preview bu
 ![Data-flow diagram: the FIT recording, decoder, route segments, and summary remain on the Mac; Apple Maps supplies geographic imagery over the network.](docs/assets/fit-preview-data-flow.svg)
 
 - **Local file decoding.** The source recording is opened read-only and is not uploaded.
-- **Network basemap.** MapKit requests imagery from Apple. Map-service requests can identify the geographic area being viewed.
-- **No account or backend.** The preview requires no login, API key, or permission to access the Mac's current location.
+- **Network basemap.** Apple Maps requests imagery from Apple. Optional MapLibre views request imagery from Mapbox, labels and buildings from OpenFreeMap, and terrain from Mapterhorn. Map-service requests can identify the geographic area being viewed.
+- **No account or backend.** Apple Maps requires no login or API key. Blackbird and Satellite require a public Mapbox token configured at build time. Neither renderer requests the Mac's current location.
 - **Bounded file size.** Source recordings over 100 MB are rejected.
 
 Activity time uses complete FIT session timer totals. When those are unavailable, complete session elapsed totals are labeled **Elapsed**. Large gaps between record timestamps are never interpreted as activity time. Missing summary fields remain absent; course files without sessions can use their recorded distance field.
