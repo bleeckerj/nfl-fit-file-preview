@@ -81,7 +81,9 @@ bash scripts/build.sh
 bash scripts/install.sh --update
 ```
 
-The installer stages and verifies the new app, saves the previous FIT Preview build under `.build/PreviousInstalls`, and registers the updated extension.
+The installer stages and verifies the new app, saves the previous FIT Preview build under `.build/PreviousInstalls`, unregisters competing copies from this project's build folders, and registers the updated extension. Close and reopen Quick Look after updating.
+
+Apple Maps uses MapKit snapshots with route overlays, drag-to-pan, scroll/pinch zoom, and zoom buttons. This avoids a [macOS Quick Look issue with missing MapKit tiles](https://developer.apple.com/forums/thread/766615). MapLibre includes a fallback rendering clock for Quick Look views that WebKit treats as hidden.
 
 ## Data and privacy
 

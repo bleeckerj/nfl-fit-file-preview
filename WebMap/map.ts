@@ -1,13 +1,16 @@
 import * as ml from 'maplibre-gl';
 import { mapStyle, type MapStyle } from './style';
 import { routeFeatures, type RoutePayload } from './route';
+import { installRenderClock } from './render-clock';
 declare const MAP_WORKER_CODE: string;
+const restoreClock = installRenderClock(window);
 let map: ml.Map | undefined;
 let workerURL: string | undefined;
 let markers: ml.Marker[] = [];
 let generation = 0;
 let latest: { route: RoutePayload; style: MapStyle; pitch: number; token: string | null } | undefined;
 let failedSources = new Set<string>();
+let failures: { source: string; status?: number; reason: string }[] = [];
 let timeout: ReturnType<typeof setTimeout> | undefined;
 function report(state: string, request = generation) {
   (window as any).webkit?.messageHandlers?.mapStatus?.postMessage({ generation: request, state });
@@ -46,7 +49,7 @@ function overlay() {
 function display(route: RoutePayload, style: MapStyle, pitch: number, token: string | null, request: number) {
   const previous = map ? { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() } : undefined;
   const sameRoute = latest && JSON.stringify(latest.route) === JSON.stringify(route);
-  clear(); generation = request; latest = { route, style, pitch, token }; failedSources.clear();
+  clear(); generation = request; latest = { route, style, pitch, token }; failedSources.clear(); failures = [];
   try {
     workerURL = URL.createObjectURL(new Blob([MAP_WORKER_CODE], { type: 'text/javascript' }));
     ml.setWorkerUrl(workerURL);
@@ -62,7 +65,13 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, token: str
       link.append((document.getElementById('mapbox-logo') as HTMLTemplateElement).content.cloneNode(true));
       return link;
     }, onRemove() {} }, 'bottom-left');
-    map.on('error', e => { if (request !== generation) return; failedSources.add((e as any).sourceId ?? 'map'); report('unavailable'); });
+    map.on('error', e => {
+      if (request !== generation) return;
+      const source = (e as any).sourceId ?? 'map';
+      failedSources.add(source);
+      failures.push({ source, status: (e.error as any)?.status, reason: e.error?.name ?? 'Error' });
+      report('unavailable');
+    });
     map.on('idle', () => {
       if (request !== generation || failedSources.size > 0) return;
       clearTimeout(timeout); report('rendered');
@@ -84,8 +93,8 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, token: str
   reset(request: number) { generation = request; clear(); latest = undefined; },
   diagnostics() { return { generation, pitch: map?.getPitch(), bearing: map?.getBearing(), loaded: map?.loaded() ?? false,
     worker: !!workerURL, points: latest?.route.segments.reduce((n,s) => n + s.length, 0) ?? 0,
-    layers: map?.getStyle()?.layers.map(l => l.id) ?? [] }; },
+    layers: map?.getStyle()?.layers.map(l => l.id) ?? [], failures, visibility: document.visibilityState }; },
 };
-addEventListener('pagehide', clear);
+addEventListener('pagehide', () => { clear(); restoreClock(); });
 new ResizeObserver(() => map?.resize()).observe(document.getElementById('map')!);
 report('ready');

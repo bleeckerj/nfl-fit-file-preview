@@ -18,7 +18,7 @@ The web document uses `https://fit-preview.invalid/` as its local base URL; it i
 
 ## Packaging and privacy
 
-MapLibre JavaScript, CSS, worker code, and the unmodified Mapbox logo are bundled at build time. Runtime use needs no CDN or local server. Node is a build dependency, not an installed-app dependency. The web view uses nonpersistent website storage. Map objects, workers, handlers, and timers are discarded when switching to Apple Maps or clearing a file.
+MapLibre JavaScript, CSS, worker code, and the unmodified Mapbox logo are bundled at build time. Runtime use needs no CDN or local server. Node is a build dependency, not an installed-app dependency. The web view uses nonpersistent website storage. Quick Look can display a remote view that WebKit still treats as hidden, pausing its native animation frames. Each requested frame has a 50 ms timer fallback; the first callback cancels the other, and no timer runs while the map is idle. The native worker test exercises this production behavior without injecting a test clock. Map objects, workers, handlers, and timers are discarded when switching to Apple Maps or clearing a file.
 
 FIT/GPX decoding, statistics, metadata, and elevation remain native and local. Only numeric route geometry enters the embedded web view. Map requests disclose the viewed geographic area to Mapbox, OpenFreeMap, and Mapterhorn. Network failures leave native statistics available and show an instruction to select Apple Maps. The preview never silently switches providers.
 

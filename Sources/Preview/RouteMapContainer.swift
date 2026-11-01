@@ -48,6 +48,11 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
             status.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -64)
         ])
         picker.isEnabled = false
+        apple.onStatus = { [weak self] message in
+            guard let self, self.selectedStyle == .apple else { return }
+            self.status.stringValue = message
+            self.status.isHidden = message.isEmpty
+        }
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 

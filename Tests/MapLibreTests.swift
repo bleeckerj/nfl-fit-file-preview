@@ -33,10 +33,7 @@ final class MapLibreWebViewTests: XCTestCase {
         let resources = MapLibreResources()
         XCTAssertNotNil(resources.html, "The test bundle must include generated map resources")
         let configuration = WKWebViewConfiguration()
-        // XCTest's background window has no display frames. Drive only this test's rendering clock.
-        configuration.userContentController.addUserScript(WKUserScript(source:
-            "window.requestAnimationFrame = callback => setTimeout(() => callback(performance.now()), 16); window.cancelAnimationFrame = clearTimeout;",
-            injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        // Exercise the production clock in a window without native display frames.
         let view = MapLibreRouteMapView(resources: resources, configuration: configuration)
         view.allowsUnconfiguredMap = true
         view.frame = NSRect(x: 0, y: 0, width: 800, height: 500)
