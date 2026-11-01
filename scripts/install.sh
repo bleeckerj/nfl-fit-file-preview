@@ -34,8 +34,6 @@ fi
 mv "$staging/FIT Preview.app" "$target_app"
 rmdir "$staging"
 codesign --verify --deep --strict "$target_app"
-"$lsregister" -f "$target_app"
-/usr/bin/pluginkit -a "$target_app/Contents/PlugIns/FITQuickLook.appex"
 # Xcode and distribution builds can register additional copies with the same ID.
 # Remove only this project's build copies; their files and backups stay available.
 registrations=$(/usr/bin/pluginkit -m -A -D -v -i "$extension_id")
@@ -51,6 +49,8 @@ while IFS= read -r registration; do
       ;;
   esac
 done <<< "$registrations"
+# Register the installed app last so removing an older build cannot remove its type declarations.
+"$lsregister" -f "$target_app"
 /usr/bin/pluginkit -a "$target_app/Contents/PlugIns/FITQuickLook.appex"
 /usr/bin/pluginkit -e use -i "$extension_id"
 /usr/bin/qlmanage -r

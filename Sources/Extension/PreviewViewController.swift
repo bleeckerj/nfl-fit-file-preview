@@ -1,10 +1,12 @@
 import AppKit
 import QuickLookUI
+import OSLog
 
 @MainActor
 final class PreviewViewController: NSViewController, @preconcurrency QLPreviewingController {
     private var decodeTask: Task<RouteSummary, Error>?
     private var generation = 0
+    private let logger = Logger(subsystem: "com.nearfuturelaboratory.fitpreview", category: "PreviewLifecycle")
     private var preview: RoutePreviewView { view as! RoutePreviewView }
 
     override func loadView() {
@@ -16,6 +18,7 @@ final class PreviewViewController: NSViewController, @preconcurrency QLPreviewin
         decodeTask?.cancel()
         generation += 1
         let requestGeneration = generation
+        logger.notice("Preparing \(url.pathExtension.lowercased(), privacy: .public) preview, request \(requestGeneration, privacy: .public)")
         preview.loading(filename: url.lastPathComponent)
         let task = Task.detached(priority: .userInitiated) { try RouteFileDecoder.decode(url: url) }
         decodeTask = task
@@ -27,6 +30,7 @@ final class PreviewViewController: NSViewController, @preconcurrency QLPreviewin
                     return
                 }
                 self.preview.display(summary)
+                self.logger.notice("Prepared preview, request \(requestGeneration, privacy: .public), points \(summary.segments.reduce(0) { $0 + $1.count }, privacy: .public)")
                 self.decodeTask = nil
                 handler(nil)
             } catch {
@@ -38,6 +42,8 @@ final class PreviewViewController: NSViewController, @preconcurrency QLPreviewin
                 if error is CancellationError {
                     handler(error)
                 } else {
+                    let failure = error as NSError
+                    self.logger.error("Preview decode failed: \(failure.domain, privacy: .public), code \(failure.code, privacy: .public)")
                     // A successful completion lets Quick Look display our readable error state.
                     self.preview.showError(error)
                     handler(nil)
