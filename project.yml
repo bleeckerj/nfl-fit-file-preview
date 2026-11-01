@@ -65,7 +65,7 @@ targets:
   FITQuickLook:
     type: app-extension
     platform: macOS
-    sources: [Sources/Extension, Sources/Core, Sources/Preview]
+    sources: [Sources/Extension, Sources/Core, Sources/Preview, Sources/MapNetworking]
     info:
       path: Configuration/Extension-Info.plist
       properties:
@@ -99,10 +99,30 @@ targets:
     dependencies:
       - package: GarminFIT
         product: FITSwiftSDK
+      - target: FITMapResources
+        embed: true
+  FITMapResources:
+    type: xpc-service
+    platform: macOS
+    sources: [Sources/MapService, Sources/MapNetworking]
+    info:
+      path: Configuration/MapResources-Info.plist
+      properties:
+        XPCService:
+          ServiceType: Application
+          RunLoopType: dispatch_main
+    entitlements:
+      path: Configuration/MapResources.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.nearfuturelaboratory.fitpreview.quicklook.mapresources
+      SKIP_INSTALL: YES
   FITPreviewTests:
     type: bundle.unit-test
     platform: macOS
-    sources: [Tests, Sources/Core, Sources/Preview]
+    sources: [Tests, Sources/Core, Sources/Preview, Sources/MapNetworking]
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.nearfuturelaboratory.fitpreview.tests
       GENERATE_INFOPLIST_FILE: YES

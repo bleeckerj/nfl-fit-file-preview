@@ -1,0 +1,87 @@
+name: FITMapCheck
+options:
+  deploymentTarget:
+    macOS: '15.0'
+settings:
+  base:
+    SWIFT_VERSION: '5.0'
+    CODE_SIGN_IDENTITY: '-'
+    CODE_SIGN_STYLE: Manual
+    MARKETING_VERSION: '1.0'
+    CURRENT_PROJECT_VERSION: '1'
+packages:
+  GarminFIT:
+    url: https://github.com/garmin/fit-swift-sdk.git
+    exactVersion: 21.217.0
+targets:
+  FITMapCheck:
+    type: application
+    platform: macOS
+    sources: [../../Sources/App]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.nearfuturelaboratory.fitpreview.mapcheck
+      CODE_SIGN_ENTITLEMENTS: ../../Configuration/App.entitlements
+    info:
+      path: ../../.build/QuickLookVerification/Host-Info.plist
+      properties:
+        NSPrincipalClass: NSApplication
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.nearfuturelaboratory.fitpreview.mapcheck.document
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [fitmapcheck]
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Map verification
+            CFBundleTypeRole: Viewer
+            LSItemContentTypes: [com.nearfuturelaboratory.fitpreview.mapcheck.document]
+    dependencies:
+      - target: FITMapCheckPreview
+        embed: true
+  FITMapCheckPreview:
+    type: app-extension
+    platform: macOS
+    sources: [../../Sources/Core, ../../Sources/Preview, ../../Sources/MapNetworking, ../../Verification/QuickLook/ProbeController.swift]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.nearfuturelaboratory.fitpreview.mapcheck.quicklook
+      CODE_SIGN_ENTITLEMENTS: ../../Configuration/Extension.entitlements
+      APPLICATION_EXTENSION_API_ONLY: YES
+      SKIP_INSTALL: YES
+    info:
+      path: ../../.build/QuickLookVerification/Preview-Info.plist
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.quicklook.preview
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ProbeController
+          NSExtensionAttributes:
+            QLSupportedContentTypes: [com.nearfuturelaboratory.fitpreview.mapcheck.document]
+            QLIsDataBasedPreview: false
+    preBuildScripts:
+      - name: Bundle map resources
+        script: 'bash "$PROJECT_DIR/../../scripts/bundle-maplibre.sh"'
+        basedOnDependencyAnalysis: false
+    dependencies:
+      - package: GarminFIT
+        product: FITSwiftSDK
+      - target: FITMapCheckResources
+        embed: true
+  FITMapCheckResources:
+    type: xpc-service
+    platform: macOS
+    productName: FITMapResources
+    sources: [../../Sources/MapService, ../../Sources/MapNetworking]
+    settings:
+      PRODUCT_NAME: FITMapResources
+      PRODUCT_BUNDLE_IDENTIFIER: com.nearfuturelaboratory.fitpreview.mapcheck.quicklook.mapresources
+      CODE_SIGN_ENTITLEMENTS: ../../Configuration/MapResources.entitlements
+      SKIP_INSTALL: YES
+    info:
+      path: ../../.build/QuickLookVerification/Resources-Info.plist
+      properties:
+        XPCService:
+          ServiceType: Application
+          RunLoopType: dispatch_main
+schemes:
+  FITMapCheck:
+    build:
+      targets:
+        FITMapCheck: all

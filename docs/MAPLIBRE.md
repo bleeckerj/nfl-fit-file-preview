@@ -24,10 +24,20 @@ FIT/GPX decoding, statistics, metadata, and elevation remain native and local. O
 
 Mapbox's logo and TileJSON imagery credits, OpenFreeMap's TileJSON attribution, and Mapterhorn attribution remain visible. Provider links open only when clicked. The extension retains its existing network-client entitlement and sandbox settings.
 
+Quick Look can deny outbound networking even with the extension's network-client entitlement. MapLibre therefore loads provider resources through `FITMapResources.xpc`, embedded inside the extension. This sandboxed helper has its own network-client entitlement. The extension pins the helper's code-signing hash. The helper requires the same user and the expected extension identifier through [Foundation's peer requirement API](https://developer.apple.com/documentation/foundation/nsxpcconnection/setcodesigningrequirement(_:)); certificate-signed builds also require the same Apple signing team. Local ad-hoc builds have no signing team. HTTPS GET requests are restricted to the configured imagery, label, font, and terrain endpoints; redirects use the same restrictions. Downloads have byte, concurrency, and time limits. Replaced maps cancel their outstanding requests. The helper never receives the FIT/GPX file, filename, statistics, or full route geometry.
+
 ## Acceptance checks
 
 Run `npm test`, `bash scripts/test.sh`, and `bash scripts/build.sh`. Native tests include bundled-worker startup, route serialization, date-line geometry, empty routes, and 25,000 points. Browser rendering is supplementary evidence; it does not establish Finder-hosted behavior.
 
+For an authorized live-provider check in a genuine Quick Look host, run `bash scripts/verify-quicklook.sh --live-providers`. The isolated fixture checks Apple snapshot completion and actual satellite textures for Blackbird and Satellite at both tilts, using a fixed Central Park route. It runs offscreen without desktop input and removes its test-only registration afterward. Generated apps, projects, and results stay under ignored `.build/QuickLookVerification`. Add `--reuse-build` to check an already-built signed fixture. This fixture does not inspect private recordings or establish the complete manual interaction checklist below.
+
 After an explicitly authorized installation, inspect genuine FIT and GPX files in Finder. Verify each style at Flat and 45°, full-route framing, start/finish markers, segment gaps, labels, buildings at close zoom, readable attribution, pan/zoom/rotation, Fit Route, keyboard controls, resizing, rapid file switches, offline status, and recovery. Test both small and large previews. Keep missing-token, rejected-token, and WebKit process-termination checks separate from successful imagery loading.
 
 Do not describe this integration as visually accepted until those Finder checks and live provider checks pass. Installation, signed distribution, and publication are separate actions.
+
+## Loading diagnostics
+
+The rendered status requires a nonempty viewport and at least one loaded satellite texture when a provider token is configured. A loaded style or label layer alone does not establish imagery availability. Provider failures retain their source, HTTP status when available, and hostname. Content Security Policy failures retain the blocked directive and hostname. Request paths, query strings, tokens, error-message text, and route coordinates are excluded from these diagnostics.
+
+The native extension logs up to three failure snapshots per displayed route under subsystem `com.nearfuturelaboratory.fitpreview`, category `MapImagery`. Inspect these in Console or with `log show --last 10m --style compact --predicate 'subsystem == "com.nearfuturelaboratory.fitpreview" AND category == "MapImagery"'`. A fresh Quick Look preview must be opened after installing the diagnostic build. Ordinary native WebKit tests and Finder-hosted acceptance remain separate checks.

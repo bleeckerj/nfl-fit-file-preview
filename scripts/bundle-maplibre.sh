@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-cd "$SRCROOT"
+cd "$(dirname "$0")/.."
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 if [[ ! -f node_modules/esbuild/package.json ]]; then
   printf 'Run npm ci in the project folder before building MapLibre resources.\n' >&2

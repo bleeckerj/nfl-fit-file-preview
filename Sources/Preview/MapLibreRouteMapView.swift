@@ -1,15 +1,20 @@
 import AppKit
 import WebKit
+import OSLog
 
 final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate {
     private var web: WKWebView?
     private var relay: MapStatusRelay?
+    private var resourceBridge: MapResourceBridge?
     private let resources: MapLibreResources
     private let suppliedConfiguration: WKWebViewConfiguration?
     private var generation = 0
     private var ready = false
     private var summary: RouteSummary?
     private var loadTimeout: DispatchWorkItem?
+    private var failureMessage: String?
+    private var loggedFailures = 0
+    private let logger = Logger(subsystem: "com.nearfuturelaboratory.fitpreview", category: "MapImagery")
     var style: RouteMapStyle = .blackbird
     var pitch = 0
     var onStatus: ((String) -> Void)?
@@ -27,6 +32,8 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
     func display(_ summary: RouteSummary) {
         self.summary = summary
         generation += 1
+        failureMessage = nil
+        loggedFailures = 0
         guard resources.isConfigured || allowsUnconfiguredMap else {
             onStatus?("Configure a public Mapbox token to use Blackbird or Satellite. Select Apple Maps to continue.")
             return
@@ -46,7 +53,11 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         let relay = MapStatusRelay(owner: self)
         self.relay = relay
         configuration.userContentController.add(relay, name: "mapStatus")
+        let bridge = MapResourceBridge(bundle: Bundle(for: MapLibreRouteMapView.self))
+        resourceBridge = bridge
+        if let bridge { configuration.userContentController.add(bridge, name: "mapResource") }
         let web = WKWebView(frame: bounds, configuration: configuration)
+        bridge?.attach(to: web)
         web.navigationDelegate = self
         web.setAccessibilityLabel("Recorded route map")
         web.translatesAutoresizingMaskIntoConstraints = false
@@ -88,6 +99,8 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         summary = nil; ready = false
         loadTimeout?.cancel(); loadTimeout = nil
         web?.configuration.userContentController.removeScriptMessageHandler(forName: "mapStatus")
+        web?.configuration.userContentController.removeScriptMessageHandler(forName: "mapResource")
+        resourceBridge?.invalidate(); resourceBridge = nil
         web?.stopLoading()
         web?.navigationDelegate = nil
         web?.removeFromSuperview()
@@ -102,8 +115,18 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
             ready = true; sendRoute(); onState?(state); return
         }
         guard body["generation"] as? Int == generation else { return }
-        if state == "rendered" { loadTimeout?.cancel(); onStatus?("") }
-        if state == "unavailable" { showFailure() }
+        if state == "rendered" { loadTimeout?.cancel(); failureMessage = nil; onStatus?("") }
+        if state == "unavailable" {
+            if let failure = body["failure"] as? [String: Any] {
+                if let status = failure["status"] as? Int,
+                   failure["source"] as? String == "satellite" || (failure["host"] as? String)?.hasSuffix("mapbox.com") == true {
+                    failureMessage = (100...599).contains(status) ? "Mapbox satellite imagery returned HTTP \(status)." : "Mapbox satellite imagery could not connect."
+                } else if (failure["reason"] as? String)?.hasPrefix("csp:") == true {
+                    failureMessage = "A map resource was blocked by the preview’s loading policy."
+                }
+            }
+            showFailure()
+        }
         onState?(state)
     }
 
@@ -118,7 +141,15 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         DispatchQueue.main.asyncAfter(deadline: .now() + 20, execute: timeout)
     }
     private func showFailure() {
-        onStatus?("Map imagery is unavailable. Recorded stats remain available. Select Apple Maps to try another basemap.")
+        onStatus?("\(failureMessage ?? "Map imagery is unavailable.") Recorded stats remain available. Select Apple Maps to try another basemap.")
+        guard loggedFailures < 3 else { return }
+        loggedFailures += 1
+        diagnostics { [weak self] value, _ in
+            guard let self, let value, JSONSerialization.isValidJSONObject(value),
+                  let data = try? JSONSerialization.data(withJSONObject: value, options: [.sortedKeys]),
+                  let json = String(data: data, encoding: .utf8) else { return }
+            self.logger.error("Map imagery diagnostics: \(json, privacy: .public)")
+        }
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         reset(); showFailure()
@@ -139,6 +170,8 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
     deinit {
         loadTimeout?.cancel()
         web?.configuration.userContentController.removeScriptMessageHandler(forName: "mapStatus")
+        web?.configuration.userContentController.removeScriptMessageHandler(forName: "mapResource")
+        resourceBridge?.invalidate()
         web?.stopLoading()
     }
 }

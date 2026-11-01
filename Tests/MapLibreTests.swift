@@ -54,6 +54,9 @@ final class MapLibreWebViewTests: XCTestCase {
             XCTAssertEqual(map?["loaded"] as? Bool, true)
             XCTAssertEqual(map?["worker"] as? Bool, true)
             XCTAssertEqual(map?["points"] as? Int, 2)
+            let raster = map?["raster"] as? [String: Any]
+            XCTAssertGreaterThan(raster?["viewportWidth"] as? Int ?? 0, 0)
+            XCTAssertGreaterThan(raster?["viewportHeight"] as? Int ?? 0, 0)
             XCTAssertTrue((map?["layers"] as? [String] ?? []).contains("route-line"))
             inspected.fulfill()
         }

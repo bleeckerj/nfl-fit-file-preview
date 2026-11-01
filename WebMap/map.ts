@@ -2,18 +2,26 @@ import * as ml from 'maplibre-gl';
 import { mapStyle, type MapStyle } from './style';
 import { routeFeatures, type RoutePayload } from './route';
 import { installRenderClock } from './render-clock';
+import { mapFailure, policyFailure, rasterState, hasImagery, type MapFailure } from './map-diagnostics';
+import { installMapResources } from './map-resources';
 declare const MAP_WORKER_CODE: string;
 const restoreClock = installRenderClock(window);
+const resourceURL = installMapResources(ml);
 let map: ml.Map | undefined;
 let workerURL: string | undefined;
 let markers: ml.Marker[] = [];
 let generation = 0;
 let latest: { route: RoutePayload; style: MapStyle; pitch: number; token: string | null } | undefined;
 let failedSources = new Set<string>();
-let failures: { source: string; status?: number; reason: string }[] = [];
+let failures: MapFailure[] = [];
 let timeout: ReturnType<typeof setTimeout> | undefined;
-function report(state: string, request = generation) {
-  (window as any).webkit?.messageHandlers?.mapStatus?.postMessage({ generation: request, state });
+function report(state: string, request = generation, failure?: MapFailure) {
+  (window as any).webkit?.messageHandlers?.mapStatus?.postMessage({ generation: request, state, ...(failure ? { failure } : {}) });
+}
+function recordFailure(failure: MapFailure, request = generation) {
+  failures.push(failure);
+  if (failures.length > 20) failures.shift();
+  report('unavailable', request, failure);
 }
 function clear() {
   clearTimeout(timeout);
@@ -56,7 +64,7 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, token: str
     map = new ml.Map({ container: 'map', style: mapStyle(style, token),
       center: route.bounds[0] as [number, number], zoom: 1, pitch, maxPitch: 45,
       attributionControl: { compact: false },
-      transformRequest: url => ({ url, referrerPolicy: 'no-referrer' }),
+      transformRequest: url => ({ url: resourceURL(url), referrerPolicy: 'no-referrer' }),
     });
     map.addControl(new ml.NavigationControl({ visualizePitch: true }), 'top-right');
     if (token) map.addControl({ onAdd() {
@@ -67,13 +75,13 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, token: str
     }, onRemove() {} }, 'bottom-left');
     map.on('error', e => {
       if (request !== generation) return;
-      const source = (e as any).sourceId ?? 'map';
-      failedSources.add(source);
-      failures.push({ source, status: (e.error as any)?.status, reason: e.error?.name ?? 'Error' });
-      report('unavailable');
+      const failure = mapFailure(e);
+      failedSources.add(failure.source);
+      recordFailure(failure, request);
     });
     map.on('idle', () => {
       if (request !== generation || failedSources.size > 0) return;
+      if (!map?.getLayer('route-line') || (token && !hasImagery(rasterState(map)))) return;
       clearTimeout(timeout); report('rendered');
     });
     map.on('sourcedata', e => {
@@ -93,8 +101,10 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, token: str
   reset(request: number) { generation = request; clear(); latest = undefined; },
   diagnostics() { return { generation, pitch: map?.getPitch(), bearing: map?.getBearing(), loaded: map?.loaded() ?? false,
     worker: !!workerURL, points: latest?.route.segments.reduce((n,s) => n + s.length, 0) ?? 0,
-    layers: map?.getStyle()?.layers.map(l => l.id) ?? [], failures, visibility: document.visibilityState }; },
+    layers: map?.getStyle()?.layers.map(l => l.id) ?? [], failures, visibility: document.visibilityState,
+    raster: rasterState(map), zoom: map?.getZoom() }; },
 };
+addEventListener('securitypolicyviolation', event => recordFailure(policyFailure(event)));
 addEventListener('pagehide', () => { clear(); restoreClock(); });
 new ResizeObserver(() => map?.resize()).observe(document.getElementById('map')!);
 report('ready');
