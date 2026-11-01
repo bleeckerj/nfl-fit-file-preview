@@ -1,6 +1,14 @@
-# Blackbird and Satellite development preview
+# Maps: setup, networking, and verification
 
 The Quick Look header offers Apple Maps, Blackbird, and Satellite. Apple Maps is the initial default and requires no token. Blackbird and Satellite require local build configuration. Select Flat or 45° for MapLibre, pan and zoom, or rotate with the map navigation control. Fit Route restores a north-up overview at the selected tilt. A new file retains the current style and tilt and fits its complete route.
+
+| Basemap | Rendering | Configuration |
+| --- | --- | --- |
+| Apple Maps | Native MapKit snapshot with locally drawn route and markers; drag, scroll/pinch, zoom buttons, and Fit Route. | No token. Flat overview. |
+| Blackbird | Monochrome satellite imagery, white labels, building volumes, and a lime route. | Debug public Mapbox token; Flat or 45°. |
+| Satellite | Color satellite imagery, geographic labels, and a yellow route. | Debug public Mapbox token; Flat or 45°. |
+
+The November 1 development build loaded Apple snapshots and satellite textures for both MapLibre styles at both tilts in a genuine offscreen Quick Look host. The installed build 2 preview was subsequently confirmed working after its FIT type registrations were corrected. See [the current verification status](VERIFICATION.md#current-status--november-1-2026) for evidence and remaining manual coverage.
 
 Blackbird uses Overland Traces' monochrome Mapbox satellite recipe: saturation −1, contrast 0.15, white Noto Sans labels, gray building extrusions, terrain at 1×, and an acid-lime route. Satellite uses its Terra color imagery and geographic label recipe, terrain at 1.15×, and a yellow route with a dark outline. Building coverage depends on OpenFreeMap and becomes visible at zoom 14 and above. This version shows a static route overview. It does not implement Blackbird's moving Camera Platform, altitude, lens, or playback controls.
 
@@ -10,11 +18,25 @@ Use Node.js 22 or later and run `npm ci` once in the project folder. MapLibre GL
 
 For Debug development builds, create the ignored file `Configuration/MapLibre.local.json` with a `publicToken` field containing your dedicated public Mapbox token. Use your own `pk.` token with read permissions for satellite imagery. Secret `sk.` tokens are rejected. Do not commit the local configuration or generated resources. Rebuild after changing configuration; Xcode copies the inspectable public token into the extension bundle, and Mapbox requests include it.
 
-Julian authorized reuse of the OVERLAND TRACES public token for personal development. It is stored only in the ignored local configuration. Release and other non-Debug builds omit that configuration automatically. Public releases must use end users' own tokens; a user-facing token setup interface remains future work before distributing MapLibre-enabled builds.
+```json
+{
+  "publicToken": "pk.YOUR_PUBLIC_TOKEN"
+}
+```
+
+Replace the placeholder with the dedicated public token, then build and update the installation:
+
+```sh
+npm ci
+bash scripts/build.sh
+bash scripts/install.sh --update
+```
+
+Close and reopen Quick Look after installing. Local token configuration is read only for Debug builds. Release and other non-Debug builds omit it automatically. Public MapLibre-enabled releases require end-user token setup; that interface remains future work. Personal development authorization does not supply a distributable application token.
 
 Without this file, the build succeeds with Apple Maps and disabled MapLibre choices. A visible setup hint explains the requirement. Invalid configuration fails the build with a message that excludes the supplied value.
 
-The web document uses `https://fit-preview.invalid/` as its local base URL; it is generated and loaded from the bundle, without fetching that address. Requests omit the referrer. A token restricted to website URLs may reject these native requests. Check account/API access and token restrictions against the native view; do not widen the production website token automatically. Source recordings are never sent to Mapbox.
+The web document uses `https://fit-preview.invalid/` as its local base URL; it is generated and loaded from the bundle, without fetching that address. Provider requests are made by the native helper without a website referrer. Website-restricted tokens may reject these requests. Check the dedicated development token's account access and restrictions; do not widen a production website token automatically. Source recordings are never sent to Mapbox.
 
 ## Packaging and privacy
 
@@ -24,20 +46,52 @@ FIT/GPX decoding, statistics, metadata, and elevation remain native and local. O
 
 Mapbox's logo and TileJSON imagery credits, OpenFreeMap's TileJSON attribution, and Mapterhorn attribution remain visible. Provider links open only when clicked. The extension retains its existing network-client entitlement and sandbox settings.
 
-Quick Look can deny outbound networking even with the extension's network-client entitlement. MapLibre therefore loads provider resources through `FITMapResources.xpc`, embedded inside the extension. This sandboxed helper has its own network-client entitlement. The extension pins the helper's code-signing hash. The helper requires the same user and the expected extension identifier through [Foundation's peer requirement API](https://developer.apple.com/documentation/foundation/nsxpcconnection/setcodesigningrequirement(_:)); certificate-signed builds also require the same Apple signing team. Local ad-hoc builds have no signing team. HTTPS GET requests are restricted to the configured imagery, label, font, and terrain endpoints; redirects use the same restrictions. Downloads have byte, concurrency, and time limits. Replaced maps cancel their outstanding requests. The helper never receives the FIT/GPX file, filename, statistics, or full route geometry.
+## Quick Look resource path
+
+Quick Look can deny outbound networking even with the extension's network-client entitlement. MapLibre loads provider resources through `FITMapResources.xpc`, embedded at `FITQuickLook.appex/Contents/XPCServices/FITMapResources.xpc`. This sandboxed helper has its own network-client entitlement. MapLibre's custom resource protocol sends requests to the native WebKit bridge, which calls the helper and returns response bytes for local decoding.
+
+| Host | Resource loading |
+| --- | --- |
+| Installed Quick Look extension | Native WebKit bridge and embedded XPC helper. |
+| Standalone browser or unit-test bundle without the helper | Ordinary HTTPS requests through MapLibre. |
+
+The extension pins the helper's code-signing hash. The helper requires the same user and the expected extension identifier through [Foundation's peer requirement API](https://developer.apple.com/documentation/foundation/nsxpcconnection/setcodesigningrequirement(_:)); certificate-signed builds also require the same Apple signing team. Local ad hoc builds have no signing team.
+
+HTTPS GET requests are restricted to the configured Mapbox satellite, OpenFreeMap label/font, and Mapterhorn terrain endpoints. Redirects use the same restrictions. Each resource is limited to 12 MiB, with up to 128 requests per connection, a 20-second request timeout, and a 30-second resource timeout. Replaced maps cancel outstanding requests. The helper never receives the FIT/GPX file, filename, statistics, or full route geometry. No sandbox exceptions or local HTTP service are required.
 
 ## Acceptance checks
 
-Run `npm test`, `bash scripts/test.sh`, and `bash scripts/build.sh`. Native tests include bundled-worker startup, route serialization, date-line geometry, empty routes, and 25,000 points. Browser rendering is supplementary evidence; it does not establish Finder-hosted behavior.
+Run `npm test`, `bash scripts/test.sh`, and `bash scripts/build.sh`. On November 1, 16 JavaScript and 69 native tests passed. Native coverage includes bundled-worker startup, route serialization, date-line geometry, empty routes, 25,000 points, provider URL policy, peer-signing requirements, and preferred FIT/GPX identifiers. JavaScript coverage includes style validation, Debug/Release token handling, the hidden-view clock, resource decoding/cancellation, and diagnostic redaction.
 
-For an authorized live-provider check in a genuine Quick Look host, run `bash scripts/verify-quicklook.sh --live-providers`. The isolated fixture checks Apple snapshot completion and actual satellite textures for Blackbird and Satellite at both tilts, using a fixed Central Park route. It runs offscreen without desktop input and removes its test-only registration afterward. Generated apps, projects, and results stay under ignored `.build/QuickLookVerification`. Add `--reuse-build` to check an already-built signed fixture. This fixture does not inspect private recordings or establish the complete manual interaction checklist below.
+For an authorized live-provider check in a genuine Quick Look host:
+
+```sh
+bash scripts/verify-quicklook.sh --live-providers
+```
+
+The isolated fixture checks Apple snapshot completion and actual satellite textures for Blackbird and Satellite at both tilts, using a fixed Central Park route. It runs for 60 seconds offscreen without desktop input and removes its test-only registration afterward. Generated apps, projects, and results stay under ignored `.build/QuickLookVerification`. Add `--reuse-build` to check an already-built signed fixture. The fixture uses a custom `fitmapcheck` document type and synthetic geometry; the separate native type regression checks real FIT/GPX type selection. A browser rendering check alone does not establish Quick Look behavior.
 
 After an explicitly authorized installation, inspect genuine FIT and GPX files in Finder. Verify each style at Flat and 45°, full-route framing, start/finish markers, segment gaps, labels, buildings at close zoom, readable attribution, pan/zoom/rotation, Fit Route, keyboard controls, resizing, rapid file switches, offline status, and recovery. Test both small and large previews. Keep missing-token, rejected-token, and WebKit process-termination checks separate from successful imagery loading.
 
-Do not describe this integration as visually accepted until those Finder checks and live provider checks pass. Installation, signed distribution, and publication are separate actions.
+The user's build 2 confirmation establishes that the installed preview is working. The full interaction checklist above, independent installations, and platform compatibility checks require their own evidence. Installation, signed distribution, and publication are separate actions.
 
 ## Loading diagnostics
 
 The rendered status requires a nonempty viewport and at least one loaded satellite texture when a provider token is configured. A loaded style or label layer alone does not establish imagery availability. Provider failures retain their source, HTTP status when available, and hostname. Content Security Policy failures retain the blocked directive and hostname. Request paths, query strings, tokens, error-message text, and route coordinates are excluded from these diagnostics.
 
-The native extension logs up to three failure snapshots per displayed route under subsystem `com.nearfuturelaboratory.fitpreview`, category `MapImagery`. Inspect these in Console or with `log show --last 10m --style compact --predicate 'subsystem == "com.nearfuturelaboratory.fitpreview" AND category == "MapImagery"'`. A fresh Quick Look preview must be opened after installing the diagnostic build. Ordinary native WebKit tests and Finder-hosted acceptance remain separate checks.
+| Symptom | Check |
+| --- | --- |
+| Generic file icon with no custom overview | Check the installed type declarations and registration using [README troubleshooting](../README.md#generic-file-icon-instead-of-the-route-overview). |
+| Blackbird/Satellite choices disabled | Configure a Debug public token and rebuild; Release intentionally omits local token configuration. |
+| Route or labels appear over a blank basemap | Confirm the complete current app and embedded helper are installed; inspect `MapImagery` and `MapResources` events. |
+| Status zero or a connection failure | No HTTP response was received. Check provider connectivity and the current helper installation. |
+| HTTP 401/403 | Verify the dedicated public token and provider account restrictions. |
+| Apple Maps snapshot unavailable | Check connectivity and use Fit Route to retry. Local statistics remain available. |
+
+The native extension logs up to three imagery failure snapshots per displayed route under subsystem `com.nearfuturelaboratory.fitpreview`, category `MapImagery`. `MapResources` logs helper-connection or signing failures. `PreviewLifecycle` logs request preparation and decode failures. Inspect these in Console or filter them together:
+
+```sh
+log show --last 10m --style compact --predicate 'subsystem == "com.nearfuturelaboratory.fitpreview" AND (category == "PreviewLifecycle" OR category == "MapImagery" OR category == "MapResources")'
+```
+
+A fresh Quick Look preview must be opened after installing updated code. Logs omit filenames, route coordinates, request paths, query strings, token values, and provider error-message text. Encoded custom-protocol URLs are excluded from hostname diagnostics.

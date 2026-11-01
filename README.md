@@ -21,12 +21,16 @@ FIT Preview is a native macOS app with an embedded Quick Look extension for FIT 
 
 The screenshots above show the installed Quick Look extension previewing a real FIT file and a real GPX file. The example filenames preserve the privacy of the source filenames. The data-flow diagram below explains local decoding and map imagery. See the [verification notes](docs/VERIFICATION.md).
 
+**Verified development source, November 1, 2026: version 1.0, build 2.** The installed preview is working after the basemap and file-type registration fixes. Verification includes 69 native tests, 16 JavaScript tests, and five live renderer checks inside an offscreen Quick Look host. The [published prerelease](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.0.0-preview.2) is the October 25 source snapshot. Use a checkout containing `35587e1` and `cb912ab` for the November 1 fixes; rebuilding locally does not replace that download.
+
 ## What appears in the preview
 
 | Feature | Behavior |
 | --- | --- |
 | **Geographic route overview** | Frames the complete recorded route with margin, including routes crossing the international date line. |
 | **Interactive map** | Pan, zoom, and use **Fit Route** to return to the overview. |
+| **Basemap choices** | Apple Maps by default; configured Debug builds also offer monochrome Blackbird and color Satellite, with Flat and 45° views. |
+| **File compatibility** | Supports `.fit`, `.FIT`, `.gpx`, and `.GPX`, including Garmin and OMATA FIT file associations. |
 | **Start and finish** | Markers identify the first and last valid GPS positions. |
 | **Recorded summary** | Shows available date, distance, and time. GPX distance is approximate and GPX duration is labeled Elapsed. |
 | **Route metadata** | Shows stored route names, ascent/descent, elevation range, activity type, and source/device information when available. |
@@ -38,15 +42,7 @@ The screenshots above show the installed Quick Look extension previewing a real 
 
 ## Get started
 
-[**Download FIT Preview for macOS**](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.0.0-preview.2)
-
-The development prerelease supports FIT and GPX files on macOS 15 or later, with Apple silicon and Intel executables. It is Developer ID-signed and **not notarized**. Independent installation on another Mac and runtime behavior on Intel and macOS 15 remain unverified. See the [release notes and checksums](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.0.0-preview.2).
-
-1. Open the DMG and drag **FIT Preview.app** into **Applications**.
-2. Open the app once and keep it installed; it contains the Quick Look extension.
-3. Select a `.fit` or `.gpx` file in Finder and press **space**.
-
-macOS may block the first launch of this unnotarized preview. Follow [Apple's instructions for downloaded apps](https://support.apple.com/guide/mac-help/mh40616/mac).
+The current fixes are available in the development source described above. Build from a checkout containing those revisions, then install into `~/Applications` with the project installer.
 
 ### Build requirements
 
@@ -56,14 +52,20 @@ macOS may block the first launch of this unnotarized preview. Follow [Apple's in
 - Network access for initial dependency downloads and map imagery.
 
 ```sh
-git clone https://github.com/bleeckerj/nfl-fit-file-preview.git
-cd nfl-fit-file-preview
 npm ci
 bash scripts/build.sh
 bash scripts/install.sh
 ```
 
-You can also open [FITPreview.xcodeproj](FITPreview.xcodeproj) in Xcode and build the **FITPreview** scheme. Garmin's FIT SDK version and the resolved dependencies are pinned in the project and package lockfile.
+Run these commands from the repository root. If FIT Preview is already installed, use `bash scripts/install.sh --update`. You can also open [FITPreview.xcodeproj](FITPreview.xcodeproj) in Xcode and build the **FITPreview** scheme. Garmin's FIT SDK version and the resolved dependencies are pinned in the project and package lockfile. Optional MapLibre setup is described in [the map guide](docs/MAPLIBRE.md#local-configuration-and-build).
+
+### Existing download
+
+[**Download the October 25 development prerelease**](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.0.0-preview.2)
+
+The `v1.0.0-preview.2` DMG contains the earlier FIT/GPX implementation, with Apple silicon and Intel executables. It is Developer ID-signed and **not notarized**. Its release page includes checksums and `SourceRevision.txt`. The November 1 snapshot, networking-helper, and file-association fixes require the newer source build.
+
+To install a downloaded version, open the DMG, drag **FIT Preview.app** into **Applications**, open the app once, and leave it installed. macOS may block the first launch of an unnotarized preview; follow [Apple's instructions for downloaded apps](https://support.apple.com/guide/mac-help/mh40616/mac). Independent clean installation, Intel runtime behavior, and macOS 15 runtime behavior remain on the [distribution checklist](docs/DISTRIBUTION.md#release-checks).
 
 ### Preview a recording
 
@@ -72,7 +74,7 @@ You can also open [FITPreview.xcodeproj](FITPreview.xcodeproj) in Xcode and buil
 3. Press **space** to open Quick Look.
 4. Explore the map, then press **space** again to close the preview.
 
-If Finder shows a generic file icon, enable **FIT Route Preview** in **System Settings → General → Login Items & Extensions → Quick Look**, then close and reopen the preview.
+If Finder shows a generic file icon, use [the troubleshooting steps below](#troubleshooting). The current extension recognizes both Garmin and OMATA FIT identifiers.
 
 ### Install a rebuilt version
 
@@ -81,7 +83,7 @@ bash scripts/build.sh
 bash scripts/install.sh --update
 ```
 
-The installer stages and verifies the new app, saves the previous FIT Preview build under `.build/PreviousInstalls`, unregisters competing copies from this project's build folders, and registers the updated extension. Close and reopen Quick Look after updating.
+The installer stages and verifies the new app, saves the previous FIT Preview build under `.build/PreviousInstalls`, and unregisters competing copies from this project's build folders. It registers the installed app last so its file-type declarations survive cleanup, enables the extension, and resets Quick Look. Close and reopen Quick Look after updating. Build 2 is recorded explicitly in the app, extension, and helper metadata.
 
 Apple Maps uses MapKit snapshots with route overlays, drag-to-pan, scroll/pinch zoom, and zoom buttons. This avoids a [macOS Quick Look issue with missing MapKit tiles](https://developer.apple.com/forums/thread/766615). MapLibre includes a fallback rendering clock for Quick Look views that WebKit treats as hidden and a sandboxed map-resource helper for Quick Look hosts that restrict direct networking.
 
@@ -115,7 +117,7 @@ GPX distance is estimated from adjacent coordinates within each segment and labe
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
     F["Finder: select .fit or .gpx + press space"] --> Q["Quick Look extension"]
     Q --> T{"File type"}
     T -->|FIT| D["Validate FIT + expand timestamps"]
@@ -123,8 +125,13 @@ flowchart LR
     G --> R
     D --> S["Garmin FIT Swift SDK"]
     S --> R["Route segments + recorded summary"]
-    R --> V["AppKit preview + MapKit map"]
-    M["Apple Maps imagery"] --> V
+    R -->|summary| V["Native summary, details, and elevation"]
+    R -->|route geometry| A["MapKit snapshot + native route drawing"]
+    R -->|numeric route geometry| W["Bundled MapLibre + local route geometry"]
+    M["Apple Maps imagery"] <--> A
+    W <--> B["Native resource bridge"]
+    B <--> X["Sandboxed FITMapResources.xpc"]
+    X <--> P["Mapbox imagery / OpenFreeMap labels / Mapterhorn terrain"]
     classDef blue fill:#1263ff,color:#fff,stroke:#1263ff;
     classDef navy fill:#081b41,color:#fff,stroke:#081b41;
     classDef white fill:#fff,color:#081b41,stroke:#1263ff,stroke-width:2px;
@@ -132,56 +139,89 @@ flowchart LR
     class F,Q blue;
     class D,S,G white;
     class R green;
-    class V,M navy;
+    class V,A,W,M,B,X,P navy;
 ```
 
 | Module | Responsibility |
 | --- | --- |
 | [`Sources/Core`](Sources/Core) | FIT and GPX decoding, file-type routing, FIT timestamp expansion, summary model, route segments, and geographic bounds. |
-| [`Sources/Preview`](Sources/Preview) | AppKit layout, stats formatting, MapKit route geometry, and map rendering. |
+| [`Sources/Preview`](Sources/Preview) | AppKit layout, stats formatting, MapKit snapshots, WebKit rendering, and the native resource bridge. |
 | [`Sources/Extension`](Sources/Extension) | Asynchronous Quick Look requests, cancellation, and stale-preview protection. |
 | [`Sources/App`](Sources/App) | Host app and setup guidance. |
+| [`Sources/MapNetworking`](Sources/MapNetworking) | Shared XPC protocol, provider URL restrictions, resource limits, and peer-signing requirements. |
+| [`Sources/MapService`](Sources/MapService) | Embedded sandboxed helper that fetches approved map resources over HTTPS. |
+| [`WebMap`](WebMap) | MapLibre styles, worker setup, resource protocol, rendering clock, and sanitized diagnostics. |
 
 Garmin's official FIT Swift SDK is pinned to **21.217.0**. That version rejects compressed timestamp headers, so a focused preprocessing module checks the file envelope, CRCs, and record boundaries, then expands compressed timestamps in memory. The implementation follows Garmin's FIT protocol specification. Review of OMATA Utility App's parser informed the timestamp and session handling.
 
-The imported file types are `com.garmin.fit` and `com.topografix.gpx`. Files associated with another application's unrelated identifier may require a matching supported-type declaration.
+The app imports and the extension supports `com.garmin.fit`, `com.omata.utility-app.fit`, and `com.topografix.gpx`. macOS can prefer OMATA's FIT identifier, which does not conform to Garmin's identifier. Both are declared explicitly. A native regression test compares the built extension's supported types with the system's preferred lowercase and uppercase FIT/GPX types.
 
 ## Tests and verification
 
 ```sh
-# Run the automated suite.
+# JavaScript styles, configuration, resource bridge, and diagnostics.
+npm test
+
+# Native decoding, metadata, layout, map worker, signing policy, and file types.
 bash scripts/test.sh
 
-# Include a real recording in local integration verification.
+# Optional: include a real recording in local decoding verification.
 bash scripts/test.sh /path/to/recording.fit
 ```
 
-The second command copies the recording to the ignored `.build/Verification` folder. Activity recordings and build artifacts are excluded from Git.
+The optional recording argument copies the file into ignored `.build/Verification`. The regular suites do not require live provider access. Activity recordings, local token configuration, and generated build resources are excluded from Git.
 
-**Metadata verification, October 28, 2026: 55 full-suite tests passed, followed by two targeted native UI tests.** Coverage includes supplied versus estimated elevation totals, sensor summaries, multiple FIT sessions, GPX extension namespaces and CDATA, regional units, 25,000 elevation-bearing points, details scrolling and reset behavior, and chart drawing in light and dark appearances. The app and extension built successfully. The updated native preview has not been visually checked in Finder; see the [verification notes](docs/VERIFICATION.md).
+| November 1 verification | Result |
+| --- | --- |
+| Native suite | 69 tests passed, including decoding, metadata/elevation, layout, geometry, bundled-worker rendering, resource policy, signing requirements, and preferred file types. |
+| JavaScript suite | 16 tests passed for styles, token handling, frame scheduling, resource decoding/cancellation, and diagnostic redaction. |
+| Live offscreen Quick Look renderer | Apple snapshot completed; Blackbird and Satellite loaded satellite textures at Flat and 45°, with no source failures. |
+| Installed Finder preview | User confirmed working after the build 2 file-type and registration correction. |
 
-**GPX verification, October 25, 2026: 38 tests passed, including 15 GPX tests.** GPX coverage includes tracks and routes, namespaces, segment boundaries, estimated distance, elapsed time, external entity isolation, invalid XML, file dispatch, cancellation, size limits, and 25,000 points.
+To repeat the live renderer check with authorized provider access and a configured Debug token:
 
-**Original FIT verification: 23 tests passed.** Coverage includes binary decoding, compressed timestamp rollover, big-endian records, developer payload preservation, CRC failures, malformed definitions, missing GPS, valid zero coordinates, multiple sessions, pause gaps, cancellation, date-line geometry, and a 25,000-point recording. A real OMATA recording with **6,491 GPS points** decoded in approximately **one second** on the development Mac.
+```sh
+bash scripts/verify-quicklook.sh --live-providers
+```
 
-The original app build, strict signature checks, FIT type resolution, extension registration, and extension process launch were verified. Visible map imagery, framing, markers, pan/zoom, resizing, file switching, and offline presentation remain on the [visual acceptance checklist](docs/VERIFICATION.md#remaining-visual-acceptance).
+This finite fixture uses a fixed Central Park route and a separate test-only document type. It checks loaded raster textures, runs offscreen without desktop input, and removes its test registration afterward. Add `--reuse-build` to reuse an existing signed fixture. These renderer checks and the preferred-type regression cover separate parts of the preview path. The [verification notes](docs/VERIFICATION.md) retain the history and [remaining manual checks](docs/VERIFICATION.md#remaining-visual-acceptance).
 
-For registration diagnostics:
+## Troubleshooting
+
+### Generic file icon instead of the route overview
+
+1. Install a build containing the November 1 fixes. The older prerelease advertises Garmin FIT and GPX types; the current source also supports OMATA's FIT type.
+2. Rebuild and run `bash scripts/install.sh --update` from the same checkout. The final app registration must follow removal of stale build copies.
+3. If the extension is disabled, enable **FIT Route Preview** in **System Settings → General → Login Items & Extensions → Quick Look**.
+4. Close and reopen Quick Look.
+
+Inspect the active registration and the file's cached metadata:
 
 ```sh
 pluginkit -m -v -i com.nearfuturelaboratory.fitpreview.quicklook
 mdls -name kMDItemContentType /path/to/recording.fit
 ```
 
-Spotlight metadata may retain a dynamic type from before installation; Launch Services can resolve the current FIT type independently.
+The active registration should point to the installed app, normally `~/Applications/FIT Preview.app`. Spotlight can retain older metadata; the native preferred-type test uses live macOS type resolution. The `PreviewLifecycle` log category records preparation and decoding failures without filenames or coordinates.
+
+### Route and statistics appear, but imagery is blank
+
+Apple Maps uses native snapshots. Blackbird and Satellite use the embedded `FITMapResources.xpc` helper because Quick Look can restrict direct networking. Install the complete app bundle, including that helper. Disabled MapLibre choices indicate missing Debug token configuration or a Release build that omits local credentials. A numeric status of zero in diagnostics means no HTTP response; an HTTP 401 or 403 means the provider rejected the request. See [map configuration and diagnostics](docs/MAPLIBRE.md#loading-diagnostics).
+
+```sh
+log show --last 10m --style compact --predicate 'subsystem == "com.nearfuturelaboratory.fitpreview" AND (category == "PreviewLifecycle" OR category == "MapImagery" OR category == "MapResources")'
+```
+
+Imagery failures leave locally decoded statistics available. Use **Fit Route** to retry an Apple Maps snapshot, or select another configured basemap.
 
 ## Release preparation
 
-The local Debug build uses an ad hoc signature. The downloadable universal prerelease uses Developer ID signing. Both app and extension are sandboxed. The [distribution guide](docs/DISTRIBUTION.md) describes immutable source snapshots, packaging, signatures, and checksums.
+The local Debug build uses an ad hoc signature. The existing universal prerelease uses Developer ID signing. The app, extension, and map-resource helper are sandboxed. Release builds omit the local Mapbox token; MapLibre-enabled public distribution still needs end-user token setup. The [distribution guide](docs/DISTRIBUTION.md) describes immutable source snapshots, Node dependency preparation, all three signed components, packaging, and checksums.
 
 A notarized release still needs:
 
-- Hardened runtime, notarization, and a stapled approval ticket.
+- Developer ID and hardened-runtime verification of every executable, including the embedded XPC helper.
+- Notarization and a stapled approval ticket.
 - Clean-install and Finder checks on another Mac, including supported macOS versions and any advertised CPU architectures.
 
 The app supports FIT and GPX route previews with optional metadata and a static elevation chart. Playback and Finder thumbnails are outside the current implementation.

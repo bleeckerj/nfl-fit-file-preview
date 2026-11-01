@@ -1,18 +1,77 @@
 # Downloadable builds
 
-The DMG packager builds an immutable Git commit, signs the app and disk image with the Developer ID configured in `Configuration/Distribution.xcconfig`, and verifies both Apple silicon and Intel executables. Signing credentials stay in the macOS keychain.
+## Current source and existing downloads
+
+The verified November 1 development source is version 1.0, build 2. It includes the MapKit snapshot renderer, sandboxed map-resource helper, and Garmin/OMATA FIT type compatibility. The installed Debug app uses ad hoc signing.
+
+The newest published prerelease checked on November 1 is [`v1.0.0-preview.2`](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.0.0-preview.2), published October 25 from `e15e726be2be0273481e52719af31b5788b2b5f6`. It adds GPX support to the original FIT implementation. The earlier `v1.0.0-preview.1` uses the FIT-only source. Their DMGs are Developer ID-signed and not notarized. Each release provides `SourceRevision.txt` and `SHA256SUMS.txt` for its exact package. A local rebuild does not replace those downloads.
+
+Release resource builds omit `Configuration/MapLibre.local.json`. Apple Maps is available without a token; public Blackbird/Satellite distribution requires an end-user token setup flow.
+
+## Prepare a release source snapshot
+
+The DMG packager builds an immutable Git commit, signs the app and disk image with the Developer ID configured in `Configuration/Distribution.xcconfig`, and verifies Apple silicon and Intel slices in the app and extension executables. Xcode applies the signing configuration to the embedded map-resource helper as well. Signing credentials stay in the macOS keychain.
+
+Set the intended bundle version metadata, regenerate the Xcode project, and commit those files together. Choose the resulting full published source SHA for packaging.
+
+| Version input | Controls |
+| --- | --- |
+| `project.yml` and generated Info.plist properties | App, extension, and helper bundle versions; verify the built `CFBundleShortVersionString` and `CFBundleVersion`. |
+| `VERSION` argument to `scripts/package-dmg.sh` | Output folder and DMG filename. |
+
+Run from the repository root, replacing `FULL_PUBLISHED_COMMIT_SHA` and the example package version:
 
 ```sh
-bash scripts/package-dmg.sh 1.0.0-preview.2 SOURCE_COMMIT
+distribution_source_commit=$(git rev-parse --verify 'FULL_PUBLISHED_COMMIT_SHA^{commit}') || exit 1
+distribution_source_root="$PWD/.build/DistributionSources/$distribution_source_commit"
+
+if [ ! -d "$distribution_source_root" ]; then
+  mkdir -p "$distribution_source_root"
+  git archive "$distribution_source_commit" | tar -x -C "$distribution_source_root"
+fi
+
+(
+  cd "$distribution_source_root"
+  npm ci
+)
+
+bash scripts/package-dmg.sh 1.0.0-preview.3 "$distribution_source_commit"
 ```
 
-Use the full SHA of a commit already published on GitHub for a public release. The source snapshot lives under ignored `.build/DistributionSources`; the signed Release build uses `.build/DistributionDerivedData`. Concurrent edits to the working tree are excluded from the app being packaged.
+The immutable snapshot needs its own Node dependencies because the map-resource build phase runs there. The packager can create the Git archive, but it currently does not run `npm ci`; prepare that snapshot first as shown above. Garmin dependencies are resolved through Swift Package Manager. Do not add local Debug token configuration to a release snapshot.
+
+Source snapshots live under ignored `.build/DistributionSources`; the signed Release build uses `.build/DistributionDerivedData`. Concurrent working-tree edits are excluded from the app's source snapshot. Run the selected snapshot's native and JavaScript suites before packaging.
 
 The durable output folder is `releases/VERSION/`. It contains the DMG, installation instructions, `SourceRevision.txt`, and `SHA256SUMS.txt`. Existing DMGs are never overwritten. Keep the checksum file with the exact final DMG; regenerate it after any notarization stapling step.
 
-Before publishing, run the source snapshot's test script, inspect the mounted disk image, and verify its app and extension signatures and architecture slices. Treat successful packaging separately from a clean installation on another Mac and visible Finder interaction checks.
+## Release checks
 
-The `v1.0.0-preview.1` download was built from the original FIT-only source. The `v1.0.0-preview.2` prerelease adds GPX tracks and routes. Use each release's `SourceRevision.txt` to identify its exact source commit; rebuilding the development app does not replace an existing download.
+The current app contains three signed components:
+
+| Component | Bundle location |
+| --- | --- |
+| Host app | `FIT Preview.app` |
+| Quick Look extension | `Contents/PlugIns/FITQuickLook.appex` |
+| Map-resource helper | `Contents/PlugIns/FITQuickLook.appex/Contents/XPCServices/FITMapResources.xpc` |
+
+For the Release app, verify the complete signature and inspect every component's identity and runtime flags:
+
+```sh
+distribution_app="$PWD/.build/DistributionDerivedData/Build/Products/Release/FIT Preview.app"
+codesign --verify --deep --strict "$distribution_app"
+codesign -d --verbose=2 "$distribution_app"
+codesign -d --verbose=2 "$distribution_app/Contents/PlugIns/FITQuickLook.appex"
+codesign -d --verbose=2 "$distribution_app/Contents/PlugIns/FITQuickLook.appex/Contents/XPCServices/FITMapResources.xpc"
+xcrun lipo -archs "$distribution_app/Contents/MacOS/FIT Preview"
+xcrun lipo -archs "$distribution_app/Contents/PlugIns/FITQuickLook.appex/Contents/MacOS/FITQuickLook"
+xcrun lipo -archs "$distribution_app/Contents/PlugIns/FITQuickLook.appex/Contents/XPCServices/FITMapResources.xpc/Contents/MacOS/FITMapResources"
+```
+
+Check that all three components use the intended Developer ID team, hardened runtime, and advertised architecture slices. The packager automates the app/extension architecture checks; inspect the helper slice explicitly. Verify the extension's Garmin FIT, OMATA FIT, and GPX declarations, matching bundle build versions, the helper's sandbox/network-client entitlements, and the absence of local token values in the Release configuration.
+
+Inspect the mounted DMG and compare its app with the signed Release build. Complete a clean installation on another Mac, lower/uppercase FIT and GPX previews, update registration, map loading, and the [remaining visual checks](VERIFICATION.md#remaining-visual-acceptance). Intel runtime behavior, minimum-supported macOS runtime behavior, and independent clean-install behavior require separate results. Successful packaging and architecture inspection alone do not establish those results.
+
+The current Debug installation and its user confirmation are documented in [verification notes](VERIFICATION.md#current-status--november-1-2026).
 
 ## Notarization
 

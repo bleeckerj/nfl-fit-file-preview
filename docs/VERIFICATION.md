@@ -1,4 +1,39 @@
-# Verification record
+# Verification results
+
+## Current status — November 1, 2026
+
+The installed development app is version 1.0, build 2, at `/Users/julian/Applications/FIT Preview.app`. The user confirmed the preview was working after the basemap and file-type registration corrections. Testing was performed on the development Mac running macOS 27.0.1 with Xcode 27.
+
+| Check | Latest result |
+| --- | --- |
+| Native suite | 69 tests passed, including the system-preferred FIT/GPX type regression. |
+| JavaScript suite | 16 tests passed for styles, token guards, scheduling, resource handling, and diagnostic redaction. |
+| Genuine offscreen Quick Look renderer | Five checks passed: Apple snapshot completion and Blackbird/Satellite at Flat and 45°. |
+| Satellite textures | Each MapLibre style loaded 8 at Flat and 21 at 45°, with route layers, nonempty viewports, and no source failures. |
+| FIT/GPX registration | Garmin FIT, OMATA FIT, and GPX are declared; lowercase and uppercase preferred-type checks passed. |
+| Installed package | Ad hoc signatures verified; installed app, extension, and helper use build 2. The user confirmed the repaired preview was working. |
+| Published download | The October 25 `v1.0.0-preview.2` package remains the existing prerelease; its source differs from the current development build. See [distribution status](DISTRIBUTION.md#current-source-and-existing-downloads). |
+
+The live renderer fixture uses fixed public Central Park geometry and a test-only `fitmapcheck` document type. The native type regression separately checks macOS's preferred FIT/GPX identifiers against the built extension. These checks cover different stages of preview delivery. The user's confirmation supplies Finder acceptance of the installed correction; the complete interaction and cross-platform matrix below still needs separate results.
+
+## Remaining visual acceptance
+
+The installed preview is confirmed working. Continue the following checks before expanding the acceptance claim or distributing a new release:
+
+- Full-route framing, segment gaps, start/finish markers, labels, and readable attribution in each style.
+- Pan, zoom, Fit Route, tilt/rotation, keyboard interaction, and resizing at small and large window sizes.
+- Rapid file/style switches and recovery from interrupted or terminated WebKit processes.
+- Details scrolling, selectable coordinates, and copying through the system clipboard.
+- Missing/rejected tokens, offline imagery status, and reconnection recovery.
+- Building coverage at close zoom and terrain appearance at 45°.
+- Clean installation and updates on another Mac, Intel runtime behavior, and the advertised minimum macOS version.
+- Developer ID/hardened-runtime checks for all three current components, notarization, and stapling for a new public package.
+
+## Verification history
+
+The dated entries below preserve the state of each earlier check, including failures and work that was still pending at that point. Use the current summary above for the latest status.
+
+### Original FIT verification — October 1, 2026
 
 Verified October 1, 2026, on macOS 27.0.1 with Xcode 27 and Apple Swift 6.4.
 
@@ -11,7 +46,7 @@ Verified October 1, 2026, on macOS 27.0.1 with Xcode 27 and Apple Swift 6.4.
 - A `qlmanage -p` request launched the installed FITQuickLook extension process; runtime logs showed its remote view hosted.
 - Property lists, entitlements, shell syntax, documentation prose checks, and staged whitespace checks passed.
 
-## GPX support verification — October 25, 2026
+### GPX support verification — October 25, 2026
 
 - The host app, extension, and test bundle built successfully with GPX support.
 - All 38 tests passed, including 15 GPX tests and the existing real FIT integration sample with 6,491 GPS points.
@@ -21,7 +56,7 @@ Verified October 1, 2026, on macOS 27.0.1 with Xcode 27 and Apple Swift 6.4.
 - Live Launch Services resolves `fit` and `FIT` to `com.garmin.fit`, and `gpx` and `GPX` to `com.topografix.gpx`.
 - The GPX Finder space-bar preview and visible map interactions have not been checked. The visual acceptance items below remain open for both formats.
 
-## Rebuild verification — October 25, 2026
+### Rebuild verification — October 25, 2026
 
 - `bash scripts/build.sh` completed successfully after the GPX and distribution changes.
 - `bash scripts/test.sh` passed all 38 tests, including the real FIT integration sample and 15 GPX tests.
@@ -32,7 +67,7 @@ Verified October 1, 2026, on macOS 27.0.1 with Xcode 27 and Apple Swift 6.4.
 - The rebuilt local Debug app was installed with the previous installation backed up. The downloadable prerelease is not notarized.
 - Visible Finder preview behavior remains on the acceptance checklist below.
 
-## Metadata display verification — October 28, 2026
+### Metadata display verification — October 28, 2026
 
 - The full suite passed 55 tests, including the real FIT integration sample. After strengthening native UI coverage, both targeted native tests passed: details disclosure/scrolling/reset at 600 × 480, 900 × 620, and 1200 × 800; and chart drawing for flat and below-sea-level profiles in light and dark appearances.
 - Metadata fixtures cover enhanced FIT elevation/speed fallback, supplied-summary precedence, indoor sensors, recording-device selection, invalid sensor values, per-session sensor averages, summary-first timestamp attribution, and avoidance of lap/session double counting.
@@ -44,15 +79,7 @@ Verified October 1, 2026, on macOS 27.0.1 with Xcode 27 and Apple Swift 6.4.
 - Documentation prose checks, shell syntax checks, and whitespace checks passed. Build and test logs remain in the ignored `.build` folder as `metadata-build.log`, `metadata-tests.log`, `metadata-ui-tests.log`, and `metadata-exporter-build.log`.
 - The installed app and extension were not replaced. These automated native view checks do not establish Finder-hosted appearance, live basemap behavior, keyboard navigation, or coordinate copying through the system clipboard. The new metadata layout still needs those checks in the installed extension. No servers were started or reused.
 
-## Remaining visual acceptance
-
-The desktop was initially locked. After it became available, concurrent Finder activity prevented completing a controlled Finder space-bar check. The separate CLI preview window also timed out in the accessibility tool. No rendered map screenshot was accepted as verification.
-
-Map imagery, visible route framing and labels, marker placement, pan/zoom, Fit Route, window resizing, rapid file switching, and offline presentation still need hands-on checks in the installed extension. Automated decoding and geometry tests cover the underlying calculations, but they do not establish these visible behaviors.
-
-This is a locally signed development build. Public distribution and independent verification on macOS 15 remain outside the completed checks.
-
-## MapLibre integration, October 28, 2026
+### MapLibre integration, October 28, 2026
 
 The local implementation adds Apple Maps, Blackbird, and Satellite choices and an independent Flat/45° control for MapLibre. Apple Maps remains the initial default. MapLibre GL JS 6.10.0, its worker, CSS, logo, configuration, and license notices are bundled inside the extension and test bundle.
 
@@ -64,9 +91,9 @@ The local implementation adds Apple Maps, Blackbird, and Satellite choices and a
 
 No Mapbox token was configured for this run. Live provider access, native request-origin compatibility, provider error/recovery behavior, actual imagery and attribution appearance, and Finder-hosted visual acceptance remain pending. The installed app was not replaced. This build is awaiting UI acceptance; see [the MapLibre acceptance checklist](MAPLIBRE.md).
 
-The diagnostic server `fit-maplibre-review-fd2b8adbb2b3` remains managed by Server Control at `http://127.0.0.1:8856/MapLibre.html`. It serves the web renderer shell, which receives route data from the native host; opening the shell alone does not display a route. Use `serverctl inspect`, `logs`, `restart`, or `stop` with that ID. No other servers were started or reused.
+That diagnostic run used Server Control registration `fit-maplibre-review-fd2b8adbb2b3` at `http://127.0.0.1:8856/MapLibre.html`. It served the web renderer shell, with route data supplied by the native host. This is a historical test address; inspect the registry before considering reuse. The installed app bundles its renderer and needs no local preview server.
 
-## Development token follow-up, October 28, 2026
+### Development token follow-up, October 28, 2026
 
 Julian authorized reuse of the existing OVERLAND TRACES public token for personal development. The value was copied to the ignored local configuration without modifying the source project or logging the value. Debug builds include it; Release and other non-Debug resource builds omit local credentials. The four JavaScript checks pass, including the Release guard. A Release resource build was inspected and its configuration is empty. The token-enabled Debug app builds successfully. Generated resources are declared as build-phase outputs so Xcode refreshes signatures when configuration changes; strict signature checks passed after both the corrected build and a subsequent incremental rebuild.
 
@@ -74,7 +101,7 @@ Both Blackbird and Satellite loaded in the browser at 45° using the existing 6,
 
 Automatic approval review blocked a subsequent native live-provider test pending explicit approval for requests based on the recording's geographic area. That test was not run. Native live-provider and Finder acceptance remain pending; the installed app is unchanged. Public MapLibre-enabled releases require end-user token setup rather than Julian's development token.
 
-## 2026-11-01: Quick Look basemap repair
+### 2026-11-01: Quick Look basemap repair
 
 The installed extension matched the local Debug build and contained the network-client entitlement and public Mapbox configuration. Mapbox imagery, OpenFreeMap labels, and Mapterhorn terrain metadata each returned HTTP 200. No token or provider restrictions were changed.
 
@@ -88,7 +115,7 @@ A Finder check confirmed Apple basemap imagery in the installed extension and ex
 
 The installer verifies the copied app, backs up the previous installation, removes registered copies from this project's build folders, registers the app in `~/Applications`, resets Quick Look, and reads back the active registration. The first repaired installation reduced six registrations to the single installed extension. Build files and previous app backups are preserved. This work does not replace a downloadable release.
 
-## 2026-11-01: Finder-only imagery failure follow-up
+### 2026-11-01: Finder-only imagery failure follow-up
 
 Julian's subsequent Finder screenshot showed working labels, route geometry, and markers over a black background, with the imagery-unavailable message. The first repair did not resolve Blackbird or Satellite imagery in Finder.
 
@@ -112,7 +139,7 @@ Run `bash scripts/verify-quicklook.sh --live-providers` to repeat the live test.
 
 The repaired app was installed at `/Users/julian/Applications/FIT Preview.app` at 8:47:58 a.m. PST. The installed extension executable, debug library, helper executable, generated HTML, and configuration matched the verified build. Deep, strict code-signature verification passed. Quick Look reported one active production registration at that app path, with no running older FITQuickLook process. The preceding installation is preserved under `.build/PreviousInstalls/install.8l31K5/FIT Preview.app`.
 
-## 2026-11-01: Generic-icon preview correction
+### 2026-11-01: Generic-icon preview correction
 
 Finder subsequently showed its generic file overview. macOS preferred `com.omata.utility-app.fit` for `.fit` and `.FIT`, while the extension supported only `com.garmin.fit`. The OMATA type conforms to `public.data`, not Garmin's type. GPX resolved to the already-supported `com.topografix.gpx`.
 
