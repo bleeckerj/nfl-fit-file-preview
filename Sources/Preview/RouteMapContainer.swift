@@ -93,6 +93,12 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
                 self.status.stringValue = message
                 self.status.isHidden = message.isEmpty
             }
+            view.onPitchChange = { [weak self] pitch in
+                guard let self else { return }
+                self.selectedPitch = pitch
+                self.tilt.selectedSegment = pitch == 0 ? 0 : (pitch == 45 ? 1 : -1)
+                self.tilt.setAccessibilityLabel("Map tilt, \(pitch) degrees")
+            }
             libre = view; addRenderer(view)
         }
         libre!.style = selectedStyle; libre!.pitch = selectedPitch
@@ -110,6 +116,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     @objc private func changeStyle() { select(RouteMapStyle(rawValue: picker.selectedTag()) ?? .apple) }
     @objc private func changeTilt() {
         selectedPitch = tilt.selectedSegment == 1 ? 45 : 0
+        tilt.setAccessibilityLabel("Map tilt, \(selectedPitch) degrees")
         libre?.setPitch(selectedPitch)
     }
 }

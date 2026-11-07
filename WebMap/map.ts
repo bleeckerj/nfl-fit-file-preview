@@ -15,8 +15,12 @@ let latest: { route: RoutePayload; style: MapStyle; pitch: number; token: string
 let failedSources = new Set<string>();
 let failures: MapFailure[] = [];
 let timeout: ReturnType<typeof setTimeout> | undefined;
-function report(state: string, request = generation, failure?: MapFailure) {
-  (window as any).webkit?.messageHandlers?.mapStatus?.postMessage({ generation: request, state, ...(failure ? { failure } : {}) });
+let removeShiftTilt: (() => void) | undefined;
+const MAX_PITCH = 60;
+const PITCH_PER_PIXEL = 0.25;
+function report(state: string, request = generation, failure?: MapFailure, pitch?: number) {
+  (window as any).webkit?.messageHandlers?.mapStatus?.postMessage({ generation: request, state,
+    ...(failure ? { failure } : {}), ...(pitch === undefined ? {} : { pitch }) });
 }
 function recordFailure(failure: MapFailure, request = generation) {
   failures.push(failure);
@@ -25,10 +29,48 @@ function recordFailure(failure: MapFailure, request = generation) {
 }
 function clear() {
   clearTimeout(timeout);
+  removeShiftTilt?.(); removeShiftTilt = undefined;
   markers.forEach(m => m.remove()); markers = [];
   map?.remove(); map = undefined;
   if (workerURL) URL.revokeObjectURL(workerURL);
   workerURL = undefined;
+}
+function tilt(pitch: number) {
+  if (!map || !latest) return;
+  const value = Math.max(0, Math.min(MAX_PITCH, Math.round(pitch)));
+  latest.pitch = value;
+  map.setPitch(value);
+  report('tilt', generation, undefined, value);
+}
+function installShiftTilt(current: ml.Map) {
+  const canvas = current.getCanvas();
+  let previousY: number | undefined;
+  const end = () => {
+    if (previousY === undefined) return;
+    previousY = undefined;
+    current.dragPan.enable();
+  };
+  const start = (event: MouseEvent) => {
+    if (event.button !== 0 || !event.shiftKey) return;
+    event.preventDefault();
+    previousY = event.clientY;
+    current.dragPan.disable();
+  };
+  const move = (event: MouseEvent) => {
+    if (previousY === undefined) return;
+    const delta = previousY - event.clientY;
+    previousY = event.clientY;
+    tilt(current.getPitch() + delta * PITCH_PER_PIXEL);
+  };
+  canvas.addEventListener('mousedown', start, true);
+  window.addEventListener('mousemove', move, true);
+  window.addEventListener('mouseup', end, true);
+  return () => {
+    canvas.removeEventListener('mousedown', start, true);
+    window.removeEventListener('mousemove', move, true);
+    window.removeEventListener('mouseup', end, true);
+    end();
+  };
 }
 function fit() {
   if (!map || !latest) return;
@@ -62,10 +104,13 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, token: str
     workerURL = URL.createObjectURL(new Blob([MAP_WORKER_CODE], { type: 'text/javascript' }));
     ml.setWorkerUrl(workerURL);
     map = new ml.Map({ container: 'map', style: mapStyle(style, token),
-      center: route.bounds[0] as [number, number], zoom: 1, pitch, maxPitch: 45,
+      center: route.bounds[0] as [number, number], zoom: 1, pitch, maxPitch: MAX_PITCH,
       attributionControl: { compact: false },
       transformRequest: url => ({ url: resourceURL(url), referrerPolicy: 'no-referrer' }),
     });
+    // Reserve Shift + primary-button drag for pitch. Ordinary dragging continues to pan.
+    map.boxZoom.disable();
+    removeShiftTilt = installShiftTilt(map);
     map.addControl(new ml.NavigationControl({ visualizePitch: true }), 'top-right');
     if (token) map.addControl({ onAdd() {
       const link = document.createElement('a'); link.className = 'mapbox-logo';
@@ -97,7 +142,7 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, token: str
 }
 (window as any).routeMap = {
   display, fit,
-  tilt(pitch: number) { if (latest) latest.pitch = pitch; fit(); },
+  tilt,
   reset(request: number) { generation = request; clear(); latest = undefined; },
   diagnostics() { return { generation, pitch: map?.getPitch(), bearing: map?.getBearing(), loaded: map?.loaded() ?? false,
     worker: !!workerURL, points: latest?.route.segments.reduce((n,s) => n + s.length, 0) ?? 0,

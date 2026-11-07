@@ -19,6 +19,7 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
     var pitch = 0
     var onStatus: ((String) -> Void)?
     var onState: ((String) -> Void)?
+    var onPitchChange: ((Int) -> Void)?
     // Allows a network-free worker/geometry test without a provider credential.
     var allowsUnconfiguredMap = false
 
@@ -115,6 +116,12 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
             ready = true; sendRoute(); onState?(state); return
         }
         guard body["generation"] as? Int == generation else { return }
+        if state == "tilt", let pitch = body["pitch"] as? Int {
+            self.pitch = pitch
+            onPitchChange?(pitch)
+            onState?(state)
+            return
+        }
         if state == "rendered" { loadTimeout?.cancel(); failureMessage = nil; onStatus?("") }
         if state == "unavailable" {
             if let failure = body["failure"] as? [String: Any] {
