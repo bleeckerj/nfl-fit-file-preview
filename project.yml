@@ -22,7 +22,12 @@ targets:
     type: application
     platform: macOS
     productName: FIT Preview
-    sources: [Sources/App]
+    sources:
+      - path: Sources/App
+        excludes: [AppIcon.icon]
+      - path: Sources/App/AppIcon.icon
+        type: file
+        buildPhase: resources
     info:
       path: Configuration/App-Info.plist
       properties:

@@ -1,0 +1,22 @@
+{
+  "fill": {
+    "automatic-gradient": "extended-srgb:0.03922,0.12157,0.25490,1.00000"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "Route.svg",
+          "name": "Recorded Route"
+        },
+        {
+          "image-name": "FoldedMap.svg",
+          "name": "Folded Map"
+        }
+      ]
+    }
+  ],
+  "supported-platforms": {
+    "squares": ["macOS"]
+  }
+}

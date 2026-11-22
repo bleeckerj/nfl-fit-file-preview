@@ -17,6 +17,7 @@
 		07F10B32F0EDECAA2F6101EE /* MapResourcePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0E2563AA4D7E3A87F21088 /* MapResourcePolicy.swift */; };
 		08BAB9841575FDE8EDF05978 /* MapResourceDownload.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DF25023E9CD7BE814AAED49 /* MapResourceDownload.swift */; };
 		098035E061B45A53ACBFA849 /* FITRouteDecoderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9609CA73A1564F09E58BF2CD /* FITRouteDecoderTests.swift */; };
+		09E730136D8F6C105320786D /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 6E9150E9C3DA7D3F468D1814 /* AppIcon.icon */; };
 		0C252603B8AEA3428A518170 /* MapLibreRouteMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7176A33877FFF65D821831CD /* MapLibreRouteMapView.swift */; };
 		13DA7FA4E7A6ED7AF5A466D1 /* RouteFileDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B70EE686B930CBCBA212950 /* RouteFileDecoder.swift */; };
 		18EB6B412B09669FCCE29630 /* RealRecordingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17521A83D9C220D3ABAFB57D /* RealRecordingTests.swift */; };
@@ -153,6 +154,7 @@
 		6207CFB2F77FD06B90DFC54D /* FITMapResources.xpc */ = {isa = PBXFileReference; explicitFileType = "wrapper.xpc-service"; includeInIndex = 0; path = FITMapResources.xpc; sourceTree = BUILT_PRODUCTS_DIR; };
 		63426F9724C87107F3DB09E4 /* RouteMetadataTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteMetadataTests.swift; sourceTree = "<group>"; };
 		6D5DCC05B192209C772F5A4B /* RouteElevationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteElevationTests.swift; sourceTree = "<group>"; };
+		6E9150E9C3DA7D3F468D1814 /* AppIcon.icon */ = {isa = PBXFileReference; path = AppIcon.icon; sourceTree = "<group>"; };
 		701720BFD7FBB13B83327E14 /* RouteMapGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteMapGeometry.swift; sourceTree = "<group>"; };
 		7176A33877FFF65D821831CD /* MapLibreRouteMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapLibreRouteMapView.swift; sourceTree = "<group>"; };
 		76641E70330435FEC51DD2E1 /* MapResourcePolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapResourcePolicyTests.swift; sourceTree = "<group>"; };
@@ -292,6 +294,7 @@
 		9257E0282773089FDBEFD5A2 /* App */ = {
 			isa = PBXGroup;
 			children = (
+				6E9150E9C3DA7D3F468D1814 /* AppIcon.icon */,
 				DA4A8678E529E620E45F7E12 /* FITPreviewApp.swift */,
 				C0C2000FB7B6AAFFA3D54430 /* SetupView.swift */,
 			);
@@ -376,6 +379,7 @@
 			buildConfigurationList = 25D3A1CD56CAD7261AF41606 /* Build configuration list for PBXNativeTarget "FITPreview" */;
 			buildPhases = (
 				5334BB7EBAE2DE88E53679BE /* Sources */,
+				A22970966EAD7F5C4073474B /* Resources */,
 				A12C4A8D90C15D3267C3B21D /* Embed Foundation Extensions */,
 			);
 			buildRules = (
@@ -455,6 +459,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A22970966EAD7F5C4073474B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				09E730136D8F6C105320786D /* AppIcon.icon in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
 		3E623B7F2509D25CD7134098 /* Bundle MapLibre resources */ = {
