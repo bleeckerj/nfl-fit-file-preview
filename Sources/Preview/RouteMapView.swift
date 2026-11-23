@@ -1,17 +1,19 @@
 import AppKit
 import MapKit
 
-/// Map snapshots avoid the tile-resource sandbox failure of MKMapView in Quick Look.
+/// The map helper loads imagery outside Quick Look's tile-resource sandbox.
 final class RouteMapView: NSView, RouteMapRenderer {
     private var summary: RouteSummary?
-    private var snapshot: MKMapSnapshotter.Snapshot?
-    private var snapshotter: MKMapSnapshotter?
+    private(set) var snapshot: AppleMapImage?
+    private var snapshotViewport: MKMapRect?
+    private let client = AppleMapSnapshotClient()
     private(set) var viewport: MKMapRect?
     private var isOverview = true
     private var pendingRender: DispatchWorkItem?
     private var loadTimeout: DispatchWorkItem?
     private var lastSize = NSSize.zero
     private var dragPoint: NSPoint?
+    private let unavailableMessage = "Apple Maps is unavailable. Try Fit Route to reload the map."
     var onStatus: ((String) -> Void)?
 
     override init(frame: NSRect) {
@@ -47,9 +49,9 @@ final class RouteMapView: NSView, RouteMapRenderer {
         pendingRender = nil
         loadTimeout?.cancel()
         loadTimeout = nil
-        snapshotter?.cancel()
-        snapshotter = nil
+        client.cancel()
         snapshot = nil
+        snapshotViewport = nil
         summary = nil
         viewport = nil
         isOverview = true
@@ -67,10 +69,8 @@ final class RouteMapView: NSView, RouteMapRenderer {
         guard bounds.size != lastSize, bounds.width > 1, bounds.height > 1 else { return }
         let previousSize = lastSize
         lastSize = bounds.size
-        if var viewport, !isOverview, previousSize.width > 1, previousSize.height > 1 {
-            let height = viewport.width * bounds.height / bounds.width
-            viewport = MKMapRect(x: viewport.minX, y: viewport.midY - height / 2, width: viewport.width, height: height)
-            self.viewport = viewport
+        if let viewport, !isOverview, previousSize.width > 1, previousSize.height > 1 {
+            self.viewport = RouteSnapshotViewport.resize(viewport, to: bounds.size)
             scheduleRender()
         } else { fitRoute() }
     }
@@ -80,45 +80,42 @@ final class RouteMapView: NSView, RouteMapRenderer {
         NSBezierPath(rect: bounds).addClip()
         NSColor.textBackgroundColor.setFill()
         bounds.fill()
-        if let snapshot, let summary { RouteSnapshotDrawing.draw(snapshot, summary: summary, in: bounds) }
+        guard let summary, let viewport = snapshotViewport ?? viewport else { return }
+        snapshot?.image.draw(in: bounds)
+        let projection = snapshot?.projection ?? .fitted(to: viewport)
+        RouteSnapshotDrawing.draw(summary, projection: projection, viewport: viewport, in: bounds)
     }
     private func scheduleRender() {
         pendingRender?.cancel()
         loadTimeout?.cancel()
-        snapshotter?.cancel()
-        snapshotter = nil
+        client.cancel()
         guard summary != nil, viewport != nil, bounds.width > 1, bounds.height > 1 else { return }
+        if snapshot == nil { needsDisplay = true }
         let work = DispatchWorkItem { [weak self] in self?.render() }
         pendingRender = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: work)
     }
     private func render() {
         guard let viewport, summary != nil else { return }
-        let options = MKMapSnapshotter.Options()
-        options.mapRect = viewport
-        options.size = bounds.size
-        options.mapType = .standard
-        options.appearance = effectiveAppearance
-        let loader = MKMapSnapshotter(options: options)
-        snapshotter = loader
+        let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        let request = AppleMapSnapshotRequest(viewport: viewport, size: bounds.size, dark: dark)
         if snapshot == nil { onStatus?("Loading Apple Maps…") }
-        let timeout = DispatchWorkItem { [weak self, weak loader] in
-            guard let self, let loader, self.snapshotter === loader else { return }
-            loader.cancel()
-            self.snapshotter = nil
-            self.onStatus?("Apple Maps is unavailable. Route statistics remain available. Try Fit Route to retry.")
+        let timeout = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.client.cancel()
+            self.onStatus?(self.unavailableMessage)
         }
         loadTimeout = timeout
         DispatchQueue.main.asyncAfter(deadline: .now() + 20, execute: timeout)
-        loader.start(with: .main) { [weak self, weak loader] result, _ in
-            guard let self, let loader, self.snapshotter === loader else { return }
+        client.load(request) { [weak self] result in
+            guard let self else { return }
             self.loadTimeout?.cancel()
-            self.snapshotter = nil
             if let result {
                 self.snapshot = result
-                self.onStatus?("")
+                self.snapshotViewport = viewport
                 self.needsDisplay = true
-            } else { self.onStatus?("Apple Maps is unavailable. Route statistics remain available. Try Fit Route to retry.") }
+            }
+            self.onStatus?(result == nil ? self.unavailableMessage : "")
         }
     }
     private func zoom(_ factor: Double) {
@@ -152,5 +149,5 @@ final class RouteMapView: NSView, RouteMapRenderer {
         }
     }
     override func resetCursorRects() { addCursorRect(bounds, cursor: .openHand) }
-    deinit { pendingRender?.cancel(); loadTimeout?.cancel(); snapshotter?.cancel() }
+    deinit { pendingRender?.cancel(); loadTimeout?.cancel() }
 }

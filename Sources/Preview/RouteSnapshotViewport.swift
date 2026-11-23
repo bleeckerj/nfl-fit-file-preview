@@ -27,10 +27,17 @@ enum RouteSnapshotViewport {
                                      width: rect.width, height: rect.height))
     }
 
+    static func resize(_ rect: MKMapRect, to size: NSSize) -> MKMapRect {
+        let height = rect.width * size.height / size.width
+        return constrained(MKMapRect(x: rect.minX, y: rect.midY - height / 2,
+                                     width: rect.width, height: height))
+    }
+
     private static func constrained(_ rect: MKMapRect) -> MKMapRect {
         let world = MKMapSize.world.width
-        let x = ((rect.midX.truncatingRemainder(dividingBy: world) + world).truncatingRemainder(dividingBy: world)) - rect.width / 2
+        let width = min(world, rect.width)
+        let x = ((rect.midX.truncatingRemainder(dividingBy: world) + world).truncatingRemainder(dividingBy: world)) - width / 2
         let height = min(world, rect.height)
-        return MKMapRect(x: x, y: max(0, min(world - height, rect.origin.y)), width: rect.width, height: height)
+        return MKMapRect(x: x, y: max(0, min(world - height, rect.midY - height / 2)), width: width, height: height)
     }
 }

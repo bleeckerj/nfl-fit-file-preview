@@ -85,7 +85,7 @@ bash scripts/install.sh --update
 
 The installer stages and verifies the new app, saves the previous FIT Preview build under `.build/PreviousInstalls`, and unregisters competing copies from this project's build folders. It registers the installed app last so its file-type declarations survive cleanup, enables the extension, and resets Quick Look. Close and reopen Quick Look after updating. Build 2 is recorded explicitly in the app, extension, and helper metadata.
 
-Apple Maps uses MapKit snapshots with route overlays, drag-to-pan, scroll/pinch zoom, and zoom buttons. This avoids a [macOS Quick Look issue with missing MapKit tiles](https://developer.apple.com/forums/thread/766615). MapLibre includes a fallback rendering clock for Quick Look views that WebKit treats as hidden and a sandboxed map-resource helper for Quick Look hosts that restrict direct networking.
+Apple Maps uses MapKit snapshots with route overlays, drag-to-pan, scroll/pinch zoom, and zoom buttons. The sandboxed map helper renders the snapshots because Quick Look can deny access to [MapKit tile resources](https://developer.apple.com/forums/thread/766615). MapLibre uses the same helper to load its map resources and a fallback rendering clock for Quick Look views that WebKit treats as hidden.
 
 ## Data and privacy
 
@@ -206,7 +206,7 @@ The active registration should point to the installed app, normally `~/Applicati
 
 ### Route and statistics appear, but imagery is blank
 
-Apple Maps uses native snapshots. Blackbird and Satellite use the embedded `FITMapResources.xpc` helper because Quick Look can restrict direct networking. Install the complete app bundle, including that helper. Disabled MapLibre choices indicate missing Debug token configuration or a Release build that omits local credentials. A numeric status of zero in diagnostics means no HTTP response; an HTTP 401 or 403 means the provider rejected the request. See [map configuration and diagnostics](docs/MAPLIBRE.md#loading-diagnostics).
+All three basemaps use the embedded `FITMapResources.xpc` helper. Install the complete app bundle, including that helper. Disabled MapLibre choices indicate missing Debug token configuration or a Release build that omits local credentials. A numeric status of zero in diagnostics means no HTTP response. HTTP 401 or 403 means the provider rejected the request. See [map configuration and diagnostics](docs/MAPLIBRE.md#loading-diagnostics).
 
 ```sh
 log show --last 10m --style compact --predicate 'subsystem == "com.nearfuturelaboratory.fitpreview" AND (category == "PreviewLifecycle" OR category == "MapImagery" OR category == "MapResources")'

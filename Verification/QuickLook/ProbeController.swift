@@ -16,6 +16,7 @@ final class ProbeController: NSViewController, @preconcurrency QLPreviewingContr
 
     override func loadView() {
         view = RoutePreviewView(frame: NSRect(x: 0, y: 0, width: 900, height: 620))
+        view.appearance = NSAppearance(named: .aqua)
         preferredContentSize = NSSize(width: 900, height: 620)
     }
 
@@ -29,10 +30,11 @@ final class ProbeController: NSViewController, @preconcurrency QLPreviewingContr
               let apple = descendants(view).compactMap({ $0 as? RouteMapView }).first else {
             report("setup FAIL"); handler(nil); return
         }
-        apple.onStatus = { [weak self, weak container] status in
+        apple.onStatus = { [weak self, weak container, weak apple] status in
             guard let self, let container, !self.startedMaps else { return }
             if status.isEmpty {
-                self.report("apple PASS snapshot-completed")
+                let parkSamples = apple?.snapshot.map { Self.parkSamples(in: $0.image) } ?? 0
+                self.report(parkSamples > 30 ? "apple PASS park-samples=\(parkSamples)" : "apple FAIL missing-park-imagery")
                 self.beginMaps(container)
             } else if status.contains("unavailable") {
                 self.report("apple FAIL snapshot-unavailable")
@@ -41,6 +43,22 @@ final class ProbeController: NSViewController, @preconcurrency QLPreviewingContr
         }
         report("started fixed-public-route")
         handler(nil)
+    }
+
+    private static func parkSamples(in image: NSImage) -> Int {
+        guard let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return 0 }
+        let bitmap = NSBitmapImageRep(cgImage: cgImage)
+        var count = 0
+        for row in 0..<64 {
+            for column in 0..<64 {
+                let x = column * bitmap.pixelsWide / 64
+                let y = row * bitmap.pixelsHigh / 64
+                guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                if color.greenComponent > color.redComponent + 0.04,
+                   color.greenComponent > color.blueComponent + 0.04 { count += 1 }
+            }
+        }
+        return count
     }
 
     private func beginMaps(_ container: RouteMapContainer) {

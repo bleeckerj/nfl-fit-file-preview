@@ -9,14 +9,9 @@ final class MapResourceBridge: NSObject, WKScriptMessageHandler {
     private var loggedConnectionFailure = false
 
     init?(bundle: Bundle) {
-        let serviceURL = bundle.bundleURL.appendingPathComponent("Contents/XPCServices/FITMapResources.xpc")
-        guard let service = Bundle(url: serviceURL), let identifier = service.bundleIdentifier,
-              let requirement = MapResourceSigning.requirement(for: serviceURL) else { return nil }
-        connection = NSXPCConnection(serviceName: identifier)
+        guard let connection = MapResourceConnection.connect(from: bundle) else { return nil }
+        self.connection = connection
         super.init()
-        connection.remoteObjectInterface = NSXPCInterface(with: MapResourceProtocol.self)
-        connection.setCodeSigningRequirement(requirement)
-        connection.resume()
     }
 
     func attach(to web: WKWebView) { self.web = web }

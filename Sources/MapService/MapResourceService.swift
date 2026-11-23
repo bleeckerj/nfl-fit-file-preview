@@ -3,6 +3,15 @@ import OSLog
 
 final class MapResourceService: NSObject, MapResourceProtocol {
     private var downloads: [String: MapResourceDownload] = [:]
+    private let snapshots = AppleMapSnapshotService()
+
+    func snapshot(_ request: Data, requestID: String, reply: @escaping (Data?) -> Void) {
+        DispatchQueue.main.async { self.snapshots.start(request, id: requestID, reply: reply) }
+    }
+
+    func cancelSnapshot(_ requestID: String) {
+        DispatchQueue.main.async { self.snapshots.cancel(requestID) }
+    }
 
     func fetch(_ address: String, requestID: String, reply: @escaping (Data?, Int, Int) -> Void) {
         DispatchQueue.main.async {
@@ -32,7 +41,10 @@ final class MapResourceService: NSObject, MapResourceProtocol {
     }
 
     func cancelAll() {
-        DispatchQueue.main.async { self.downloads.values.forEach { $0.cancel() } }
+        DispatchQueue.main.async {
+            self.downloads.values.forEach { $0.cancel() }
+            self.snapshots.cancelAll()
+        }
     }
 }
 

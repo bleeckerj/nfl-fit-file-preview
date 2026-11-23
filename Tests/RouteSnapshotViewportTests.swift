@@ -42,6 +42,20 @@ final class RouteSnapshotViewportTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(RouteSnapshotViewport.zoom(rect, factor: 0.000001).width, 32)
     }
 
+    func testRouteProjectionWrapsPointsAcrossDateLine() throws {
+        let west = RouteCoordinate(latitude: 10, longitude: 179)!
+        let east = RouteCoordinate(latitude: 11, longitude: -179)!
+        let bounds = try XCTUnwrap(RouteBounds(segments: [[west, east]]))
+        let rect = RouteSnapshotViewport.fit(bounds, size: NSSize(width: 800, height: 500))
+        let projection = AppleMapProjection.fitted(to: rect)
+        let westPoint = projection.point(for: CLLocationCoordinate2D(latitude: west.latitude, longitude: west.longitude), viewport: rect)
+        let eastPoint = projection.point(for: CLLocationCoordinate2D(latitude: east.latitude, longitude: east.longitude), viewport: rect)
+        XCTAssertTrue((0...1).contains(westPoint.x))
+        XCTAssertTrue((0...1).contains(eastPoint.x))
+        XCTAssertLessThan(westPoint.x, eastPoint.x)
+        XCTAssertLessThan(westPoint.y, eastPoint.y)
+    }
+
     func testDragMovesMapWithPointerAndWrapsDateLine() {
         let rect = MKMapRect(x: 1000, y: 2000, width: 800, height: 500)
         let panned = RouteSnapshotViewport.pan(rect, delta: NSPoint(x: 80, y: 50), size: NSSize(width: 800, height: 500))
