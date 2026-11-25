@@ -10,7 +10,7 @@ Release resource builds omit `Configuration/MapLibre.local.json`. Apple Maps is 
 
 ## Prepare a release source snapshot
 
-The DMG packager builds an immutable Git commit, signs the app and disk image with the Developer ID configured in `Configuration/Distribution.xcconfig`, and verifies Apple silicon and Intel slices in the app and extension executables. Xcode applies the signing configuration to the embedded map-resource helper as well. Signing credentials stay in the macOS keychain.
+The DMG packager builds an immutable Git commit and signs the app and disk image with the Developer ID configured in that snapshot's `Configuration/Distribution.xcconfig`. It verifies the Developer ID, team, hardened runtime, secure timestamp, and Apple silicon and Intel slices for the app, extension, and map-resource helper. Signing credentials stay in the macOS keychain.
 
 Set the intended bundle version metadata, regenerate the Xcode project, and commit those files together. Choose the resulting full published source SHA for packaging.
 
@@ -67,7 +67,7 @@ xcrun lipo -archs "$distribution_app/Contents/PlugIns/FITQuickLook.appex/Content
 xcrun lipo -archs "$distribution_app/Contents/PlugIns/FITQuickLook.appex/Contents/XPCServices/FITMapResources.xpc/Contents/MacOS/FITMapResources"
 ```
 
-Check that all three components use the intended Developer ID team, hardened runtime, and advertised architecture slices. The packager automates the app/extension architecture checks; inspect the helper slice explicitly. Verify the extension's Garmin FIT, OMATA FIT, and GPX declarations, matching bundle build versions, the helper's sandbox/network-client entitlements, and the absence of local token values in the Release configuration.
+The packager checks all three components for the intended Developer ID team, hardened runtime, timestamp, and advertised architecture slices. Verify the extension's Garmin FIT, OMATA FIT, and GPX declarations, matching bundle build versions, the helper's sandbox/network-client entitlements, and the absence of local token values in the Release configuration.
 
 Inspect the mounted DMG and compare its app with the signed Release build. Complete a clean installation on another Mac, lower/uppercase FIT and GPX previews, update registration, map loading, and the [remaining visual checks](VERIFICATION.md#remaining-visual-acceptance). Intel runtime behavior, minimum-supported macOS runtime behavior, and independent clean-install behavior require separate results. Successful packaging and architecture inspection alone do not establish those results.
 

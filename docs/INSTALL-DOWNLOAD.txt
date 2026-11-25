@@ -1,4 +1,4 @@
-FIT Preview — development preview
+FIT Preview — installation
 
 Requires macOS 15 or later. Includes Apple silicon and Intel builds.
 
@@ -7,11 +7,11 @@ Requires macOS 15 or later. Includes Apple silicon and Intel builds.
 3. If needed, enable FIT Route Preview in System Settings > General > Login Items & Extensions > Quick Look.
 4. Select a .fit, .FIT, .gpx, or .GPX file in Finder and press the spacebar. Press it again to close the preview.
 
-The release page and SourceRevision.txt identify the source included in this DMG. Current development fixes can be newer than an existing download; see the README for the verified source build.
+SourceRevision.txt identifies the source included in this download.
 
-If Finder displays a generic icon, close and reopen Quick Look, check that FIT Route Preview is enabled, and confirm the installed version supports the file's association. The November 1 source update adds explicit OMATA and Garmin FIT associations and refreshes the final app registration after removing stale build copies. Keep the complete app bundle installed, including its embedded extension and map-resource helper when supplied by that version.
+If Finder displays a generic icon, close and reopen Quick Look and check that FIT Route Preview is enabled. Keep the complete app bundle installed, including its embedded extension and map-resource helper.
 
-This app is signed with Julian Bleecker's Developer ID. The GitHub release page states its notarization status. Download it only from the project's GitHub release page. Apple's information about opening downloaded apps is at:
+This app is signed with Julian Bleecker's Developer ID. The release notes state its notarization status. Apple's information about opening downloaded apps is at:
 https://support.apple.com/guide/mac-help/mh40616/mac
 
 FIT and GPX files are decoded locally. GPX distance is approximate, and timestamp-based duration is labeled Elapsed. Apple Maps requests map imagery over the network. Configured development builds can also use Mapbox imagery, OpenFreeMap labels/buildings, and Mapterhorn terrain. Map requests identify the viewed geographic area; the source file is not uploaded. Files without GPS positions cannot display a route.
