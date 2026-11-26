@@ -21,11 +21,16 @@ html,body,#map,#terrain,#terrain-surface{margin:0;width:100%;height:100%;backgro
 [hidden]{display:none!important} .mapbox-logo{display:block;width:88px;margin:0 0 6px 8px}
 .mapbox-logo svg{display:block;width:88px;height:auto} .maplibregl-ctrl-attrib{max-width:calc(100vw - 110px)}
 .route-cursor{width:12px;height:12px;background:#f87516;border:2px solid #fff;border-radius:50%;box-sizing:border-box;pointer-events:none}
-#terrain{position:relative} #terrain-surface{overflow:hidden;background:#101824} #terrain canvas{display:block}
-.terrain-credit{position:absolute;right:8px;bottom:7px;font:12px system-ui;color:#fff}
+#terrain{position:relative} #terrain-surface{overflow:hidden;background:#090b0e} #terrain canvas{display:block}
+.terrain-credit{position:absolute;right:8px;bottom:7px;font:11px system-ui;color:#e5ebf0}
+.terrain-credit a{color:inherit} #terrain-provider-logo{position:absolute;bottom:0;left:0}
+#terrain-notice{position:absolute;top:8px;left:8px;color:#e5ebf0;background:#111820;padding:5px 8px;border-radius:4px;font:12px system-ui}
 </style>
 <title>Recorded route map</title></head><body><div id="map" aria-label="Recorded route map"></div>
-<div id="terrain" hidden><div id="terrain-surface"></div><a class="terrain-credit" href="https://mapterhorn.com/attribution">© Mapterhorn</a></div>
+<div id="terrain" hidden><div id="terrain-surface"></div><span id="terrain-notice" role="status" hidden></span>
+<a id="terrain-provider-logo" class="mapbox-logo" href="https://www.mapbox.com/" aria-label="Mapbox" hidden></a>
+<div class="terrain-credit"><span id="terrain-imagery-credit" hidden><a href="https://www.mapbox.com/about/maps/">© Mapbox</a> ·
+<a href="https://www.maxar.com/">© Maxar</a> · </span><a href="https://mapterhorn.com/attribution">© Mapterhorn</a></div></div>
 <template id="mapbox-logo">${logo}</template><script>${script}</script></body></html>`;
 await mkdir(output, { recursive: true });
 await writeFile(join(output, 'MapLibre.html'), html);

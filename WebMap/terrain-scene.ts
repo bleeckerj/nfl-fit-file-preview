@@ -4,30 +4,42 @@ import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { terrainMeterScale, terrainPoint, triangleHeight, type TerrainGrid } from './terrain-data';
+import { terrainOverview } from './terrain-camera';
+import { createTerrainGround, TERRAIN_BASE, type TerrainSurface } from './terrain-ground';
 
-const VIEW_DIRECTION = new THREE.Vector3(0.86, 0.82, 1).normalize();
+const ROUTE_COLORS = { relief: 0x53e0ff, blackbird: 0xc8ff00, satellite: 0xffdf00 };
 
 export class TerrainScene {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
-  private readonly model = new THREE.Group();
-  private readonly camera = new THREE.PerspectiveCamera(34, 1, 0.001, 100);
+  private readonly model: THREE.Group;
+  private readonly ground: THREE.ShaderMaterial;
+  private readonly camera = new THREE.PerspectiveCamera(36, 1, 0.001, 100);
   private readonly controls: OrbitControls;
   private readonly cursor: THREE.Mesh;
+  private readonly routeMaterial = new LineMaterial({ color: ROUTE_COLORS.relief, linewidth: 2.8, depthWrite: false });
+  private readonly routeOutline = new LineMaterial({ color: 0x111820, linewidth: 5, depthWrite: false });
   private readonly observer: ResizeObserver;
   private readonly sceneSize: number;
   private readonly meters: number;
+  private readonly width: number;
+  private readonly depth: number;
+  private imagery?: THREE.CanvasTexture;
+  private surface: TerrainSurface = 'relief';
+  private overview = true;
   private cursorPoint: number[] | null = null;
   private frame = 0;
-  private height = 1;
 
-  constructor(private readonly host: HTMLElement, private readonly grid: TerrainGrid, routes: number[][][]) {
+  constructor(private readonly host: HTMLElement, private readonly grid: TerrainGrid, routes: number[][][],
+    private height: number) {
     const { bounds } = grid;
     this.sceneSize = Math.max(bounds.east - bounds.west, bounds.south - bounds.north);
     this.meters = terrainMeterScale(bounds);
+    this.width = (bounds.east - bounds.west) / this.sceneSize;
+    this.depth = (bounds.south - bounds.north) / this.sceneSize;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio));
-    this.renderer.setClearColor(0x101824);
+    this.renderer.setClearColor(0x090b0e);
     host.append(this.renderer.domElement);
     this.renderer.domElement.setAttribute('aria-label', 'Terrain model. Drag to rotate and scroll to zoom.');
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -37,11 +49,12 @@ export class TerrainScene {
     this.controls.minDistance = 0.12;
     this.controls.maxDistance = 12;
     this.controls.addEventListener('change', this.scheduleDraw);
-    this.scene.add(new THREE.HemisphereLight(0xe7f8ff, 0x29313f, 1.35));
-    const sun = new THREE.DirectionalLight(0xfcfcff, 2);
-    sun.position.set(-2, 3, -1);
-    this.scene.add(sun, this.model);
-    this.addGround();
+    this.controls.addEventListener('start', () => { this.overview = false; });
+    const ground = createTerrainGround(grid, this.width, this.depth, this.meters);
+    this.model = ground.model;
+    this.ground = ground.material;
+    this.model.scale.y = height;
+    this.scene.add(this.model);
     this.addRoutes(routes);
     this.cursor = new THREE.Mesh(new THREE.SphereGeometry(0.011, 12, 8),
       new THREE.MeshBasicMaterial({ color: 0xff7630 }));
@@ -50,7 +63,6 @@ export class TerrainScene {
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(host);
     this.resize();
-    this.resetView();
   }
 
   private point(x: number, y: number, meters: number) {
@@ -59,46 +71,23 @@ export class TerrainScene {
       (meters - minimum) / this.meters, (y - (bounds.north + bounds.south) / 2) / this.sceneSize);
   }
 
-  private addGround() {
-    const { bounds, columns, rows, heights } = this.grid;
-    const positions: number[] = [], indices: number[] = [];
-    for (let row = 0; row < rows; row++) {
-      for (let column = 0; column < columns; column++) {
-        const index = row * columns + column;
-        const point = this.point(bounds.west + (bounds.east - bounds.west) * column / (columns - 1),
-          bounds.north + (bounds.south - bounds.north) * row / (rows - 1), heights[index]);
-        positions.push(point.x, point.y, point.z);
-        if (row < rows - 1 && column < columns - 1) {
-          const bottom = index + columns;
-          indices.push(index, bottom, index + 1, index + 1, bottom, bottom + 1);
-        }
-      }
-    }
-    const ground = new THREE.BufferGeometry();
-    ground.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    ground.setIndex(indices);
-    ground.computeVertexNormals();
-    this.model.add(new THREE.Mesh(ground, new THREE.MeshStandardMaterial({ color: 0x738f91, roughness: 0.95 })));
+  get hasImagery() { return this.imagery !== undefined; }
 
-    const edge: number[] = [];
-    for (let column = 0; column < columns; column++) edge.push(column);
-    for (let row = 1; row < rows; row++) edge.push(row * columns + columns - 1);
-    for (let column = columns - 2; column >= 0; column--) edge.push((rows - 1) * columns + column);
-    for (let row = rows - 2; row > 0; row--) edge.push(row * columns);
-    const walls: number[] = [];
-    for (let index = 0; index < edge.length; index++) {
-      const a = edge[index] * 3, b = edge[(index + 1) % edge.length] * 3;
-      const [ax, ay, az] = positions.slice(a, a + 3), [bx, by, bz] = positions.slice(b, b + 3);
-      walls.push(ax, ay, az, ax, -0.055, az, bx, by, bz, bx, by, bz, ax, -0.055, az, bx, -0.055, bz);
+  setSurface(surface: TerrainSurface, canvas?: HTMLCanvasElement) {
+    if (canvas) {
+      this.imagery?.dispose();
+      this.imagery = new THREE.CanvasTexture(canvas);
+      this.imagery.colorSpace = THREE.SRGBColorSpace;
+      this.imagery.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+      this.ground.uniforms.imagery.value = this.imagery;
     }
-    const side = new THREE.BufferGeometry();
-    side.setAttribute('position', new THREE.Float32BufferAttribute(walls, 3));
-    side.computeVertexNormals();
-    this.model.add(new THREE.Mesh(side, new THREE.MeshStandardMaterial({ color: 0x3f5663, side: THREE.DoubleSide })));
+    this.surface = surface;
+    this.ground.uniforms.surfaceMode.value = surface === 'relief' ? 0 : surface === 'blackbird' ? 1 : 2;
+    this.routeMaterial.color.setHex(ROUTE_COLORS[surface]);
+    this.scheduleDraw();
   }
 
   private addRoutes(routes: number[][][]) {
-    const material = new LineMaterial({ color: 0x6df4ff, linewidth: 3 });
     const stride = Math.max(1, Math.ceil(routes.reduce((total, route) => total + route.length, 0) / 24_000));
     const { bounds, columns, rows } = this.grid;
     const cellX = (bounds.east - bounds.west) / (columns - 1);
@@ -108,7 +97,7 @@ export class TerrainScene {
       const points: number[] = [];
       const append = (x: number, y: number) => {
         const point = this.point(x, y, triangleHeight(this.grid, x, y));
-        points.push(point.x, point.y + 0.002, point.z);
+        points.push(point.x, point.y + 0.0009, point.z);
       };
       let previous = terrainPoint(this.grid, route[0][0], route[0][1]);
       append(...previous);
@@ -123,7 +112,11 @@ export class TerrainScene {
       }
       const geometry = new LineGeometry();
       geometry.setPositions(points);
-      this.model.add(new Line2(geometry, material));
+      const outline = new Line2(geometry, this.routeOutline);
+      const line = new Line2(geometry, this.routeMaterial);
+      outline.renderOrder = 1;
+      line.renderOrder = 2;
+      this.model.add(outline, line);
     }
   }
 
@@ -141,23 +134,24 @@ export class TerrainScene {
   setHeight(height: number) {
     this.height = height;
     this.model.scale.y = height;
+    if (this.overview) this.resetView();
     this.setCursor(this.cursorPoint);
   }
 
   zoom(delta: number) {
+    this.overview = false;
     this.camera.position.sub(this.controls.target).multiplyScalar(Math.exp(-delta)).add(this.controls.target);
     this.controls.update();
   }
 
   resetView() {
+    this.overview = true;
     const elevation = (this.grid.maximum - this.grid.minimum) / this.meters * this.height;
-    const radius = Math.hypot(Math.SQRT2, elevation + 0.1) / 2;
-    const vertical = THREE.MathUtils.degToRad(this.camera.fov / 2);
-    const horizontal = Math.atan(Math.tan(vertical) * this.camera.aspect);
-    const distance = radius / Math.sin(Math.min(vertical, horizontal)) * 1.08;
+    const { position, target, distance } = terrainOverview(this.width, this.depth, TERRAIN_BASE * this.height,
+      elevation, this.camera.fov, this.camera.aspect);
     this.controls.maxDistance = Math.max(12, distance * 2);
-    this.controls.target.set(0, elevation / 2, 0);
-    this.camera.position.copy(VIEW_DIRECTION).multiplyScalar(distance).add(this.controls.target);
+    this.controls.target.copy(target);
+    this.camera.position.copy(position);
     this.controls.update();
     this.scheduleDraw();
   }
@@ -167,7 +161,8 @@ export class TerrainScene {
   diagnostics() {
     const { triangles, calls } = this.renderer.info.render;
     return { triangles, calls, height: this.height, cursorVisible: this.cursor.visible,
-      relief: this.grid.maximum - this.grid.minimum, width: this.host.clientWidth, viewportHeight: this.host.clientHeight };
+      relief: this.grid.maximum - this.grid.minimum, width: this.host.clientWidth, viewportHeight: this.host.clientHeight,
+      samples: this.grid.heights.length, surface: this.surface };
   }
 
   private resize() {
@@ -175,7 +170,8 @@ export class TerrainScene {
     this.renderer.setSize(width, height);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.scheduleDraw();
+    if (this.overview) this.resetView();
+    else this.scheduleDraw();
   }
 
   private scheduleDraw = () => {
@@ -187,14 +183,17 @@ export class TerrainScene {
     if (this.frame) cancelAnimationFrame(this.frame);
     this.observer.disconnect();
     this.controls.dispose();
-    const materials = new Set<THREE.Material>();
+    const materials = new Set<THREE.Material>([this.routeMaterial, this.routeOutline]);
+    const geometries = new Set<THREE.BufferGeometry>();
     this.scene.traverse(object => {
       if (object instanceof THREE.Mesh) {
-        object.geometry.dispose();
+        geometries.add(object.geometry);
         for (const material of [object.material].flat()) materials.add(material);
       }
     });
+    geometries.forEach(geometry => geometry.dispose());
     materials.forEach(material => material.dispose());
+    this.imagery?.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

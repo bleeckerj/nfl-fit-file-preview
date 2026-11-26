@@ -173,13 +173,47 @@ final class ProbeController: NSViewController, @preconcurrency QLPreviewingContr
                           (result["relief"] as? Double ?? 0) > 80, result["height"] as? Int == 2,
                           result["cursorVisible"] as? Bool == true else { self?.report("\(name) FAIL missing-mesh"); return }
                     self.report("\(name) PASS")
-                    terrain.reset()
-                    terrain.removeFromSuperview()
-                    if longRoute { self.report("COMPLETE") } else { self.checkTerrain(longRoute: true) }
+                    if !longRoute && self.cases.count > 1 {
+                        self.checkTerrainSurface(.satellite, in: terrain)
+                    } else {
+                        self.finishTerrain(terrain, longRoute: longRoute)
+                    }
                 }
             }
         }
         terrain.display(route)
+    }
+
+    private func checkTerrainSurface(_ style: RouteMapStyle, in terrain: MapLibreRouteMapView) {
+        terrain.setTerrainSurface(style)
+        waitForTerrainSurface(style, in: terrain, attempts: 30)
+    }
+
+    private func waitForTerrainSurface(_ style: RouteMapStyle, in terrain: MapLibreRouteMapView, attempts: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self, weak terrain] in
+            guard let self, let terrain else { return }
+            terrain.diagnostics { [weak self, weak terrain] value, _ in
+                guard let self, let terrain else { return }
+                let result = value as? [String: Any]
+                if result?["surface"] as? String == style.identifier,
+                   result?["height"] as? Int == 2, result?["cursorVisible"] as? Bool == true {
+                    self.report("terrain-\(style.identifier) PASS")
+                    if style == .satellite { self.checkTerrainSurface(.blackbird, in: terrain) }
+                    else { self.finishTerrain(terrain, longRoute: false) }
+                } else if attempts > 1 {
+                    self.waitForTerrainSurface(style, in: terrain, attempts: attempts - 1)
+                } else {
+                    self.report("terrain-\(style.identifier) FAIL missing-imagery")
+                    self.finishTerrain(terrain, longRoute: false)
+                }
+            }
+        }
+    }
+
+    private func finishTerrain(_ terrain: MapLibreRouteMapView, longRoute: Bool) {
+        terrain.reset()
+        terrain.removeFromSuperview()
+        if longRoute { report("COMPLETE") } else { checkTerrain(longRoute: true) }
     }
 
     private var caseName: String { "\(cases[step].0.identifier)-\(cases[step].1)" }

@@ -21,7 +21,7 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
     private let logger = Logger(subsystem: "com.nearfuturelaboratory.fitpreview", category: "MapImagery")
     var style: RouteMapStyle = .blackbird
     var pitch = 0
-    var terrainHeight = 1.0
+    var terrainHeight = 1.5
     var onStatus: ((String) -> Void)?
     var onState: ((String) -> Void)?
     var onPitchChange: ((Int) -> Void)?
@@ -34,6 +34,7 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         self.suppliedConfiguration = configuration
         self.rendersTerrain = rendersTerrain
         super.init(frame: .zero)
+        if rendersTerrain { style = .relief }
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
@@ -84,11 +85,13 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
     private func sendRoute() {
         guard let summary, let payload = MapLibreRoutePayload(summary, includingPlacemarks: !rendersTerrain) else { return }
         let route = (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(payload))) ?? [:]
+        let token = style.requiresToken && !allowsUnconfiguredMap ? resources.token : nil
         if rendersTerrain {
             web?.callAsyncJavaScript("""
-                window.routeTerrain.display(route, height, generation);
+                window.routeTerrain.display(route, height, style, token, generation);
                 window.routeTerrain.cursor(cursor, generation);
-                """, arguments: ["route": route, "height": terrainHeight,
+                """, arguments: ["route": route, "height": terrainHeight, "style": style.identifier,
+                                 "token": token as Any? ?? NSNull(),
                                  "cursor": coordinateArgument(cursor), "generation": generation],
                 in: nil, in: .page) { [weak self, generation] result in
                     if case .failure = result, self?.generation == generation { self?.showFailure() }
@@ -101,7 +104,6 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
             window.routeMap.placeNames(labels);
             window.routeMap.orbit(orbit);
             """
-        let token = style.requiresToken && !allowsUnconfiguredMap ? resources.token : nil
         web?.callAsyncJavaScript(script,
             arguments: ["route": route,
                         "style": style.identifier, "pitch": pitch, "token": token as Any? ?? NSNull(),
@@ -162,6 +164,15 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         guard ready else { return }
         web?.callAsyncJavaScript("window.routeTerrain.height(value)", arguments: ["value": height],
                                 in: nil, in: .page, completionHandler: nil)
+    }
+
+    func setTerrainSurface(_ style: RouteMapStyle) {
+        self.style = style
+        guard rendersTerrain, ready else { return }
+        let token = style.requiresToken ? resources.token : nil
+        web?.callAsyncJavaScript("window.routeTerrain.surface(style, token, generation)",
+                                 arguments: ["style": style.identifier, "token": token as Any? ?? NSNull(), "generation": generation],
+                                 in: nil, in: .page, completionHandler: nil)
     }
 
     @objc private func magnifyTerrain(_ gesture: NSMagnificationGestureRecognizer) {

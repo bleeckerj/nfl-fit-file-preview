@@ -1,6 +1,6 @@
 const TILE_SIZE = 512;
 const MAX_TILES = 16;
-const GRID_SIZE = 128;
+const GRID_SIZE = 320;
 const EARTH_CIRCUMFERENCE = 40_075_017;
 const LATITUDE_LIMIT = 85.051128;
 

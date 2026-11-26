@@ -2,7 +2,7 @@
 
 Choose Apple Maps or Relief in the Quick Look header. Relief works in Release builds using OpenFreeMap and Mapterhorn. Use Tilt, the rotation buttons, or Place Names to adjust the map. Click a sample in the chart to enable Orbit Point. Fit Route restores the full route with a flat, north-up view.
 
-For files with a route line, select Terrain to load a bounded relief model. Drag to rotate or tilt, scroll or pinch to zoom, and adjust Height from 1× to 3×. The chart marker follows the terrain surface. Reset View fits the whole route at its opening angle.
+For files with a route line, select Terrain to see the ground around it. Relief uses elevation tints, contour lines, and low-angle shading. Blackbird and Satellite drape monochrome or color imagery over the same model when a public Mapbox token is configured. Terrain opens with Relief or the selected satellite basemap. Drag to rotate or tilt, scroll or pinch to zoom, and adjust Height from 1× to 3×. Terrain opens at 1.5×. The chart marker follows the terrain surface, and Reset View fits the whole route.
 
 | Basemap | Rendering | Configuration |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ bash scripts/build.sh
 bash scripts/install.sh --update
 ```
 
-Close and reopen Quick Look after installing. Local token configuration is read only for Debug builds. Release and other non-Debug builds omit it automatically. Public MapLibre-enabled releases require end-user token setup; that interface remains future work. Personal development authorization does not supply a distributable application token.
+Close and reopen Quick Look after installing. Debug reads the local token configuration. Release and other non-Debug builds omit it automatically. The local installer checks for a bundled token when the checkout or installed app has Mapbox configured. Public MapLibre-enabled releases require end-user token setup.
 
 Apple Maps, Relief, and Terrain are available without local token configuration. Invalid token configuration fails the build with a message that excludes the supplied value.
 

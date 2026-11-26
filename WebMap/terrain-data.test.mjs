@@ -45,7 +45,7 @@ test('missing detailed tiles fall back to a coarser grid and cancellation exits 
   assert.deepEqual([...requested], [initialZoom, initialZoom - 1]);
   assert.equal(grid.minimum, 80);
   assert.equal(grid.maximum, 80);
-  assert.ok(grid.rows <= 128 && grid.columns <= 128);
+  assert.ok(grid.rows <= 320 && grid.columns <= 320 && Math.max(grid.rows, grid.columns) === 320);
   controller.abort();
   await assert.rejects(loadTerrainGrid(bounds, () => assert.fail('aborted requests should not fetch tiles'), controller.signal),
     { name: 'AbortError' });

@@ -5,15 +5,16 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     let mode = NSSegmentedControl(labels: ["Map", "Terrain"], trackingMode: .selectOne, target: nil, action: nil)
     var onModeChange: ((Bool) -> Void)?
     private let picker = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let surfacePicker = NSPopUpButton(frame: .zero, pullsDown: false)
     private let tilt = NSSlider(value: 0, minValue: 0, maxValue: 60, target: nil, action: nil)
     private let tiltReadout = NSTextField(labelWithString: "Tilt 0°")
     private let placeNames = NSButton(checkboxWithTitle: "Place Names", target: nil, action: nil)
     private let orbit = NSButton(checkboxWithTitle: "Orbit Point", target: nil, action: nil)
     private let rotation = NSSegmentedControl(labels: ["↶", "↷"], trackingMode: .momentary, target: nil, action: nil)
     private lazy var cameraControls = NSStackView(views: [tiltReadout, tilt, rotation, placeNames, orbit])
-    private let heightSlider = NSSlider(value: 1, minValue: 1, maxValue: 3, target: nil, action: nil)
-    private let heightLabel = NSTextField(labelWithString: "Height 1.0×")
-    private lazy var heightControls = NSStackView(views: [heightLabel, heightSlider])
+    private let heightSlider = NSSlider(value: 1.5, minValue: 1, maxValue: 3, target: nil, action: nil)
+    private let heightLabel = NSTextField(labelWithString: "Height 1.5×")
+    private lazy var heightControls = NSStackView(views: [surfacePicker, heightLabel, heightSlider])
     private let status = NSTextField(wrappingLabelWithString: "")
     private let apple = RouteMapView()
     private var libre: MapLibreRouteMapView?
@@ -23,24 +24,27 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     private var summary: RouteSummary?
     private var cursor: RouteCoordinate?
     private var pinned: RouteCoordinate?
+    private var preferredTerrainSurface: RouteMapStyle?
     private(set) var selectedStyle: RouteMapStyle = .apple
     private(set) var selectedPitch = 0
 
     init(resources: MapLibreResources = MapLibreResources()) {
         self.resources = resources
         super.init(frame: .zero)
-        for style in RouteMapStyle.allCases {
-            picker.addItem(withTitle: style.title)
-            picker.lastItem?.tag = style.rawValue
-        }
-        picker.autoenablesItems = false
-        for item in picker.itemArray {
-            guard let style = RouteMapStyle(rawValue: item.tag) else { continue }
-            item.isEnabled = resources.supports(style)
-            if style.requiresToken { item.toolTip = "Requires a configured public Mapbox token." }
+        for (control, styles) in [(picker, RouteMapStyle.allCases), (surfacePicker, [.relief, .blackbird, .satellite])] {
+            control.autoenablesItems = false
+            for style in styles {
+                control.addItem(withTitle: style.title)
+                control.lastItem?.tag = style.rawValue
+                control.lastItem?.isEnabled = resources.supports(style)
+                if style.requiresToken { control.lastItem?.toolTip = "Requires a configured public Mapbox token." }
+            }
         }
         picker.target = self; picker.action = #selector(changeStyle)
         picker.setAccessibilityLabel("Map style")
+        surfacePicker.target = self; surfacePicker.action = #selector(changeSurface)
+        surfacePicker.setAccessibilityLabel("Terrain surface")
+        surfacePicker.toolTip = "Terrain surface"
         tilt.target = self; tilt.action = #selector(changeTilt)
         tilt.isContinuous = true
         tilt.setAccessibilityLabel("Map tilt")
@@ -91,7 +95,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         self.summary = summary
         picker.isEnabled = summary.hasMapContent
         updateControls()
-        if showsTerrain { terrainView().display(summary) }
+        if showsTerrain { displayTerrain(summary) }
         else if selectedStyle == .apple { apple.display(summary) }
         else { mapLibre().display(summary) }
     }
@@ -102,8 +106,9 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         updatePitch(0)
         summary = nil
         showsTerrain = false
+        preferredTerrainSurface = nil
         mode.selectedSegment = 0
-        changeHeight(to: 1)
+        changeHeight(to: 1.5)
         apple.reset(); libre?.reset(); terrain?.reset(); terrain?.isHidden = true
         apple.isHidden = selectedStyle != .apple
         libre?.isHidden = selectedStyle == .apple
@@ -180,6 +185,14 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         addRenderer(view)
         return view
     }
+
+    private func displayTerrain(_ summary: RouteSummary) {
+        let style = preferredTerrainSurface ?? (selectedStyle.requiresToken ? selectedStyle : .relief)
+        surfacePicker.selectItem(withTag: style.rawValue)
+        let view = terrainView()
+        view.style = style
+        view.display(summary)
+    }
     private func addRenderer(_ view: NSView) {
         view.translatesAutoresizingMaskIntoConstraints = false
         addSubview(view, positioned: .below, relativeTo: subviews.last)
@@ -189,6 +202,11 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         ])
     }
     @objc private func changeStyle() { select(RouteMapStyle(rawValue: picker.selectedTag()) ?? .apple) }
+    @objc private func changeSurface() {
+        guard let style = RouteMapStyle(rawValue: surfacePicker.selectedTag()), resources.supports(style) else { return }
+        preferredTerrainSurface = style
+        terrain?.setTerrainSurface(style)
+    }
     @objc private func changeTilt() {
         updatePitch(tilt.integerValue)
         libre?.setPitch(selectedPitch)
@@ -212,7 +230,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         apple.isHidden = showsTerrain || selectedStyle != .apple
         libre?.isHidden = showsTerrain || selectedStyle == .apple
         if showsTerrain {
-            terrainView().display(summary)
+            displayTerrain(summary)
         } else {
             terrain?.reset()
             terrain?.isHidden = true

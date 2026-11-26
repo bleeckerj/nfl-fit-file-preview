@@ -1,5 +1,7 @@
 import type { RoutePayload } from './route';
-import { loadTerrainGrid, paddedTerrainBounds } from './terrain-data';
+import { loadTerrainGrid, paddedTerrainBounds, type TerrainBounds } from './terrain-data';
+import type { TerrainSurface } from './terrain-ground';
+import { loadTerrainImagery } from './terrain-imagery';
 import { TerrainScene } from './terrain-scene';
 
 export function installTerrainPreview(
@@ -7,30 +9,83 @@ export function installTerrainPreview(
   report: (state: string, generation: number) => void,
 ) {
   const surface = document.getElementById('terrain-surface')!;
+  const notice = document.getElementById('terrain-notice')!;
+  const imageryCredit = document.getElementById('terrain-imagery-credit')!;
+  const logo = document.getElementById('terrain-provider-logo')!;
+  logo.append((document.getElementById('mapbox-logo') as HTMLTemplateElement).content.cloneNode(true));
   let scene: TerrainScene | undefined;
   let controller: AbortController | undefined;
+  let imageryRequest: AbortController | undefined;
+  let bounds: TerrainBounds | undefined;
+  let selectedSurface: TerrainSurface = 'relief';
+  let token: string | null = null;
   let generation = 0;
-  let height = 1;
+  let height = 1.5;
   let cursor: number[] | null = null;
 
   const dispose = () => {
     controller?.abort();
+    imageryRequest?.abort();
     scene?.dispose();
     scene = undefined;
   };
 
+  const showImageryCredit = (visible: boolean) => { imageryCredit.hidden = logo.hidden = !visible; };
+  const showNotice = (message: string) => {
+    notice.textContent = message;
+    notice.hidden = !message;
+  };
+
+  async function applySurface() {
+    imageryRequest?.abort();
+    if (!scene || !bounds) return;
+    const active = scene;
+    const style = selectedSurface;
+    showNotice('');
+    if (!token || style === 'relief') {
+      active.setSurface('relief');
+      showImageryCredit(false);
+      return;
+    }
+    if (active.hasImagery) {
+      active.setSurface(style);
+      showImageryCredit(true);
+      return;
+    }
+    showNotice('Loading satellite imagery…');
+    const task = new AbortController();
+    imageryRequest = task;
+    try {
+      const canvas = await loadTerrainImagery(bounds, token, load, task.signal);
+      task.signal.throwIfAborted();
+      active.setSurface(style, canvas);
+      showImageryCredit(true);
+      showNotice('');
+    } catch {
+      if (!task.signal.aborted) showNotice('Satellite imagery unavailable');
+    } finally {
+      if (imageryRequest === task) imageryRequest = undefined;
+      task.abort();
+    }
+  }
+
   return {
-    async display(route: RoutePayload, initialHeight: number, request: number) {
+    async display(route: RoutePayload, initialHeight: number, style: TerrainSurface, publicToken: string | null, request: number) {
       dispose();
       generation = request;
       height = initialHeight;
+      selectedSurface = style;
+      token = publicToken;
       cursor = null;
+      bounds = paddedTerrainBounds(route.bounds);
+      showImageryCredit(false);
+      showNotice('');
       document.getElementById('map')!.hidden = true;
       document.getElementById('terrain')!.hidden = false;
       const task = new AbortController();
       controller = task;
       try {
-        const grid = await loadTerrainGrid(paddedTerrainBounds(route.bounds), async (url, signal) => {
+        const grid = await loadTerrainGrid(bounds, async (url, signal) => {
           const bytes = await load(url, signal);
           const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/webp' }),
             { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
@@ -45,12 +100,11 @@ export function installTerrainPreview(
           } finally { bitmap.close(); }
         }, task.signal);
         if (task.signal.aborted || generation !== request) return;
-        scene = new TerrainScene(surface, grid, route.segments);
-        scene.setHeight(height);
-        scene.resetView();
+        scene = new TerrainScene(surface, grid, route.segments, height);
         scene.setCursor(cursor);
         scene.draw();
         report('rendered', request);
+        void applySurface();
       } catch {
         if (!task.signal.aborted && generation === request) {
           dispose();
@@ -58,6 +112,12 @@ export function installTerrainPreview(
           report('unavailable', request);
         }
       }
+    },
+    surface(style: TerrainSurface, publicToken: string | null, request: number) {
+      if (generation !== request) return;
+      selectedSurface = style;
+      token = publicToken;
+      void applySurface();
     },
     cursor(point: number[] | null, request: number) {
       if (generation !== request) return;

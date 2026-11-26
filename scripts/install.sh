@@ -6,6 +6,14 @@ target_app="$HOME/Applications/FIT Preview.app"
 extensions=(FITQuickLook FITThumbnails)
 extension_ids=(com.nearfuturelaboratory.fitpreview.quicklook com.nearfuturelaboratory.fitpreview.thumbnails)
 lsregister='/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
+configuration_resource='Contents/PlugIns/FITQuickLook.appex/Contents/Resources/MapLibreConfiguration.json'
+
+has_mapbox_token() {
+  local token
+  token=$(/usr/bin/plutil -extract publicToken raw -o - "$1" 2>/dev/null) || return 1
+  [[ "$token" =~ ^pk\.[A-Za-z0-9._-]+$ ]]
+}
+
 if [[ ! -d "$source_app" ]]; then
   printf 'Build first with bash scripts/build.sh\n' >&2
   exit 1
@@ -18,6 +26,12 @@ if [[ -e "$target_app" ]]; then
   current_id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$target_app/Contents/Info.plist")
   if [[ "$current_id" != 'com.nearfuturelaboratory.fitpreview' ]]; then
     printf 'The existing app has a different bundle identifier; installation stopped.\n' >&2
+    exit 1
+  fi
+fi
+if [[ -f Configuration/MapLibre.local.json ]] || has_mapbox_token "$target_app/$configuration_resource"; then
+  if ! has_mapbox_token "$source_app/$configuration_resource"; then
+    printf 'This build would disable Blackbird and Satellite. Rebuild with the local Mapbox configuration before installing.\n' >&2
     exit 1
   fi
 fi
@@ -62,8 +76,15 @@ for index in "${!extensions[@]}"; do
 done
 /usr/bin/qlmanage -r
 for index in "${!extensions[@]}"; do
-  registrations=$(/usr/bin/pluginkit -m -v -i "${extension_ids[$index]}")
-  if [[ "$registrations" != *"$target_app/Contents/PlugIns/${extensions[$index]}.appex"* ]]; then
+  extension_id="${extension_ids[$index]}"
+  extension_path="$target_app/Contents/PlugIns/${extensions[$index]}.appex"
+  registrations=$(/usr/bin/pluginkit -m -v -i "$extension_id")
+  if [[ "$registrations" != *"$extension_path"* ]]; then
+    /usr/bin/pluginkit -a "$extension_path"
+    /usr/bin/pluginkit -e use -i "$extension_id"
+    registrations=$(/usr/bin/pluginkit -m -v -i "$extension_id")
+  fi
+  if [[ "$registrations" != *"$extension_path"* ]]; then
     printf 'The installed extension could not be verified: %s\n' "${extensions[$index]}" >&2
     exit 1
   fi

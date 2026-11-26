@@ -71,7 +71,8 @@ for message in messages:
     print(message)
 expected = ['apple PASS', 'relief-0 PASS', 'relief-camera PASS', 'terrain-steep PASS', 'terrain-long PASS', 'COMPLETE']
 if sys.argv[3] == '--live-providers':
-    expected.extend(['blackbird-0 PASS', 'blackbird-45 PASS', 'satellite-0 PASS', 'satellite-45 PASS'])
+    expected.extend(['blackbird-0 PASS', 'blackbird-45 PASS', 'satellite-0 PASS', 'satellite-45 PASS',
+                     'terrain-blackbird PASS', 'terrain-satellite PASS'])
 missing = [case for case in expected if not any(case in message for message in messages)]
 if missing:
     print('Quick Look verification failed; missing: ' + ', '.join(missing), file=sys.stderr)
