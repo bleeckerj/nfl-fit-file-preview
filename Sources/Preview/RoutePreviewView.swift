@@ -30,6 +30,7 @@ final class RoutePreviewView: NSView {
         fitButton.action = #selector(fitRoute)
         fitButton.setAccessibilityHelp("Show the entire recorded route")
         chart.onCursorChange = { [weak routeMap] coordinate in routeMap?.setCursor(coordinate) }
+        chart.onPin = { [weak routeMap] coordinate in routeMap?.setPinned(coordinate) }
         let heading = NSStackView(views: [titleLabel, filenameLabel, detailsLabel])
         heading.orientation = .vertical
         heading.alignment = .leading

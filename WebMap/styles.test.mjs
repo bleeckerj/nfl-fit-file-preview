@@ -31,3 +31,14 @@ test('missing configuration has no provider requests; secret tokens are rejected
 test('Release builds never read local developer credentials', () => {
   assert.deepEqual(readConfiguration('Configuration/MapLibre.local.json', 'Release'), {});
 });
+
+test('Relief uses open providers without a Mapbox token', () => {
+  const style = mapStyle('relief', null);
+  assert.deepEqual(validateStyleMin(style).map(e => e.message), []);
+  assert.equal(style.sources['satellite-labels'].url, 'https://tiles.openfreemap.org/planet');
+  assert.equal(style.sources['route-terrain'].url, 'https://tiles.mapterhorn.com/tilejson.json');
+  assert.equal(style.terrain.source, 'route-terrain');
+  assert.ok(style.layers.some(layer => layer.type === 'hillshade'));
+  assert.ok(style.layers.some(layer => layer.type === 'symbol'));
+  assert.equal(style.sources.satellite, undefined);
+});

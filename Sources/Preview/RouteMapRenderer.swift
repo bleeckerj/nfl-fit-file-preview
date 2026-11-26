@@ -8,9 +8,10 @@ protocol RouteMapRenderer: NSView {
 }
 
 enum RouteMapStyle: Int, CaseIterable {
-    case apple, blackbird, satellite
-    var title: String { ["Apple Maps", "Blackbird", "Satellite"][rawValue] }
-    var identifier: String { ["apple", "blackbird", "satellite"][rawValue] }
+    case apple, relief, blackbird, satellite
+    var title: String { ["Apple Maps", "Relief", "Blackbird", "Satellite"][rawValue] }
+    var identifier: String { ["apple", "relief", "blackbird", "satellite"][rawValue] }
+    var requiresToken: Bool { self == .blackbird || self == .satellite }
 }
 
 struct MapLibreResources {
@@ -28,5 +29,8 @@ struct MapLibreResources {
               token.range(of: "^pk\\.[A-Za-z0-9._-]+$", options: .regularExpression) != nil else { return nil }
         return token
     }
-    var isConfigured: Bool { bundle.url(forResource: "MapLibre", withExtension: "html") != nil && token != nil }
+    func supports(_ style: RouteMapStyle) -> Bool {
+        style == .apple || (bundle.url(forResource: "MapLibre", withExtension: "html") != nil
+                             && (!style.requiresToken || token != nil))
+    }
 }

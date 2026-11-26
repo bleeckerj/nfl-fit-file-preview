@@ -9,9 +9,10 @@ final class RoutePreviewViewTests: XCTestCase {
         XCTAssertEqual(map.selectedStyle, .apple)
         XCTAssertEqual(map.selectedPitch, 0)
         let picker = map.controls.arrangedSubviews.compactMap { $0 as? NSPopUpButton }.first!
-        XCTAssertEqual(picker.itemTitles, ["Apple Maps", "Blackbird", "Satellite"])
+        XCTAssertEqual(picker.itemTitles, ["Apple Maps", "Relief", "Blackbird", "Satellite"])
         XCTAssertFalse(picker.item(at: 1)!.isEnabled)
         XCTAssertFalse(picker.item(at: 2)!.isEnabled)
+        XCTAssertFalse(picker.item(at: 3)!.isEnabled)
         map.select(.blackbird)
         XCTAssertEqual(map.selectedStyle, .apple)
         map.reset()

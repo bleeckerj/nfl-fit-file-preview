@@ -12,6 +12,8 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
     private var ready = false
     private var summary: RouteSummary?
     private var cursor: RouteCoordinate?
+    var orbitPoint: RouteCoordinate?
+    var showsPlaceNames = true
     private var loadTimeout: DispatchWorkItem?
     private var failureMessage: String?
     private var loggedFailures = 0
@@ -36,7 +38,7 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         generation += 1
         failureMessage = nil
         loggedFailures = 0
-        guard resources.isConfigured || allowsUnconfiguredMap else {
+        guard resources.supports(style) || allowsUnconfiguredMap else {
             onStatus?("Configure a public Mapbox token to use Blackbird or Satellite. Select Apple Maps to continue.")
             return
         }
@@ -74,10 +76,18 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
 
     private func sendRoute() {
         guard let summary, let payload = MapLibreRoutePayload(summary) else { return }
-        web?.callAsyncJavaScript("window.routeMap.display(route, style, pitch, token, generation); window.routeMap.cursor(cursor, generation)",
+        let script = """
+            window.routeMap.display(route, style, pitch, token, generation);
+            window.routeMap.cursor(cursor, generation);
+            window.routeMap.placeNames(labels);
+            window.routeMap.orbit(orbit);
+            """
+        let token = style.requiresToken && !allowsUnconfiguredMap ? resources.token : nil
+        web?.callAsyncJavaScript(script,
             arguments: ["route": (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(payload))) ?? [:],
-                        "style": style.identifier, "pitch": pitch, "token": allowsUnconfiguredMap ? NSNull() : (resources.token as Any? ?? NSNull()),
-                        "cursor": cursorArgument, "generation": generation], in: nil, in: .page) { [weak self, generation] result in
+                        "style": style.identifier, "pitch": pitch, "token": token as Any? ?? NSNull(),
+                        "cursor": coordinateArgument(cursor), "orbit": coordinateArgument(orbitPoint),
+                        "labels": showsPlaceNames, "generation": generation], in: nil, in: .page) { [weak self, generation] result in
             guard let self, self.generation == generation else { return }
             if case .failure = result { self.showFailure() }
         }
@@ -88,16 +98,40 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         web.evaluateJavaScript("({ api: typeof window.routeMap, map: window.routeMap?.diagnostics() })", completionHandler: completion)
     }
 
-    func fitRoute() { web?.evaluateJavaScript("window.routeMap?.fit()", completionHandler: nil) }
+    func fitRoute() {
+        pitch = 0
+        orbitPoint = nil
+        web?.evaluateJavaScript("window.routeMap?.fit()", completionHandler: nil)
+    }
 
-    private var cursorArgument: Any { cursor.map { [$0.longitude, $0.latitude] } as Any? ?? NSNull() }
+    private func coordinateArgument(_ coordinate: RouteCoordinate?) -> Any {
+        coordinate.map { [$0.longitude, $0.latitude] } as Any? ?? NSNull()
+    }
 
     func setCursor(_ coordinate: RouteCoordinate?) {
         guard coordinate != cursor else { return }
         cursor = coordinate
         guard ready else { return }
         web?.callAsyncJavaScript("window.routeMap.cursor(point, generation)",
-                                arguments: ["point": cursorArgument, "generation": generation],
+                                arguments: ["point": coordinateArgument(coordinate), "generation": generation],
+                                in: nil, in: .page, completionHandler: nil)
+    }
+
+    func setOrbit(_ coordinate: RouteCoordinate?) {
+        orbitPoint = coordinate
+        updateCamera("orbit", value: coordinateArgument(coordinate))
+    }
+
+    func setPlaceNames(_ visible: Bool) {
+        showsPlaceNames = visible
+        updateCamera("placeNames", value: visible)
+    }
+
+    func rotate(_ degrees: Int) { updateCamera("rotate", value: degrees) }
+
+    private func updateCamera(_ name: String, value: Any) {
+        guard ready else { return }
+        web?.callAsyncJavaScript("window.routeMap[name](value)", arguments: ["name": name, "value": value],
                                 in: nil, in: .page, completionHandler: nil)
     }
     func setPitch(_ value: Int) {
@@ -109,7 +143,7 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
 
     func reset() {
         generation += 1
-        summary = nil; ready = false; cursor = nil
+        summary = nil; ready = false; cursor = nil; orbitPoint = nil
         loadTimeout?.cancel(); loadTimeout = nil
         web?.configuration.userContentController.removeScriptMessageHandler(forName: "mapStatus")
         web?.configuration.userContentController.removeScriptMessageHandler(forName: "mapResource")

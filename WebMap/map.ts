@@ -4,6 +4,7 @@ import { routeFeatures, type RoutePayload } from './route';
 import { installRenderClock } from './render-clock';
 import { mapFailure, policyFailure, rasterState, hasImagery, type MapFailure } from './map-diagnostics';
 import { installMapResources } from './map-resources';
+import { installRouteCamera, MAX_PITCH } from './map-camera';
 declare const MAP_WORKER_CODE: string;
 const restoreClock = installRenderClock(window);
 const resourceURL = installMapResources(ml);
@@ -16,9 +17,10 @@ let latest: { route: RoutePayload; style: MapStyle; pitch: number; token: string
 let failedSources = new Set<string>();
 let failures: MapFailure[] = [];
 let timeout: ReturnType<typeof setTimeout> | undefined;
-let removeShiftTilt: (() => void) | undefined;
-const MAX_PITCH = 60;
-const PITCH_PER_PIXEL = 0.25;
+let camera: ReturnType<typeof installRouteCamera> | undefined;
+let orbitPoint: ml.LngLatLike | null = null;
+let placeNames = true;
+let styleReady = false;
 function report(state: string, request = generation, failure?: MapFailure, pitch?: number) {
   (window as any).webkit?.messageHandlers?.mapStatus?.postMessage({ generation: request, state,
     ...(failure ? { failure } : {}), ...(pitch === undefined ? {} : { pitch }) });
@@ -29,8 +31,9 @@ function recordFailure(failure: MapFailure, request = generation) {
   report('unavailable', request, failure);
 }
 function clear() {
+  styleReady = false;
   clearTimeout(timeout);
-  removeShiftTilt?.(); removeShiftTilt = undefined;
+  camera?.dispose(); camera = undefined;
   markers.forEach(m => m.remove()); markers = [];
   cursorMarker?.remove(); cursorMarker = undefined;
   map?.remove(); map = undefined;
@@ -47,45 +50,20 @@ function cursor(point: ml.LngLatLike | null, request: number) {
     cursorMarker = new ml.Marker({ element }).setLngLat(point).addTo(map);
   } else { cursorMarker.setLngLat(point); }
 }
-function tilt(pitch: number) {
-  if (!map || !latest) return;
-  const value = Math.max(0, Math.min(MAX_PITCH, Math.round(pitch)));
-  latest.pitch = value;
-  map.setPitch(value);
-  report('tilt', generation, undefined, value);
+function setPlaceNames(visible: boolean) {
+  placeNames = visible;
+  if (!styleReady) return;
+  for (const layer of map?.getStyle()?.layers ?? []) {
+    if (layer.type === 'symbol') map?.setLayoutProperty(layer.id, 'visibility', visible ? 'visible' : 'none');
+  }
 }
-function installShiftTilt(current: ml.Map) {
-  const canvas = current.getCanvas();
-  let previousY: number | undefined;
-  const end = () => {
-    if (previousY === undefined) return;
-    previousY = undefined;
-    current.dragPan.enable();
-  };
-  const start = (event: MouseEvent) => {
-    if (event.button !== 0 || !event.shiftKey) return;
-    event.preventDefault();
-    previousY = event.clientY;
-    current.dragPan.disable();
-  };
-  const move = (event: MouseEvent) => {
-    if (previousY === undefined) return;
-    const delta = previousY - event.clientY;
-    previousY = event.clientY;
-    tilt(current.getPitch() + delta * PITCH_PER_PIXEL);
-  };
-  canvas.addEventListener('mousedown', start, true);
-  window.addEventListener('mousemove', move, true);
-  window.addEventListener('mouseup', end, true);
-  return () => {
-    canvas.removeEventListener('mousedown', start, true);
-    window.removeEventListener('mousemove', move, true);
-    window.removeEventListener('mouseup', end, true);
-    end();
-  };
-}
-function fit() {
+function fit(preservePitch = false) {
   if (!map || !latest) return;
+  if (!preservePitch) {
+    orbitPoint = null;
+    camera?.orbit(null);
+    camera?.tilt(0);
+  }
   map.fitBounds(latest.route.bounds as [[number, number], [number, number]],
     { padding: { top: 48, bottom: 72, left: 48, right: 48 }, pitch: latest.pitch, bearing: 0, maxZoom: 16, duration: 0 });
 }
@@ -96,7 +74,7 @@ function overlay() {
     layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#101820', 'line-width': 7 } });
   map.addLayer({ id: 'route-line', type: 'line', source: 'recorded-route',
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': latest.style === 'blackbird' ? '#c8ff00' : '#ffdf00', 'line-width': 4 } });
+    paint: { 'line-color': latest.style === 'blackbird' ? '#c8ff00' : latest.style === 'relief' ? '#40d9ff' : '#ffdf00', 'line-width': 4 } });
   const points = latest.route.segments.flat();
   markers.forEach(m => m.remove()); markers = [];
   const endpoints = points.length > 1 ? [[points[0], 'Start', '#008a43'], [points.at(-1), 'Finish', '#d72828']] : [[points[0], 'Start', '#008a43']];
@@ -120,9 +98,11 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, token: str
       attributionControl: { compact: false },
       transformRequest: url => ({ url: resourceURL(url), referrerPolicy: 'no-referrer' }),
     });
-    // Reserve Shift + primary-button drag for pitch. Ordinary dragging continues to pan.
-    map.boxZoom.disable();
-    removeShiftTilt = installShiftTilt(map);
+    camera = installRouteCamera(map, value => {
+      if (request !== generation || !latest || latest.pitch === value) return;
+      latest.pitch = value;
+      report('tilt', request, undefined, value);
+    });
     map.addControl(new ml.NavigationControl({ visualizePitch: true }), 'top-right');
     if (token) map.addControl({ onAdd() {
       const link = document.createElement('a'); link.className = 'mapbox-logo';
@@ -146,16 +126,22 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, token: str
     });
     map.once('load', () => {
       if (request !== generation) return;
+      styleReady = true;
       overlay();
-      if (sameRoute && previous) map!.jumpTo({ ...previous, pitch }); else fit();
+      if (sameRoute && previous) map!.jumpTo({ ...previous, pitch }); else fit(true);
+      setPlaceNames(placeNames);
+      if (orbitPoint) camera?.orbit(orbitPoint);
     });
     timeout = setTimeout(() => { if (request === generation) report('unavailable'); }, 15000);
   } catch { report('unavailable'); }
 }
 (window as any).routeMap = {
   display, fit, cursor,
-  tilt,
-  reset(request: number) { generation = request; clear(); latest = undefined; },
+  tilt(value: number) { camera?.tilt(value); },
+  rotate(delta: number) { camera?.rotate(delta); },
+  placeNames: setPlaceNames,
+  orbit(point: ml.LngLatLike | null) { orbitPoint = point; camera?.orbit(point); },
+  reset(request: number) { generation = request; clear(); latest = undefined; orbitPoint = null; },
   diagnostics() { return { generation, pitch: map?.getPitch(), bearing: map?.getBearing(), loaded: map?.loaded() ?? false,
     worker: !!workerURL, points: latest?.route.segments.reduce((n,s) => n + s.length, 0) ?? 0,
     layers: map?.getStyle()?.layers.map(l => l.id) ?? [], failures, visibility: document.visibilityState,

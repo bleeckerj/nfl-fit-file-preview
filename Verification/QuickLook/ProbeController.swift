@@ -63,7 +63,7 @@ final class ProbeController: NSViewController, @preconcurrency QLPreviewingContr
 
     private func beginMaps(_ container: RouteMapContainer) {
         startedMaps = true
-        guard MapLibreResources().isConfigured else { report("configuration FAIL missing-public-token"); return }
+        guard MapLibreResources().supports(.blackbird) else { report("configuration FAIL missing-public-token"); return }
         container.select(.blackbird)
         guard let renderer = descendants(view).compactMap({ $0 as? MapLibreRouteMapView }).first else {
             report("setup FAIL missing-renderer"); return
