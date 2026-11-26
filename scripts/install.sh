@@ -69,4 +69,4 @@ for index in "${!extensions[@]}"; do
   fi
   printf '%s\n' "$registrations"
 done
-printf '[%s] Installed %s\nSelect a FIT or GPX file in Finder and press the space bar.\n' "$(date '+%H:%M:%S')" "$target_app"
+printf '[%s] Installed %s\nSelect a FIT, GPX, TCX, or KML file in Finder and press the space bar.\n' "$(date '+%H:%M:%S')" "$target_app"

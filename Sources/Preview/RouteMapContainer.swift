@@ -73,7 +73,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
 
     func display(_ summary: RouteSummary) {
         self.summary = summary
-        picker.isEnabled = summary.start != nil
+        picker.isEnabled = summary.hasMapContent
         updateControls()
         if selectedStyle == .apple { apple.display(summary) }
         else { mapLibre().display(summary) }

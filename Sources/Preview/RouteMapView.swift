@@ -61,7 +61,7 @@ final class RouteMapView: NSView, RouteMapRenderer {
         needsDisplay = true
     }
     func fitRoute() {
-        guard let summary, let routeBounds = RouteBounds(segments: summary.segments) else { return }
+        guard let routeBounds = summary?.mapBounds else { return }
         isOverview = true
         viewport = RouteSnapshotViewport.fit(routeBounds, size: bounds.size)
         scheduleRender()

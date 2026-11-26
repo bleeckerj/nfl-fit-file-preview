@@ -12,6 +12,11 @@ struct RouteCoordinate: Equatable, Sendable {
     }
 }
 
+struct RoutePlacemark: Sendable {
+    let name: String
+    let coordinate: RouteCoordinate
+}
+
 struct RouteSummary: Sendable {
     let filename: String
     let segments: [[RouteCoordinate]]
@@ -22,10 +27,16 @@ struct RouteSummary: Sendable {
     var distanceIsEstimated = false
     var metadata = RouteMetadata()
     var profile: [ProfileSample] = []
+    var placemarks: [RoutePlacemark] = []
 
     var start: RouteCoordinate? { segments.first?.first }
     var end: RouteCoordinate? { segments.last?.last }
     var pointCount: Int { segments.reduce(0) { $0 + $1.count } }
+    var hasMapContent: Bool { start != nil || !placemarks.isEmpty }
+    var hasRouteLine: Bool { segments.contains { $0.count > 1 } }
+    var mapBounds: RouteBounds? {
+        RouteBounds(segments: segments + [placemarks.map(\.coordinate)])
+    }
 
     var calculatedAverageSpeed: RouteMetric? {
         guard metadata.sessions.isEmpty,

@@ -1,6 +1,6 @@
 import * as ml from 'maplibre-gl';
 import { mapStyle, type MapStyle } from './style';
-import { routeFeatures, type RoutePayload } from './route';
+import { placemarkFeatures, routeFeatures, type RoutePayload } from './route';
 import { installRenderClock } from './render-clock';
 import { mapFailure, policyFailure, rasterState, hasImagery, type MapFailure } from './map-diagnostics';
 import { installMapResources } from './map-resources';
@@ -54,7 +54,9 @@ function setPlaceNames(visible: boolean) {
   placeNames = visible;
   if (!styleReady) return;
   for (const layer of map?.getStyle()?.layers ?? []) {
-    if (layer.type === 'symbol') map?.setLayoutProperty(layer.id, 'visibility', visible ? 'visible' : 'none');
+    if (layer.type === 'symbol' && layer.id !== 'route-placemark-names') {
+      map?.setLayoutProperty(layer.id, 'visibility', visible ? 'visible' : 'none');
+    }
   }
 }
 function fit(preservePitch = false) {
@@ -70,6 +72,15 @@ function fit(preservePitch = false) {
 function overlay() {
   if (!map || !latest) return;
   map.addSource('recorded-route', { type: 'geojson', data: routeFeatures(latest.route) });
+  if (latest.route.placemarks?.length) {
+    map.addSource('route-placemarks', { type: 'geojson', data: placemarkFeatures(latest.route) });
+    map.addLayer({ id: 'route-placemark-dots', type: 'circle', source: 'route-placemarks',
+      paint: { 'circle-color': '#755ac5', 'circle-radius': 5, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5 } });
+    map.addLayer({ id: 'route-placemark-names', type: 'symbol', source: 'route-placemarks',
+      layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 12,
+        'text-anchor': 'left', 'text-offset': [0.8, 0] },
+      paint: { 'text-color': '#172a36', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 } });
+  }
   map.addLayer({ id: 'route-outline', type: 'line', source: 'recorded-route',
     layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#101820', 'line-width': 7 } });
   map.addLayer({ id: 'route-line', type: 'line', source: 'recorded-route',

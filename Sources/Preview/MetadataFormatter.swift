@@ -22,6 +22,8 @@ enum MetadataFormatter {
         var route: [(String, String)] = []
         if !metadata.names.isEmpty { route.append(("Stored names", metadata.names.joined(separator: "; "))) }
         if !metadata.activityTypes.isEmpty { route.append(("Activity", metadata.activityTypes.joined(separator: "; "))) }
+        if let count = metadata.activityCount, count > 1 { route.append(("Activities in file", String(count))) }
+        if !summary.placemarks.isEmpty { route.append(("Placemarks", String(summary.placemarks.count))) }
         if let start = summary.start { route.append(("Start (latitude, longitude)", coordinate(start))) }
         if let end = summary.end { route.append(("Finish (latitude, longitude)", coordinate(end))) }
         let elevation = metadata.elevation

@@ -31,6 +31,8 @@
 				<string>com.garmin.fit</string>
 				<string>com.omata.utility-app.fit</string>
 				<string>com.topografix.gpx</string>
+				<string>com.garmin.tcx</string>
+				<string>com.google.earth.kml</string>
 			</array>
 			<key>QLSupportsSearchableItems</key>
 			<false/>

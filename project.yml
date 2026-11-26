@@ -53,6 +53,18 @@ targets:
             UTTypeTagSpecification:
               public.filename-extension: [gpx, GPX]
               public.mime-type: application/gpx+xml
+          - UTTypeIdentifier: com.garmin.tcx
+            UTTypeDescription: Garmin Training Center XML
+            UTTypeConformsTo: [public.xml]
+            UTTypeTagSpecification:
+              public.filename-extension: [tcx, TCX]
+              public.mime-type: application/vnd.garmin.tcx+xml
+          - UTTypeIdentifier: com.google.earth.kml
+            UTTypeDescription: Keyhole Markup Language
+            UTTypeConformsTo: [public.xml]
+            UTTypeTagSpecification:
+              public.filename-extension: [kml, KML]
+              public.mime-type: application/vnd.google-earth.kml+xml
         CFBundleDocumentTypes:
           - CFBundleTypeName: FIT Activity
             CFBundleTypeRole: Viewer
@@ -62,6 +74,14 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [com.topografix.gpx]
+          - CFBundleTypeName: Garmin Training Center XML
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.garmin.tcx]
+          - CFBundleTypeName: Keyhole Markup Language
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.google.earth.kml]
     entitlements:
       path: Configuration/App.entitlements
       properties:
@@ -89,7 +109,7 @@ targets:
           NSExtensionPointIdentifier: com.apple.quicklook.preview
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).PreviewViewController
           NSExtensionAttributes:
-            QLSupportedContentTypes: [com.garmin.fit, com.omata.utility-app.fit, com.topografix.gpx]
+            QLSupportedContentTypes: [com.garmin.fit, com.omata.utility-app.fit, com.topografix.gpx, com.garmin.tcx, com.google.earth.kml]
             QLIsDataBasedPreview: false
             QLSupportsSearchableItems: false
     entitlements:
@@ -129,7 +149,7 @@ targets:
           NSExtensionPointIdentifier: com.apple.quicklook.thumbnail
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ThumbnailProvider
           NSExtensionAttributes:
-            QLSupportedContentTypes: [com.garmin.fit, com.omata.utility-app.fit, com.topografix.gpx]
+            QLSupportedContentTypes: [com.garmin.fit, com.omata.utility-app.fit, com.topografix.gpx, com.garmin.tcx, com.google.earth.kml]
     entitlements:
       path: Configuration/Thumbnails.entitlements
       properties:

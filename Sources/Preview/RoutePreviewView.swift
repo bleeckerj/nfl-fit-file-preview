@@ -86,7 +86,7 @@ final class RoutePreviewView: NSView {
         ])
         metadataDetails.limitHeight(relativeTo: self)
         loading(filename: "Route")
-        showMessage("Select a FIT or GPX file to preview its route.")
+        showMessage("Select a FIT, GPX, TCX, or KML file to preview its route.")
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
@@ -113,7 +113,7 @@ final class RoutePreviewView: NSView {
         detailsLabel.stringValue = SummaryFormatter.details(for: summary)
         chart.display(summary)
         metadataDetails.display(MetadataFormatter.sections(for: summary))
-        guard summary.start != nil else {
+        guard summary.hasMapContent else {
             showMessage("No GPS route in this file.\nIndoor activities, settings, and summary files may contain no positions.")
             return
         }

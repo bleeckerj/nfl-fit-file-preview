@@ -34,6 +34,7 @@ struct RouteSessionDetails: Sendable {
 }
 
 struct RouteMetadata: Sendable {
+    var activityCount: Int?
     var name: String?
     var names: [String] = []
     var descriptions: [String] = []

@@ -26,6 +26,11 @@ enum RouteSnapshotDrawing {
         }
         if let start = summary.start { marker(at: position(start), title: "S", color: .systemGreen) }
         if let end = summary.end, summary.pointCount > 1 { marker(at: position(end), title: "F", color: .systemRed) }
+        for placemark in summary.placemarks {
+            let point = position(placemark.coordinate)
+            guard bounds.insetBy(dx: -8, dy: -8).contains(point) else { continue }
+            placemarkLabel(placemark.name, at: point)
+        }
         if let cursor {
             let point = position(cursor)
             let dot = NSBezierPath(ovalIn: NSRect(x: point.x - 5, y: point.y - 5, width: 10, height: 10))
@@ -35,6 +40,20 @@ enum RouteSnapshotDrawing {
             dot.lineWidth = 2
             dot.stroke()
         }
+    }
+
+    private static func placemarkLabel(_ title: String, at point: NSPoint) {
+        let dot = NSBezierPath(ovalIn: NSRect(x: point.x - 5, y: point.y - 5, width: 10, height: 10))
+        NSColor.systemPurple.setFill()
+        dot.fill()
+        NSColor.white.setStroke()
+        dot.lineWidth = 1.5
+        dot.stroke()
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 11, weight: .semibold), .foregroundColor: NSColor.labelColor,
+            .backgroundColor: NSColor.textBackgroundColor,
+        ]
+        (title as NSString).draw(at: NSPoint(x: point.x + 8, y: point.y - 7), withAttributes: attributes)
     }
 
     private static func marker(at point: NSPoint, title: String, color: NSColor) {
