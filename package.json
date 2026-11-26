@@ -6,6 +6,11 @@
     "build": "node scripts/build-maplibre.mjs",
     "test": "node --test WebMap/*.test.mjs"
   },
-  "dependencies": { "maplibre-gl": "6.10.0" },
-  "devDependencies": { "esbuild": "0.28.1" }
+  "dependencies": {
+    "maplibre-gl": "6.10.0",
+    "three": "0.186.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.1"
+  }
 }

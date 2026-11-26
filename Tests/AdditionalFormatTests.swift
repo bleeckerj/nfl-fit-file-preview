@@ -1,6 +1,42 @@
+import CoreGraphics
 import XCTest
 
 final class AdditionalFormatTests: XCTestCase {
+    func testThumbnailDrawsRoutePixelsWithoutAProvider() throws {
+        let summary = try GPXRouteDecoder.decode(data: Data("""
+            <gpx><trk><trkseg><trkpt lat="34" lon="-118"/><trkpt lat="34.01" lon="-118.02"/>
+            <trkpt lat="34.02" lon="-118"/></trkseg></trk></gpx>
+            """.utf8), filename: "route.gpx", includesProfile: false)
+        let outline = try XCTUnwrap(RouteThumbnailOutline(segments: summary.segments))
+        let size = 128
+        let context = try XCTUnwrap(CGContext(data: nil, width: size, height: size, bitsPerComponent: 8,
+            bytesPerRow: size * 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        XCTAssertTrue(outline.draw(in: context, size: CGSize(width: size, height: size)))
+        let data = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+        let cyanPixels = stride(from: 0, to: context.bytesPerRow * size, by: 4).count {
+            data[$0] < 142 && data[$0 + 1] > 175 && data[$0 + 2] > 192
+        }
+        XCTAssertGreaterThan(cyanPixels, 25)
+        XCTAssertTrue(summary.profile.isEmpty)
+    }
+
+    func testGPXPowerFollowsRecognizedFieldPrecedence() throws {
+        let xml = """
+        <gpx xmlns="http://www.topografix.com/GPX/1/1" xmlns:g="http://www.garmin.com/xmlschemas/TrackPointExtension/v1">
+          <trk><trkseg><trkpt lat="34" lon="-118"><extensions>
+            <g:TrackPointExtension><g:power>135</g:power><g:hr>151</g:hr></g:TrackPointExtension>
+            <power>0</power>
+          </extensions></trkpt>
+          <trkpt lat="34.1" lon="-118"><extensions><power xmlns="urn:foreign">500</power></extensions></trkpt>
+          </trkseg></trk>
+        </gpx>
+        """
+        let result = try GPXRouteDecoder.decode(data: Data(xml.utf8), filename: "power.gpx")
+        XCTAssertEqual(result.profile.map(\.power), [0, nil])
+        XCTAssertEqual(result.profile.map(\.heartRate), [151, nil])
+    }
+
     func testTCXSelectsFirstValidActivityAndKeepsLapBreaks() throws {
         let xml = """
         <TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"

@@ -5,7 +5,7 @@ Requires macOS 15 or later. Includes Apple silicon and Intel builds.
 1. Open the DMG and drag FIT Preview.app into Applications.
 2. Open FIT Preview.app once and leave it installed; it contains the Quick Look extension.
 3. If needed, enable FIT Route Preview in System Settings > General > Login Items & Extensions > Quick Look.
-4. Select a .fit, .FIT, .gpx, or .GPX file in Finder and press the spacebar. Press it again to close the preview.
+4. Select a FIT, GPX, TCX, or KML file in Finder and press Space. Press Space again to close the preview.
 
 SourceRevision.txt identifies the source included in this download.
 
@@ -14,7 +14,7 @@ If Finder displays a generic icon, close and reopen Quick Look and check that FI
 This app is signed with Julian Bleecker's Developer ID. The release notes state its notarization status. Apple's information about opening downloaded apps is at:
 https://support.apple.com/guide/mac-help/mh40616/mac
 
-FIT and GPX files are decoded locally. GPX distance is approximate, and timestamp-based duration is labeled Elapsed. Apple Maps requests map imagery over the network. Configured development builds can also use Mapbox imagery, OpenFreeMap labels/buildings, and Mapterhorn terrain. Map requests identify the viewed geographic area; the source file is not uploaded. Files without GPS positions cannot display a route.
+Files and Finder thumbnails are decoded locally. Apple Maps and Relief load map data over the network. Terrain loads Mapterhorn tiles when selected. Map requests identify the viewed geographic area.
 
 Source and build instructions:
 https://github.com/bleeckerj/nfl-fit-file-preview

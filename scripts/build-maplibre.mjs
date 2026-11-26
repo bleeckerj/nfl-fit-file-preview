@@ -16,8 +16,16 @@ const logo = await readFile(join(root, 'WebMap/mapbox-logo.svg'), 'utf8');
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; img-src data: blob:; connect-src https://api.mapbox.com https://a.tiles.mapbox.com https://b.tiles.mapbox.com https://tiles.openfreemap.org https://tiles.mapterhorn.com">
-<style>${css}\nhtml,body,#map{margin:0;width:100%;height:100%;background:#000} .mapbox-logo{display:block;width:88px;margin:0 0 6px 8px} .mapbox-logo svg{display:block;width:88px;height:auto} .maplibregl-ctrl-attrib{max-width:calc(100vw - 110px)} .route-cursor{width:12px;height:12px;background:#f87516;border:2px solid #fff;border-radius:50%;box-sizing:border-box;pointer-events:none}</style>
+<style>${css}
+html,body,#map,#terrain,#terrain-surface{margin:0;width:100%;height:100%;background:#000}
+[hidden]{display:none!important} .mapbox-logo{display:block;width:88px;margin:0 0 6px 8px}
+.mapbox-logo svg{display:block;width:88px;height:auto} .maplibregl-ctrl-attrib{max-width:calc(100vw - 110px)}
+.route-cursor{width:12px;height:12px;background:#f87516;border:2px solid #fff;border-radius:50%;box-sizing:border-box;pointer-events:none}
+#terrain{position:relative} #terrain-surface{overflow:hidden;background:#101824} #terrain canvas{display:block}
+.terrain-credit{position:absolute;right:8px;bottom:7px;font:12px system-ui;color:#fff}
+</style>
 <title>Recorded route map</title></head><body><div id="map" aria-label="Recorded route map"></div>
+<div id="terrain" hidden><div id="terrain-surface"></div><a class="terrain-credit" href="https://mapterhorn.com/attribution">© Mapterhorn</a></div>
 <template id="mapbox-logo">${logo}</template><script>${script}</script></body></html>`;
 await mkdir(output, { recursive: true });
 await writeFile(join(output, 'MapLibre.html'), html);

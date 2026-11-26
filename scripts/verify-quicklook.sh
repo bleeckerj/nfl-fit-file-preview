@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [[ "${1:-}" != '--live-providers' ]]; then
-  printf 'Usage: bash scripts/verify-quicklook.sh --live-providers [--reuse-build]\nThis requests Apple and configured map-provider data for a fixed Central Park test area.\n' >&2
+if [[ "${1:-}" != '--live-providers' && "${1:-}" != '--public' ]]; then
+  printf 'Usage: bash scripts/verify-quicklook.sh --public|--live-providers [--reuse-build]\nThis requests fixed public test regions from the map providers.\n' >&2
   exit 2
 fi
 verification_dir="$PWD/.build/QuickLookVerification"
@@ -54,20 +54,24 @@ codesign --force --sign - "$runner_app" > "$verification_dir/runner-signing.log"
 /usr/bin/pluginkit -a "$preview_extension"
 /usr/bin/pluginkit -e use -i "$extension_id"
 run_id=$(uuidgen)
-printf '%s' "$run_id" > "$verification_dir/central.fitmapcheck"
-printf '[%s] Checking Apple snapshot and four MapLibre style/tilt combinations offscreen\n' "$(date '+%H:%M:%S')"
-"$runner_app/Contents/MacOS/runner" "$verification_dir/central.fitmapcheck" > "$verification_dir/runner.log" 2>&1
+printf '%s %s' "$run_id" "$1" > "$verification_dir/central.fitmapcheck"
+printf '[%s] Checking maps, camera, and terrain in an offscreen Quick Look host\n' "$(date '+%H:%M:%S')"
+duration=60
+if [[ "$1" == '--public' ]]; then duration=32; fi
+"$runner_app/Contents/MacOS/runner" "$verification_dir/central.fitmapcheck" "$duration" > "$verification_dir/runner.log" 2>&1
 /usr/bin/log show --last 3m --style json \
   --predicate 'subsystem == "com.nearfuturelaboratory.fitpreview" AND category == "QuickLookVerification"' \
   > "$verification_dir/results.json"
-python3 - "$verification_dir/results.json" "$run_id" <<'PY'
+python3 - "$verification_dir/results.json" "$run_id" "$1" <<'PY'
 import json, sys
 from pathlib import Path
 messages = [item.get('eventMessage', '') for item in json.loads(Path(sys.argv[1]).read_text())]
 messages = [message for message in messages if 'run=' + sys.argv[2] + ' ' in message]
 for message in messages:
     print(message)
-expected = ['apple PASS', 'blackbird-0 PASS', 'blackbird-45 PASS', 'satellite-0 PASS', 'satellite-45 PASS', 'COMPLETE']
+expected = ['apple PASS', 'relief-0 PASS', 'relief-camera PASS', 'terrain-steep PASS', 'terrain-long PASS', 'COMPLETE']
+if sys.argv[3] == '--live-providers':
+    expected.extend(['blackbird-0 PASS', 'blackbird-45 PASS', 'satellite-0 PASS', 'satellite-45 PASS'])
 missing = [case for case in expected if not any(case in message for message in messages)]
 if missing:
     print('Quick Look verification failed; missing: ' + ', '.join(missing), file=sys.stderr)

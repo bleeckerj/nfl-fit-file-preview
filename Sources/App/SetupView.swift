@@ -14,11 +14,11 @@ struct SetupView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Text("Select a .fit or .gpx file in Finder and press the space bar. The preview shows the route, available distance and time, ascent and descent, and a static elevation profile. Choose Show details for coordinates, stored names, and sensor summaries. GPX distance is approximate; GPX time is elapsed time within each segment.")
+            Text("Select a FIT, GPX, TCX, or KML file in Finder and press Space. Move across the chart to locate a reading on the map. Select Terrain to rotate a 3D model of the ground around the route. Choose Show details for coordinates, stored names, and sensor summaries.")
                 .fixedSize(horizontal: false, vertical: true)
-            Text("If Finder shows only a file icon, enable FIT Route Preview under System Settings → General → Login Items & Extensions → Quick Look. Keep this app in your Applications folder.")
+            Text("Enable FIT Route Preview and FIT Route Thumbnails under System Settings → General → Login Items & Extensions → Quick Look. Keep this app in your Applications folder.")
                 .fixedSize(horizontal: false, vertical: true)
-            Text("FIT and GPX files are decoded on your Mac. Apple Maps is the default. Optional Blackbird and Satellite maps use Mapbox imagery, OpenFreeMap labels, and Mapterhorn terrain; they require a public Mapbox token configured when building the app. Map services receive requests for the viewed area. GPS gaps remain separate on the map.")
+            Text("Files are decoded on your Mac. Apple Maps is the default. Relief uses OpenFreeMap and Mapterhorn. Terrain loads Mapterhorn tiles when selected. Map services receive requests for the viewed area. Finder thumbnails work offline.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

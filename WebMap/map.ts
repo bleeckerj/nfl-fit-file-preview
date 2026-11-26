@@ -5,9 +5,12 @@ import { installRenderClock } from './render-clock';
 import { mapFailure, policyFailure, rasterState, hasImagery, type MapFailure } from './map-diagnostics';
 import { installMapResources } from './map-resources';
 import { installRouteCamera, MAX_PITCH } from './map-camera';
+import { installTerrainPreview } from './terrain-preview';
 declare const MAP_WORKER_CODE: string;
 const restoreClock = installRenderClock(window);
-const resourceURL = installMapResources(ml);
+const resources = installMapResources(ml);
+const terrainPreview = installTerrainPreview(resources.loadBytes, report);
+(window as any).routeTerrain = terrainPreview;
 let map: ml.Map | undefined;
 let workerURL: string | undefined;
 let markers: ml.Marker[] = [];
@@ -107,7 +110,7 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, token: str
     map = new ml.Map({ container: 'map', style: mapStyle(style, token),
       center: route.bounds[0] as [number, number], zoom: 1, pitch, maxPitch: MAX_PITCH,
       attributionControl: { compact: false },
-      transformRequest: url => ({ url: resourceURL(url), referrerPolicy: 'no-referrer' }),
+      transformRequest: url => ({ url: resources.address(url), referrerPolicy: 'no-referrer' }),
     });
     camera = installRouteCamera(map, value => {
       if (request !== generation || !latest || latest.pitch === value) return;
@@ -154,11 +157,14 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, token: str
   orbit(point: ml.LngLatLike | null) { orbitPoint = point; camera?.orbit(point); },
   reset(request: number) { generation = request; clear(); latest = undefined; orbitPoint = null; },
   diagnostics() { return { generation, pitch: map?.getPitch(), bearing: map?.getBearing(), loaded: map?.loaded() ?? false,
+    orbitCentered: !!(map && orbitPoint && map.getCenter().distanceTo(ml.LngLat.convert(orbitPoint)) < 1),
+    placeNames,
+    reliefRoads: map?.getLayer('roads') ? map.queryRenderedFeatures({ layers: ['roads'] }).length : 0,
     worker: !!workerURL, points: latest?.route.segments.reduce((n,s) => n + s.length, 0) ?? 0,
     layers: map?.getStyle()?.layers.map(l => l.id) ?? [], failures, visibility: document.visibilityState,
     raster: rasterState(map), zoom: map?.getZoom() }; },
 };
 addEventListener('securitypolicyviolation', event => recordFailure(policyFailure(event)));
-addEventListener('pagehide', () => { clear(); restoreClock(); });
+addEventListener('pagehide', () => { clear(); terrainPreview.dispose(); restoreClock(); });
 new ResizeObserver(() => map?.resize()).observe(document.getElementById('map')!);
 report('ready');

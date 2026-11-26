@@ -8,6 +8,7 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
     private var resourceBridge: MapResourceBridge?
     private let resources: MapLibreResources
     private let suppliedConfiguration: WKWebViewConfiguration?
+    private let rendersTerrain: Bool
     private var generation = 0
     private var ready = false
     private var summary: RouteSummary?
@@ -20,15 +21,18 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
     private let logger = Logger(subsystem: "com.nearfuturelaboratory.fitpreview", category: "MapImagery")
     var style: RouteMapStyle = .blackbird
     var pitch = 0
+    var terrainHeight = 1.0
     var onStatus: ((String) -> Void)?
     var onState: ((String) -> Void)?
     var onPitchChange: ((Int) -> Void)?
     // Allows a network-free worker/geometry test without a provider credential.
     var allowsUnconfiguredMap = false
 
-    init(resources: MapLibreResources = MapLibreResources(), configuration: WKWebViewConfiguration? = nil) {
+    init(resources: MapLibreResources = MapLibreResources(), configuration: WKWebViewConfiguration? = nil,
+         rendersTerrain: Bool = false) {
         self.resources = resources
         self.suppliedConfiguration = configuration
+        self.rendersTerrain = rendersTerrain
         super.init(frame: .zero)
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
@@ -38,11 +42,11 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         generation += 1
         failureMessage = nil
         loggedFailures = 0
-        guard resources.supports(style) || allowsUnconfiguredMap else {
+        guard (rendersTerrain ? resources.supports(.relief) : resources.supports(style)) || allowsUnconfiguredMap else {
             onStatus?("Configure a public Mapbox token to use Blackbird or Satellite. Select Apple Maps to continue.")
             return
         }
-        onStatus?("Loading map…")
+        onStatus?(rendersTerrain ? "Loading terrain…" : "Loading map…")
         if web == nil { loadWebView() }
         if ready { sendRoute() }
         startTimeout()
@@ -63,7 +67,10 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         let web = WKWebView(frame: bounds, configuration: configuration)
         bridge?.attach(to: web)
         web.navigationDelegate = self
-        web.setAccessibilityLabel("Recorded route map")
+        web.setAccessibilityLabel(rendersTerrain ? "Route terrain model" : "Recorded route map")
+        if rendersTerrain {
+            web.addGestureRecognizer(NSMagnificationGestureRecognizer(target: self, action: #selector(magnifyTerrain(_:))))
+        }
         web.translatesAutoresizingMaskIntoConstraints = false
         addSubview(web)
         NSLayoutConstraint.activate([
@@ -75,7 +82,19 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
     }
 
     private func sendRoute() {
-        guard let summary, let payload = MapLibreRoutePayload(summary) else { return }
+        guard let summary, let payload = MapLibreRoutePayload(summary, includingPlacemarks: !rendersTerrain) else { return }
+        let route = (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(payload))) ?? [:]
+        if rendersTerrain {
+            web?.callAsyncJavaScript("""
+                window.routeTerrain.display(route, height, generation);
+                window.routeTerrain.cursor(cursor, generation);
+                """, arguments: ["route": route, "height": terrainHeight,
+                                 "cursor": coordinateArgument(cursor), "generation": generation],
+                in: nil, in: .page) { [weak self, generation] result in
+                    if case .failure = result, self?.generation == generation { self?.showFailure() }
+                }
+            return
+        }
         let script = """
             window.routeMap.display(route, style, pitch, token, generation);
             window.routeMap.cursor(cursor, generation);
@@ -84,7 +103,7 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
             """
         let token = style.requiresToken && !allowsUnconfiguredMap ? resources.token : nil
         web?.callAsyncJavaScript(script,
-            arguments: ["route": (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(payload))) ?? [:],
+            arguments: ["route": route,
                         "style": style.identifier, "pitch": pitch, "token": token as Any? ?? NSNull(),
                         "cursor": coordinateArgument(cursor), "orbit": coordinateArgument(orbitPoint),
                         "labels": showsPlaceNames, "generation": generation], in: nil, in: .page) { [weak self, generation] result in
@@ -95,10 +114,18 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
 
     func diagnostics(_ completion: @escaping (Any?, Error?) -> Void) {
         guard let web else { completion(nil, nil); return }
-        web.evaluateJavaScript("({ api: typeof window.routeMap, map: window.routeMap?.diagnostics() })", completionHandler: completion)
+        if rendersTerrain {
+            web.evaluateJavaScript("window.routeTerrain?.diagnostics()", completionHandler: completion)
+        } else {
+            web.evaluateJavaScript("({ api: typeof window.routeMap, map: window.routeMap?.diagnostics() })", completionHandler: completion)
+        }
     }
 
     func fitRoute() {
+        if rendersTerrain {
+            web?.evaluateJavaScript("window.routeTerrain?.resetView()", completionHandler: nil)
+            return
+        }
         pitch = 0
         orbitPoint = nil
         web?.evaluateJavaScript("window.routeMap?.fit()", completionHandler: nil)
@@ -112,7 +139,8 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         guard coordinate != cursor else { return }
         cursor = coordinate
         guard ready else { return }
-        web?.callAsyncJavaScript("window.routeMap.cursor(point, generation)",
+        let script = rendersTerrain ? "window.routeTerrain.cursor(point, generation)" : "window.routeMap.cursor(point, generation)"
+        web?.callAsyncJavaScript(script,
                                 arguments: ["point": coordinateArgument(coordinate), "generation": generation],
                                 in: nil, in: .page, completionHandler: nil)
     }
@@ -128,6 +156,21 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
     }
 
     func rotate(_ degrees: Int) { updateCamera("rotate", value: degrees) }
+
+    func setTerrainHeight(_ height: Double) {
+        terrainHeight = height
+        guard ready else { return }
+        web?.callAsyncJavaScript("window.routeTerrain.height(value)", arguments: ["value": height],
+                                in: nil, in: .page, completionHandler: nil)
+    }
+
+    @objc private func magnifyTerrain(_ gesture: NSMagnificationGestureRecognizer) {
+        let value = gesture.magnification
+        gesture.magnification = 0
+        guard ready, value != 0 else { return }
+        web?.callAsyncJavaScript("window.routeTerrain.zoom(value)", arguments: ["value": value],
+                                in: nil, in: .page, completionHandler: nil)
+    }
 
     private func updateCamera(_ name: String, value: Any) {
         guard ready else { return }
@@ -170,6 +213,7 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         }
         if state == "rendered" { loadTimeout?.cancel(); failureMessage = nil; onStatus?("") }
         if state == "unavailable" {
+            loadTimeout?.cancel()
             if let failure = body["failure"] as? [String: Any] {
                 if let status = failure["status"] as? Int,
                    failure["source"] as? String == "satellite" || (failure["host"] as? String)?.hasSuffix("mapbox.com") == true {
@@ -194,6 +238,10 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         DispatchQueue.main.asyncAfter(deadline: .now() + 20, execute: timeout)
     }
     private func showFailure() {
+        if rendersTerrain {
+            onStatus?("Terrain is unavailable. Select Map to return to the route overview.")
+            return
+        }
         onStatus?("\(failureMessage ?? "Map imagery is unavailable.") Recorded stats remain available. Select Apple Maps to try another basemap.")
         guard loggedFailures < 3 else { return }
         loggedFailures += 1

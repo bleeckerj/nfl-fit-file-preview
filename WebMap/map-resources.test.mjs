@@ -8,8 +8,9 @@ function fixture() {
   const messages = [];
   let handler;
   const target = { webkit: { messageHandlers: { mapResource: { postMessage: value => messages.push(value) } } } };
-  const transform = installMapResources({ addProtocol: (name, callback) => { assert.equal(name, 'fit-resource'); handler = callback; } }, target);
-  return { target, messages, transform, request: (url, type = 'arrayBuffer', controller = new AbortController()) => handler({ url: transform(url), type }, controller) };
+  const resources = installMapResources({ addProtocol: (name, callback) => { assert.equal(name, 'fit-resource'); handler = callback; } }, target);
+  return { target, messages, resources, request: (url, type = 'arrayBuffer', controller = new AbortController()) =>
+    handler({ url: resources.address(url), type }, controller) };
 }
 
 test('map resource bridge preserves metadata URLs and decodes JSON', async () => {
@@ -46,6 +47,19 @@ test('provider and transport failures expose a status without request URLs or to
 });
 
 test('standalone WebKit tests and ordinary browsers keep direct resource loading', () => {
-  const transform = installMapResources({ addProtocol: () => assert.fail('No native handler exists') }, {});
-  assert.equal(transform('https://tiles.openfreemap.org/planet'), 'https://tiles.openfreemap.org/planet');
+  const resources = installMapResources({ addProtocol: () => assert.fail('No native handler exists') }, {});
+  assert.equal(resources.address('https://tiles.openfreemap.org/planet'), 'https://tiles.openfreemap.org/planet');
+});
+
+test('the terrain scene can read exact bytes and cancel without MapLibre', async () => {
+  const f = fixture();
+  const controller = new AbortController();
+  const address = 'https://tiles.mapterhorn.com/0/0/0.webp';
+  const result = f.resources.loadBytes(address, controller.signal);
+  assert.equal(f.messages[0].url, address);
+  f.target.mapResources.receive(f.messages[0].id, Buffer.from([128, 1, 2]).toString('base64'), 200, 0);
+  assert.deepEqual([...new Uint8Array(await result)], [128, 1, 2]);
+  const superseded = f.resources.loadBytes(address, controller.signal);
+  controller.abort();
+  await assert.rejects(superseded, { name: 'AbortError' });
 });

@@ -2,11 +2,11 @@
 
 ## Current source and existing downloads
 
-The verified November 1 development source is version 1.0, build 2. It includes the MapKit snapshot renderer, sandboxed map-resource helper, and Garmin/OMATA FIT type compatibility. The installed Debug app uses ad hoc signing.
+The current source is version 1.1, build 3. It includes the interactive chart, both Quick Look extensions, Relief, TCX and KML support, and Terrain. The November 1 development source was version 1.0, build 2.
 
 The newest published prerelease checked on November 1 is [`v1.0.0-preview.2`](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.0.0-preview.2), published October 25 from `e15e726be2be0273481e52719af31b5788b2b5f6`. It adds GPX support to the original FIT implementation. The earlier `v1.0.0-preview.1` uses the FIT-only source. Their DMGs are Developer ID-signed and not notarized. Each release provides `SourceRevision.txt` and `SHA256SUMS.txt` for its exact package. A local rebuild does not replace those downloads.
 
-Release resource builds omit `Configuration/MapLibre.local.json`. Apple Maps is available without a token; public Blackbird/Satellite distribution requires an end-user token setup flow.
+Release resource builds omit `Configuration/MapLibre.local.json`. Apple Maps, Relief, and Terrain work without a Mapbox token. Blackbird and Satellite use local Debug configuration.
 
 ## Prepare a release source snapshot
 

@@ -2,6 +2,8 @@ import AppKit
 
 final class RouteMapContainer: NSView, RouteMapRenderer {
     let controls = NSStackView()
+    let mode = NSSegmentedControl(labels: ["Map", "Terrain"], trackingMode: .selectOne, target: nil, action: nil)
+    var onModeChange: ((Bool) -> Void)?
     private let picker = NSPopUpButton(frame: .zero, pullsDown: false)
     private let tilt = NSSlider(value: 0, minValue: 0, maxValue: 60, target: nil, action: nil)
     private let tiltReadout = NSTextField(labelWithString: "Tilt 0°")
@@ -9,9 +11,14 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     private let orbit = NSButton(checkboxWithTitle: "Orbit Point", target: nil, action: nil)
     private let rotation = NSSegmentedControl(labels: ["↶", "↷"], trackingMode: .momentary, target: nil, action: nil)
     private lazy var cameraControls = NSStackView(views: [tiltReadout, tilt, rotation, placeNames, orbit])
+    private let heightSlider = NSSlider(value: 1, minValue: 1, maxValue: 3, target: nil, action: nil)
+    private let heightLabel = NSTextField(labelWithString: "Height 1.0×")
+    private lazy var heightControls = NSStackView(views: [heightLabel, heightSlider])
     private let status = NSTextField(wrappingLabelWithString: "")
     private let apple = RouteMapView()
     private var libre: MapLibreRouteMapView?
+    private var terrain: MapLibreRouteMapView?
+    private(set) var showsTerrain = false
     private let resources: MapLibreResources
     private var summary: RouteSummary?
     private var cursor: RouteCoordinate?
@@ -49,8 +56,17 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         rotation.setAccessibilityLabel("Map rotation")
         cameraControls.spacing = 6
         cameraControls.isHidden = true
+        mode.selectedSegment = 0
+        mode.isHidden = true
+        mode.target = self; mode.action = #selector(selectViewMode)
+        mode.setAccessibilityLabel("Map or terrain view")
+        heightSlider.isContinuous = true
+        heightSlider.target = self; heightSlider.action = #selector(applyTerrainSlider)
+        heightSlider.setAccessibilityLabel("Terrain height exaggeration")
+        heightSlider.widthAnchor.constraint(equalToConstant: 100).isActive = true
+        heightControls.isHidden = true
         controls.orientation = .horizontal; controls.spacing = 10
-        for view in [picker, cameraControls] { controls.addArrangedSubview(view) }
+        for view in [picker, cameraControls, heightControls] { controls.addArrangedSubview(view) }
         status.font = .systemFont(ofSize: 12)
         status.drawsBackground = true; status.backgroundColor = .textBackgroundColor
         status.isHidden = true
@@ -64,7 +80,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         ])
         picker.isEnabled = false
         apple.onStatus = { [weak self] message in
-            guard let self, self.selectedStyle == .apple else { return }
+            guard let self, !self.showsTerrain, self.selectedStyle == .apple else { return }
             self.status.stringValue = message
             self.status.isHidden = message.isEmpty
         }
@@ -75,7 +91,8 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         self.summary = summary
         picker.isEnabled = summary.hasMapContent
         updateControls()
-        if selectedStyle == .apple { apple.display(summary) }
+        if showsTerrain { terrainView().display(summary) }
+        else if selectedStyle == .apple { apple.display(summary) }
         else { mapLibre().display(summary) }
     }
     func reset() {
@@ -84,19 +101,28 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         orbit.state = .off
         updatePitch(0)
         summary = nil
-        apple.reset(); libre?.reset()
+        showsTerrain = false
+        mode.selectedSegment = 0
+        changeHeight(to: 1)
+        apple.reset(); libre?.reset(); terrain?.reset(); terrain?.isHidden = true
+        apple.isHidden = selectedStyle != .apple
+        libre?.isHidden = selectedStyle == .apple
+        onModeChange?(false)
         picker.isEnabled = false
         updateControls()
         status.isHidden = true
     }
     func fitRoute() {
+        if showsTerrain { terrain?.fitRoute(); return }
         orbit.state = .off
         updatePitch(0)
         if selectedStyle == .apple { apple.fitRoute() } else { libre?.fitRoute() }
     }
     func setCursor(_ coordinate: RouteCoordinate?) {
         cursor = coordinate
-        if selectedStyle == .apple { apple.setCursor(coordinate) } else { libre?.setCursor(coordinate) }
+        if showsTerrain { terrain?.setCursor(coordinate) }
+        else if selectedStyle == .apple { apple.setCursor(coordinate) }
+        else { libre?.setCursor(coordinate) }
     }
     func setPinned(_ coordinate: RouteCoordinate?) {
         pinned = coordinate
@@ -125,7 +151,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         if libre == nil {
             let view = MapLibreRouteMapView(resources: resources)
             view.onStatus = { [weak self] message in
-                guard let self, self.selectedStyle != .apple else { return }
+                guard let self, !self.showsTerrain, self.selectedStyle != .apple else { return }
                 self.status.stringValue = message
                 self.status.isHidden = message.isEmpty
             }
@@ -139,6 +165,20 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         libre!.orbitPoint = orbit.state == .on ? pinned : nil
         libre!.isHidden = false
         return libre!
+    }
+
+    private func terrainView() -> MapLibreRouteMapView {
+        if let terrain { terrain.isHidden = false; return terrain }
+        let view = MapLibreRouteMapView(resources: resources, rendersTerrain: true)
+        view.terrainHeight = heightSlider.doubleValue
+        view.onStatus = { [weak self] message in
+            guard let self, self.showsTerrain else { return }
+            self.status.stringValue = message
+            self.status.isHidden = message.isEmpty
+        }
+        terrain = view
+        addRenderer(view)
+        return view
     }
     private func addRenderer(_ view: NSView) {
         view.translatesAutoresizingMaskIntoConstraints = false
@@ -157,6 +197,30 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     @objc private func changePlaceNames() { libre?.setPlaceNames(placeNames.state == .on) }
     @objc private func changeOrbit() { libre?.setOrbit(orbit.state == .on ? pinned : nil) }
     @objc private func rotateMap() { libre?.rotate(rotation.selectedSegment == 0 ? -15 : 15) }
+    @objc private func applyTerrainSlider() { changeHeight(to: (heightSlider.doubleValue * 10).rounded() / 10) }
+
+    private func changeHeight(to value: Double) {
+        heightSlider.doubleValue = value
+        heightLabel.stringValue = String(format: "Height %.1f×", value)
+        terrain?.setTerrainHeight(value)
+    }
+
+    @objc private func selectViewMode() {
+        guard let summary, summary.hasRouteLine else { return }
+        showsTerrain = mode.selectedSegment == 1
+        status.isHidden = true
+        apple.isHidden = showsTerrain || selectedStyle != .apple
+        libre?.isHidden = showsTerrain || selectedStyle == .apple
+        if showsTerrain {
+            terrainView().display(summary)
+        } else {
+            terrain?.reset()
+            terrain?.isHidden = true
+        }
+        setCursor(cursor)
+        updateControls()
+        onModeChange?(showsTerrain)
+    }
 
     private func updatePitch(_ pitch: Int) {
         selectedPitch = pitch
@@ -165,7 +229,10 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     }
 
     private func updateControls() {
-        cameraControls.isHidden = summary == nil || selectedStyle == .apple
+        mode.isHidden = summary?.hasRouteLine != true || !resources.supports(.relief)
+        cameraControls.isHidden = showsTerrain || summary == nil || selectedStyle == .apple
+        picker.isHidden = showsTerrain
+        heightControls.isHidden = !showsTerrain
         orbit.isEnabled = pinned != nil
     }
 }

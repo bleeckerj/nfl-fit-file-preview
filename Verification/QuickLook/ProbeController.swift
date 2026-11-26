@@ -5,11 +5,12 @@ import OSLog
 @MainActor
 final class ProbeController: NSViewController, @preconcurrency QLPreviewingController {
     private let logger = Logger(subsystem: "com.nearfuturelaboratory.fitpreview", category: "QuickLookVerification")
-    private let cases: [(RouteMapStyle, Int)] = [(.blackbird, 0), (.blackbird, 45), (.satellite, 0), (.satellite, 45)]
+    private var cases: [(RouteMapStyle, Int)] = [(.relief, 0)]
     private var step = 0
     private var runID = ""
     private var inspecting = false
     private var startedMaps = false
+    private var terrainRenderers: [MapLibreRouteMapView] = []
     private let summary = RouteSummary(filename: "public-landmark.gpx", segments: [[
         RouteCoordinate(latitude: 40.77, longitude: -73.97)!, RouteCoordinate(latitude: 40.79, longitude: -73.96)!
     ]], date: nil, distanceMeters: nil, durationSeconds: nil, durationIsElapsed: false)
@@ -21,10 +22,14 @@ final class ProbeController: NSViewController, @preconcurrency QLPreviewingContr
     }
 
     func preparePreviewOfFile(at url: URL, completionHandler handler: @escaping (Error?) -> Void) {
-        guard let text = try? String(contentsOf: url, encoding: .utf8), UUID(uuidString: text) != nil else {
+        let options = (try? String(contentsOf: url, encoding: .utf8))?.split(whereSeparator: \.isWhitespace)
+        guard let identifier = options?.first, UUID(uuidString: String(identifier)) != nil else {
             handler(NSError(domain: "MapVerification", code: 1)); return
         }
-        runID = text
+        runID = String(identifier)
+        if options?.dropFirst().first == "--live-providers" {
+            cases += [(.blackbird, 0), (.blackbird, 45), (.satellite, 0), (.satellite, 45)]
+        }
         (view as! RoutePreviewView).display(summary)
         guard let container = descendants(view).compactMap({ $0 as? RouteMapContainer }).first,
               let apple = descendants(view).compactMap({ $0 as? RouteMapView }).first else {
@@ -63,8 +68,10 @@ final class ProbeController: NSViewController, @preconcurrency QLPreviewingContr
 
     private func beginMaps(_ container: RouteMapContainer) {
         startedMaps = true
-        guard MapLibreResources().supports(.blackbird) else { report("configuration FAIL missing-public-token"); return }
-        container.select(.blackbird)
+        if cases.count > 1 && !MapLibreResources().supports(.blackbird) {
+            report("configuration FAIL missing-public-token"); return
+        }
+        container.select(.relief)
         guard let renderer = descendants(view).compactMap({ $0 as? MapLibreRouteMapView }).first else {
             report("setup FAIL missing-renderer"); return
         }
@@ -76,24 +83,103 @@ final class ProbeController: NSViewController, @preconcurrency QLPreviewingContr
                 let map = (value as? [String: Any])?["map"] as? [String: Any]
                 let raster = map?["raster"] as? [String: Any]
                 let textures = raster?["texturedTiles"] as? Int ?? 0
-                guard error == nil, map?["loaded"] as? Bool == true, textures > 0,
+                let relief = self.cases[self.step].0 == .relief
+                guard error == nil, map?["loaded"] as? Bool == true,
+                      relief ? (map?["reliefRoads"] as? Int ?? 0) > 0 : textures > 0,
                       (raster?["viewportWidth"] as? Int ?? 0) > 0,
                       (raster?["viewportHeight"] as? Int ?? 0) > 0,
                       (map?["layers"] as? [String] ?? []).contains("route-line"),
                       (map?["failures"] as? [Any] ?? []).isEmpty else {
                     self.report("\(self.caseName) FAIL invalid-raster-state"); return
                 }
-                self.report("\(self.caseName) PASS textures=\(textures)")
-                self.step += 1
-                self.inspecting = false
-                if self.step == self.cases.count { self.report("COMPLETE"); renderer.reset() }
-                else {
-                    renderer.style = self.cases[self.step].0
-                    renderer.pitch = self.cases[self.step].1
-                    renderer.display(self.summary)
+                self.report("\(self.caseName) PASS")
+                if relief { self.checkCamera(renderer) } else { self.advance(renderer) }
+            }
+        }
+    }
+
+    private func checkCamera(_ renderer: MapLibreRouteMapView) {
+        renderer.setOrbit(summary.start)
+        renderer.rotate(30)
+        renderer.setPitch(38)
+        renderer.setPlaceNames(false)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self, weak renderer] in
+            guard let self, let renderer else { return }
+            renderer.diagnostics { [weak self, weak renderer] value, _ in
+                guard let self, let renderer else { return }
+                let map = (value as? [String: Any])?["map"] as? [String: Any]
+                let centered = map?["orbitCentered"] as? Bool ?? false
+                let pitch = map?["pitch"] as? Double ?? -1
+                let bearing = map?["bearing"] as? Double ?? -1
+                let labels = map?["placeNames"] as? Bool ?? true
+                guard centered, abs(pitch - 38) < 0.1, abs(bearing - 30) < 0.1, !labels else {
+                    self.report("relief-camera FAIL orbit-controls centered=\(centered) pitch=\(pitch) bearing=\(bearing) labels=\(labels)")
+                    self.advance(renderer)
+                    return
+                }
+                renderer.fitRoute()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self, weak renderer] in
+                    guard let self, let renderer else { return }
+                    renderer.diagnostics { [weak self, weak renderer] value, _ in
+                        guard let self, let renderer else { return }
+                        let map = (value as? [String: Any])?["map"] as? [String: Any]
+                        let passed = map?["orbitCentered"] as? Bool == false
+                            && abs(map?["pitch"] as? Double ?? -1) < 0.1
+                            && abs(map?["bearing"] as? Double ?? -1) < 0.1
+                        self.report(passed ? "relief-camera PASS" : "relief-camera FAIL reset")
+                        self.advance(renderer)
+                    }
                 }
             }
         }
+    }
+
+    private func advance(_ renderer: MapLibreRouteMapView) {
+        step += 1
+        inspecting = false
+        if step == cases.count {
+            renderer.reset()
+            checkTerrain(longRoute: false)
+        } else {
+            renderer.style = cases[step].0
+            renderer.pitch = cases[step].1
+            renderer.display(summary)
+        }
+    }
+
+    private func checkTerrain(longRoute: Bool) {
+        let coordinates = longRoute ? [(48.1, -123.0), (44.26, -71.31)] :
+            [(44.262, -71.301), (44.265, -71.311), (44.269, -71.316), (44.272, -71.303)]
+        let route = RouteSummary(filename: "public-terrain.gpx", segments: [coordinates.compactMap {
+            RouteCoordinate(latitude: $0.0, longitude: $0.1)
+        }], date: nil, distanceMeters: nil, durationSeconds: nil, durationIsElapsed: false)
+        let name = longRoute ? "terrain-long" : "terrain-steep"
+        let terrain = MapLibreRouteMapView(rendersTerrain: true)
+        terrain.frame = NSRect(x: 0, y: 0, width: 840, height: 480)
+        view.addSubview(terrain)
+        terrainRenderers.append(terrain)
+        terrain.onState = { [weak self, weak terrain] state in
+            guard let self, let terrain else { return }
+            if state == "unavailable" { self.report("\(name) FAIL unavailable"); return }
+            guard state == "rendered" else { return }
+            terrain.setTerrainHeight(2)
+            terrain.setCursor(route.start)
+            terrain.fitRoute()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self, weak terrain] in
+                guard let self, let terrain else { return }
+                terrain.diagnostics { [weak self, weak terrain] value, error in
+                    guard let self, let terrain, error == nil, let result = value as? [String: Any],
+                          (result["triangles"] as? Int ?? 0) > 0, (result["width"] as? Int ?? 0) > 10,
+                          (result["relief"] as? Double ?? 0) > 80, result["height"] as? Int == 2,
+                          result["cursorVisible"] as? Bool == true else { self?.report("\(name) FAIL missing-mesh"); return }
+                    self.report("\(name) PASS")
+                    terrain.reset()
+                    terrain.removeFromSuperview()
+                    if longRoute { self.report("COMPLETE") } else { self.checkTerrain(longRoute: true) }
+                }
+            }
+        }
+        terrain.display(route)
     }
 
     private var caseName: String { "\(cases[step].0.identifier)-\(cases[step].1)" }

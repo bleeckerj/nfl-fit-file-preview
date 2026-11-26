@@ -1,12 +1,15 @@
 # Maps: setup, networking, and verification
 
-The Quick Look header offers Apple Maps, Blackbird, and Satellite. Apple Maps is the initial default and requires no token. Blackbird and Satellite require local build configuration. Select Flat or 45° for MapLibre, pan and zoom, or rotate with the map navigation control. Fit Route restores a north-up overview at the selected tilt. A new file retains the current style and tilt and fits its complete route.
+Choose Apple Maps or Relief in the Quick Look header. Relief works in Release builds using OpenFreeMap and Mapterhorn. Use Tilt, the rotation buttons, or Place Names to adjust the map. Click a sample in the chart to enable Orbit Point. Fit Route restores the full route with a flat, north-up view.
+
+For files with a route line, select Terrain to load a bounded relief model. Drag to rotate or tilt, scroll or pinch to zoom, and adjust Height from 1× to 3×. The chart marker follows the terrain surface. Reset View fits the whole route at its opening angle.
 
 | Basemap | Rendering | Configuration |
 | --- | --- | --- |
 | Apple Maps | Native MapKit snapshot with locally drawn route and markers; drag, scroll/pinch, zoom buttons, and Fit Route. | No token. Flat overview. |
-| Blackbird | Monochrome satellite imagery, white labels, building volumes, and a lime route. | Debug public Mapbox token; Flat or 45°. |
-| Satellite | Color satellite imagery, geographic labels, and a yellow route. | Debug public Mapbox token; Flat or 45°. |
+| Relief | OpenFreeMap vectors, geographic labels, and Mapterhorn hillshade and terrain. | Public providers. |
+| Blackbird | Monochrome satellite imagery, white labels, building volumes, and a lime route. | Debug public Mapbox token. |
+| Satellite | Color satellite imagery, geographic labels, and a yellow route. | Debug public Mapbox token. |
 
 The November 1 development build loaded Apple snapshots and satellite textures for both MapLibre styles at both tilts in a genuine offscreen Quick Look host. The installed build 2 preview was subsequently confirmed working after its FIT type registrations were corrected. See [the current verification status](VERIFICATION.md#current-status--november-1-2026) for evidence and remaining manual coverage.
 
@@ -34,7 +37,7 @@ bash scripts/install.sh --update
 
 Close and reopen Quick Look after installing. Local token configuration is read only for Debug builds. Release and other non-Debug builds omit it automatically. Public MapLibre-enabled releases require end-user token setup; that interface remains future work. Personal development authorization does not supply a distributable application token.
 
-Without this file, the build succeeds with Apple Maps and disabled MapLibre choices. A visible setup hint explains the requirement. Invalid configuration fails the build with a message that excludes the supplied value.
+Apple Maps, Relief, and Terrain are available without local token configuration. Invalid token configuration fails the build with a message that excludes the supplied value.
 
 The web document uses `https://fit-preview.invalid/` as its local base URL; it is generated and loaded from the bundle, without fetching that address. Provider requests are made by the native helper without a website referrer. Website-restricted tokens may reject these requests. Check the dedicated development token's account access and restrictions; do not widen a production website token automatically. Source recordings are never sent to Mapbox.
 
@@ -42,7 +45,7 @@ The web document uses `https://fit-preview.invalid/` as its local base URL; it i
 
 MapLibre JavaScript, CSS, worker code, and the unmodified Mapbox logo are bundled at build time. Runtime use needs no CDN or local server. Node is a build dependency, not an installed-app dependency. The web view uses nonpersistent website storage. Quick Look can display a remote view that WebKit still treats as hidden, pausing its native animation frames. Each requested frame has a 50 ms timer fallback; the first callback cancels the other, and no timer runs while the map is idle. The native worker test exercises this production behavior without injecting a test clock. Map objects, workers, handlers, and timers are discarded when switching to Apple Maps or clearing a file.
 
-FIT/GPX decoding, statistics, metadata, and elevation remain native and local. Only numeric route geometry enters the embedded web view. Map requests disclose the viewed geographic area to Mapbox, OpenFreeMap, and Mapterhorn. Network failures leave native statistics available and show an instruction to select Apple Maps. The preview never silently switches providers.
+File decoding and the chart run on the Mac. The bundled web view receives route coordinates, placemark names, and the chart cursor for display. Provider requests use tile addresses for the viewed area. If Terrain is unavailable, return to Map for the route and chart.
 
 Mapbox's logo and TileJSON imagery credits, OpenFreeMap's TileJSON attribution, and Mapterhorn attribution remain visible. Provider links open only when clicked. The extension retains its existing network-client entitlement and sandbox settings.
 

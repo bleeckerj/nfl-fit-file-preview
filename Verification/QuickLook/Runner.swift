@@ -16,7 +16,8 @@ preview.previewItem = URL(fileURLWithPath: CommandLine.arguments[1]) as NSURL
 preview.refreshPreviewItem()
 print("Offscreen Quick Look verification started; no desktop input is used.")
 fflush(stdout)
-DispatchQueue.main.asyncAfter(deadline: .now() + 60) {
+let duration = CommandLine.arguments.dropFirst(2).first.flatMap(Double.init) ?? 60
+DispatchQueue.main.asyncAfter(deadline: .now() + duration) {
     preview.close()
     window.orderOut(nil)
     print("Offscreen Quick Look verification closed.")

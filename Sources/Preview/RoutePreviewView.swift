@@ -31,12 +31,18 @@ final class RoutePreviewView: NSView {
         fitButton.setAccessibilityHelp("Show the entire recorded route")
         chart.onCursorChange = { [weak routeMap] coordinate in routeMap?.setCursor(coordinate) }
         chart.onPin = { [weak routeMap] coordinate in routeMap?.setPinned(coordinate) }
+        routeMap.onModeChange = { [weak fitButton] showsTerrain in
+            fitButton?.title = showsTerrain ? "Reset View" : "Fit Route"
+            fitButton?.setAccessibilityHelp(showsTerrain ? "Restore the original terrain view" : "Show the entire recorded route")
+        }
         let heading = NSStackView(views: [titleLabel, filenameLabel, detailsLabel])
         heading.orientation = .vertical
         heading.alignment = .leading
         heading.spacing = 5
         let header = NSView()
-        for view in [heading, fitButton, routeMap.controls] {
+        let actions = NSStackView(views: [routeMap.mode, fitButton])
+        actions.spacing = 8
+        for view in [heading, actions, routeMap.controls] {
             view.translatesAutoresizingMaskIntoConstraints = false
             header.addSubview(view)
         }
@@ -69,12 +75,12 @@ final class RoutePreviewView: NSView {
             routeMap.controls.leadingAnchor.constraint(equalTo: header.leadingAnchor, constant: 20),
             routeMap.controls.trailingAnchor.constraint(lessThanOrEqualTo: header.trailingAnchor, constant: -20),
             routeMap.controls.bottomAnchor.constraint(equalTo: header.bottomAnchor, constant: -12),
-            heading.trailingAnchor.constraint(equalTo: fitButton.leadingAnchor, constant: -16),
+            heading.trailingAnchor.constraint(equalTo: actions.leadingAnchor, constant: -16),
             detailsLabel.widthAnchor.constraint(equalTo: heading.widthAnchor),
             titleLabel.widthAnchor.constraint(equalTo: heading.widthAnchor),
             filenameLabel.widthAnchor.constraint(equalTo: heading.widthAnchor),
-            fitButton.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: -20),
-            fitButton.topAnchor.constraint(equalTo: heading.topAnchor),
+            actions.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: -20),
+            actions.topAnchor.constraint(equalTo: heading.topAnchor),
             routeMap.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             routeMap.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             routeMap.topAnchor.constraint(equalTo: content.topAnchor),

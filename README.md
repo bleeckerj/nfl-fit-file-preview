@@ -1,6 +1,6 @@
 # FIT Preview
 
-**Select a FIT or GPX file in Finder. Press the space bar. Explore the route on a geographic map.**
+**Select a FIT, GPX, TCX, or KML file in Finder. Press Space to preview it.**
 
 ### FIT file preview
 
@@ -17,24 +17,26 @@
   <img alt="Release status: development build" src="https://img.shields.io/badge/status-development%20build-ff675c?style=flat-square" />
 </p>
 
-FIT Preview is a native macOS app with an embedded Quick Look extension for FIT activity and course files and GPX tracks and routes. It reads the recording on your Mac and draws its route over a labeled Apple Maps basemap by default. Development builds also offer optional Blackbird and Satellite views using bundled MapLibre GL JS; see the [MapLibre setup and acceptance checks](docs/MAPLIBRE.md).
+FIT Preview reads route files on your Mac and opens them on Apple Maps in Quick Look. Switch to Relief for map camera controls or Terrain for a rotatable model of the ground around a route. Finder can also show offline route thumbnails. [Map and terrain setup](docs/MAPLIBRE.md)
 
 The screenshots above show the installed Quick Look extension previewing a real FIT file and a real GPX file. The example filenames preserve the privacy of the source filenames. The data-flow diagram below explains local decoding and map imagery. See the [verification notes](docs/VERIFICATION.md).
 
-**Verified development source, November 1, 2026: version 1.0, build 2.** The installed preview is working after the basemap and file-type registration fixes. Verification includes 69 native tests, 16 JavaScript tests, and five live renderer checks inside an offscreen Quick Look host. The [published prerelease](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.0.0-preview.2) is the October 25 source snapshot. Use a checkout containing `35587e1` and `cb912ab` for the November 1 fixes; rebuilding locally does not replace that download.
+The current source includes the interactive chart, Finder thumbnails, Relief, TCX and KML support, and Terrain. The published prerelease contains the earlier FIT and GPX preview. [Existing prerelease](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.0.0-preview.2)
 
 ## What appears in the preview
 
 | Feature | Behavior |
 | --- | --- |
 | **Geographic route overview** | Frames the complete recorded route with margin, including routes crossing the international date line. |
-| **Interactive map** | Pan, zoom, and use **Fit Route** to return to the overview. |
-| **Basemap choices** | Apple Maps by default; configured Debug builds also offer monochrome Blackbird and color Satellite, with Flat and 45° views. |
-| **File compatibility** | Supports `.fit`, `.FIT`, `.gpx`, and `.GPX`, including Garmin and OMATA FIT file associations. |
+| **Interactive map** | Pan and zoom. In Relief, adjust tilt or rotation, hide place names, and orbit a pinned chart point. **Fit Route** restores the flat, north-up overview. |
+| **Basemap choices** | Apple Maps and public Relief. Configured Debug builds also offer Blackbird and Satellite. |
+| **File compatibility** | FIT activities and courses, GPX tracks and routes, TCX v2 recorded activities, and KML lines and named placemarks. |
 | **Start and finish** | Markers identify the first and last valid GPS positions. |
 | **Recorded summary** | Shows available date, distance, and time. GPX distance is approximate and GPX duration is labeled Elapsed. |
 | **Route metadata** | Shows stored route names, ascent/descent, elevation range, activity type, and source/device information when available. |
-| **Elevation profile** | A static chart below the map shows elevation against geographic distance, preserving segment breaks and missing elevations. |
+| **Interactive chart** | Switch among available elevation, power, and heart-rate samples. Scrub by distance on routes or elapsed time for indoor activities. Click to pin a reading. |
+| **Terrain** | Orbit a shaded model, zoom, or adjust height. The route and chart marker follow the surface. |
+| **Finder thumbnails** | Route outlines are drawn locally, including offline. |
 | **Expandable details** | Select **Show details** for copyable start/finish coordinates, stored descriptions, sensor summaries, and session details. |
 | **GPS gaps and pauses** | Missing positions, FIT timer stops and session boundaries, and GPX track segments remain separate. |
 | **Files without GPS** | Displays an explanation and any available summary, including indoor activities and settings files. |
@@ -70,9 +72,9 @@ To install a downloaded version, open the DMG, drag **FIT Preview.app** into **A
 ### Preview a recording
 
 1. Keep **FIT Preview.app** in `/Applications` or `~/Applications`; it contains the extension Finder uses.
-2. Select a `.fit`, `.FIT`, `.gpx`, or `.GPX` file in Finder.
+2. Select a FIT, GPX, TCX, or KML file in Finder.
 3. Press **space** to open Quick Look.
-4. Explore the map, then press **space** again to close the preview.
+4. Scrub the chart or explore the map and Terrain. Press **space** again to close the preview.
 
 If Finder shows a generic file icon, use [the troubleshooting steps below](#troubleshooting). The current extension recognizes both Garmin and OMATA FIT identifiers.
 
@@ -224,7 +226,6 @@ A notarized release still needs:
 - Notarization and a stapled approval ticket.
 - Clean-install and Finder checks on another Mac, including supported macOS versions and any advertised CPU architectures.
 
-The app supports FIT and GPX route previews with optional metadata and a static elevation chart. Playback and Finder thumbnails are outside the current implementation.
 
 ## Project configuration and dependencies
 

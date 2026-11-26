@@ -1,5 +1,12 @@
 # Verification results
 
+## Version 1.1, build 3
+
+- 78 native tests and 21 JavaScript tests passed. Native coverage includes the chart, parser and file-type checks, and an offline thumbnail pixel test.
+- The isolated macOS Quick Look host loaded Apple Maps and Relief from public providers, verified Relief orbit and reset, and rendered Terrain for steep and long routes. The checks exercised the chart marker and terrain height at 2×.
+- The local Release app and its embedded components were built for Apple silicon and Intel. The Developer ID signatures verified and the Release map token configuration was empty.
+- The desktop Finder and system thumbnail checks remain open for the signed Release app. The isolated Quick Look host verifies renderers through the extension host.
+
 ## Current status — November 1, 2026
 
 The installed development app is version 1.0, build 2, at `/Users/julian/Applications/FIT Preview.app`. The user confirmed the preview was working after the basemap and file-type registration corrections. Testing was performed on the development Mac running macOS 27.0.1 with Xcode 27.
