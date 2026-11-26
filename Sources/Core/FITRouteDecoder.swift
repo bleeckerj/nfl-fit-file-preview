@@ -4,7 +4,7 @@ import FITSwiftSDK
 enum FITRouteDecoder {
     static let maximumFileSize = 100 * 1024 * 1024
 
-    static func decode(url: URL) throws -> RouteSummary {
+    static func decode(url: URL, includesProfile: Bool = true) throws -> RouteSummary {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         let data: Data
@@ -17,13 +17,13 @@ enum FITRouteDecoder {
         } catch {
             throw FITPreviewError.unreadable
         }
-        return try decode(data: data, filename: url.lastPathComponent)
+        return try decode(data: data, filename: url.lastPathComponent, includesProfile: includesProfile)
     }
 
-    static func decode(data: Data, filename: String) throws -> RouteSummary {
+    static func decode(data: Data, filename: String, includesProfile: Bool = true) throws -> RouteSummary {
         try Task.checkCancellation()
         guard data.count <= maximumFileSize else { throw FITPreviewError.tooLarge }
-        let listener = RouteListener()
+        let listener = RouteListener(includesProfile: includesProfile)
         do {
             guard !data.isEmpty else { throw FITPreviewError.malformed }
             let normalized = try FITTimestampExpander.expand(data)
@@ -43,9 +43,11 @@ enum FITRouteDecoder {
 }
 
 private final class RouteListener: MesgListener {
+    private let includesProfile: Bool
     private var builder = RouteSegmentBuilder()
     private var elevations = RouteElevationAccumulator()
     private var metadata = FITMetadataAccumulator()
+    private var profile = RouteProfileBuilder()
     private var firstDate: Date?
     private var sessionDates: [Date] = []
     private var sessionDistances: [Double?] = []
@@ -53,27 +55,27 @@ private final class RouteListener: MesgListener {
     private var elapsedDurations: [Double?] = []
     private var recordDistance: Double?
 
+    init(includesProfile: Bool) { self.includesProfile = includesProfile }
+
     func onMesg(_ mesg: Mesg) throws {
         try Task.checkCancellation()
-        metadata.read(mesg)
+        if includesProfile { metadata.read(mesg) }
         switch mesg.mesgNum {
         case MesgNum.record.rawValue:
             let record = RecordMesg(mesg: mesg)
-            if firstDate == nil { firstDate = date(record.getTimestamp()) }
+            let coordinate = coordinate(record)
+            builder.append(coordinate)
+            guard includesProfile else { return }
+            let recordedAt = date(record.getTimestamp())
+            let measurements = metadata.readRecord(record)
+            if firstDate == nil { firstDate = recordedAt }
             if let distance = nonnegative(record.getDistance()) {
                 recordDistance = max(recordDistance ?? 0, distance)
             }
-            guard let latitude = record.getPositionLat(), let longitude = record.getPositionLong(),
-                  latitude != Int32.max, longitude != Int32.max else {
-                builder.split()
-                elevations.split()
-                return
-            }
-            let degreesPerSemicircle = 180.0 / 2_147_483_648.0
-            let coordinate = RouteCoordinate(latitude: Double(latitude) * degreesPerSemicircle,
-                                             longitude: Double(longitude) * degreesPerSemicircle)
-            builder.append(coordinate)
-            elevations.append(coordinate, altitude: record.getEnhancedAltitude() ?? record.getAltitude())
+            let altitude = record.getEnhancedAltitude() ?? record.getAltitude()
+            elevations.append(coordinate, altitude: altitude)
+            profile.append(coordinate, date: recordedAt, altitude: altitude,
+                           power: measurements.power, heartRate: measurements.heartRate)
         case MesgNum.session.rawValue:
             let session = SessionMesg(mesg: mesg)
             if let start = date(session.getStartTime()) { sessionDates.append(start) }
@@ -83,6 +85,7 @@ private final class RouteListener: MesgListener {
             recordDistance = nil
             builder.split()
             elevations.split()
+            profile.split()
         case MesgNum.event.rawValue:
             let event = EventMesg(mesg: mesg)
             if event.getEvent() == .timer,
@@ -90,6 +93,7 @@ private final class RouteListener: MesgListener {
                [.stop, .stopAll, .stopDisable, .stopDisableAll].contains(type) {
                 builder.split()
                 elevations.split()
+                profile.split()
             }
         default:
             break
@@ -107,7 +111,15 @@ private final class RouteListener: MesgListener {
                             distanceMeters: distance ?? fallbackDistance,
                             durationSeconds: timer ?? elapsed,
                             durationIsElapsed: timer == nil && elapsed != nil,
-                            metadata: try metadata.finish(elevation: elevations.finish()))
+                            metadata: try metadata.finish(elevation: elevations.finish()), profile: profile.samples)
+    }
+
+    private func coordinate(_ record: RecordMesg) -> RouteCoordinate? {
+        guard let latitude = record.getPositionLat(), let longitude = record.getPositionLong(),
+              latitude != Int32.max, longitude != Int32.max else { return nil }
+        let degreesPerSemicircle = 180.0 / 2_147_483_648.0
+        return RouteCoordinate(latitude: Double(latitude) * degreesPerSemicircle,
+                               longitude: Double(longitude) * degreesPerSemicircle)
     }
 
     private func nonnegative(_ value: Double?) -> Double? {

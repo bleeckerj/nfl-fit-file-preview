@@ -36,9 +36,10 @@ xcodebuild build -project "$source_root/FITPreview.xcodeproj" -scheme FITPreview
   -clonedSourcePackagesDirPath "$PWD/.build/SourcePackages"
 source_app="$PWD/.build/DistributionDerivedData/Build/Products/Release/FIT Preview.app"
 extension="$source_app/Contents/PlugIns/FITQuickLook.appex"
+thumbnails="$source_app/Contents/PlugIns/FITThumbnails.appex"
 helper="$extension/Contents/XPCServices/FITMapResources.xpc"
 codesign --verify --deep --strict "$source_app"
-for bundle in "$source_app" "$extension" "$helper"; do
+for bundle in "$source_app" "$extension" "$thumbnails" "$helper"; do
   codesign --verify --strict "$bundle"
   signing_details=$(codesign -d --verbose=4 "$bundle" 2>&1)
   if ! grep -Fqx "Authority=$identity" <<< "$signing_details" ||
@@ -50,7 +51,7 @@ for bundle in "$source_app" "$extension" "$helper"; do
   fi
   printf 'Verified Developer ID, team, runtime, and timestamp: %s\n' "$bundle"
 done
-for binary in "$source_app/Contents/MacOS/FIT Preview" "$extension/Contents/MacOS/FITQuickLook" "$helper/Contents/MacOS/FITMapResources"; do
+for binary in "$source_app/Contents/MacOS/FIT Preview" "$extension/Contents/MacOS/FITQuickLook" "$thumbnails/Contents/MacOS/FITThumbnails" "$helper/Contents/MacOS/FITMapResources"; do
   architectures=$(xcrun lipo -archs "$binary")
   if [[ " $architectures " != *' arm64 '* || " $architectures " != *' x86_64 '* ]]; then
     printf 'Missing universal architecture: %s (%s)\n' "$binary" "$architectures" >&2

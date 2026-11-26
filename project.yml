@@ -74,6 +74,8 @@ targets:
     dependencies:
       - target: FITQuickLook
         embed: true
+      - target: FITThumbnails
+        embed: true
   FITQuickLook:
     type: app-extension
     platform: macOS
@@ -114,6 +116,32 @@ targets:
         product: FITSwiftSDK
       - target: FITMapResources
         embed: true
+  FITThumbnails:
+    type: app-extension
+    platform: macOS
+    sources: [Sources/Thumbnail, Sources/Core]
+    info:
+      path: Configuration/Thumbnails-Info.plist
+      properties:
+        CFBundleDisplayName: FIT Route Thumbnails
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.quicklook.thumbnail
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ThumbnailProvider
+          NSExtensionAttributes:
+            QLSupportedContentTypes: [com.garmin.fit, com.omata.utility-app.fit, com.topografix.gpx]
+    entitlements:
+      path: Configuration/Thumbnails.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-only: true
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.nearfuturelaboratory.fitpreview.thumbnails
+      APPLICATION_EXTENSION_API_ONLY: YES
+      SKIP_INSTALL: YES
+    dependencies:
+      - package: GarminFIT
+        product: FITSwiftSDK
   FITMapResources:
     type: xpc-service
     platform: macOS

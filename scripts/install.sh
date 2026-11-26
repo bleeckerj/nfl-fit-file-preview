@@ -3,7 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source_app="$PWD/.build/DerivedData/Build/Products/Debug/FIT Preview.app"
 target_app="$HOME/Applications/FIT Preview.app"
-extension_id='com.nearfuturelaboratory.fitpreview.quicklook'
+extensions=(FITQuickLook FITThumbnails)
+extension_ids=(com.nearfuturelaboratory.fitpreview.quicklook com.nearfuturelaboratory.fitpreview.thumbnails)
 lsregister='/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
 if [[ ! -d "$source_app" ]]; then
   printf 'Build first with bash scripts/build.sh\n' >&2
@@ -36,28 +37,36 @@ rmdir "$staging"
 codesign --verify --deep --strict "$target_app"
 # Xcode and distribution builds can register additional copies with the same ID.
 # Remove only this project's build copies; their files and backups stay available.
-registrations=$(/usr/bin/pluginkit -m -A -D -v -i "$extension_id")
-while IFS= read -r registration; do
-  case "$registration" in
-    *"$PWD/.build/"*'/Contents/PlugIns/FITQuickLook.appex')
-      candidate="$PWD/.build/${registration#*"$PWD/.build/"}"
-      if [[ -d "$candidate" ]] && [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$candidate/Contents/Info.plist")" == "$extension_id" ]]; then
-        /usr/bin/pluginkit -r "$candidate"
-        "$lsregister" -u "${candidate%/Contents/PlugIns/FITQuickLook.appex}"
-        printf 'Unregistered build copy: %s\n' "$candidate"
-      fi
-      ;;
-  esac
-done <<< "$registrations"
+for index in "${!extensions[@]}"; do
+  extension_id="${extension_ids[$index]}"
+  suffix="/Contents/PlugIns/${extensions[$index]}.appex"
+  registrations=$(/usr/bin/pluginkit -m -A -D -v -i "$extension_id")
+  while IFS= read -r registration; do
+    case "$registration" in
+      *"$PWD/.build/"*"$suffix")
+        candidate="$PWD/.build/${registration#*"$PWD/.build/"}"
+        if [[ -d "$candidate" ]] && [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$candidate/Contents/Info.plist")" == "$extension_id" ]]; then
+          /usr/bin/pluginkit -r "$candidate"
+          "$lsregister" -u "${candidate%"$suffix"}"
+          printf 'Unregistered build copy: %s\n' "$candidate"
+        fi
+        ;;
+    esac
+  done <<< "$registrations"
+done
 # Register the installed app last so removing an older build cannot remove its type declarations.
 "$lsregister" -f "$target_app"
-/usr/bin/pluginkit -a "$target_app/Contents/PlugIns/FITQuickLook.appex"
-/usr/bin/pluginkit -e use -i "$extension_id"
+for index in "${!extensions[@]}"; do
+  /usr/bin/pluginkit -a "$target_app/Contents/PlugIns/${extensions[$index]}.appex"
+  /usr/bin/pluginkit -e use -i "${extension_ids[$index]}"
+done
 /usr/bin/qlmanage -r
-registrations=$(/usr/bin/pluginkit -m -v -i "$extension_id")
-if [[ "$registrations" != *"$target_app/Contents/PlugIns/FITQuickLook.appex"* ]]; then
-  printf 'The app was installed, but its Quick Look registration could not be verified.\n' >&2
-  exit 1
-fi
-printf '%s\n' "$registrations"
+for index in "${!extensions[@]}"; do
+  registrations=$(/usr/bin/pluginkit -m -v -i "${extension_ids[$index]}")
+  if [[ "$registrations" != *"$target_app/Contents/PlugIns/${extensions[$index]}.appex"* ]]; then
+    printf 'The installed extension could not be verified: %s\n' "${extensions[$index]}" >&2
+    exit 1
+  fi
+  printf '%s\n' "$registrations"
+done
 printf '[%s] Installed %s\nSelect a FIT or GPX file in Finder and press the space bar.\n' "$(date '+%H:%M:%S')" "$target_app"

@@ -10,6 +10,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     private var libre: MapLibreRouteMapView?
     private let resources: MapLibreResources
     private var summary: RouteSummary?
+    private var cursor: RouteCoordinate?
     private(set) var selectedStyle: RouteMapStyle = .apple
     private(set) var selectedPitch = 0
 
@@ -64,6 +65,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         else { mapLibre().display(summary) }
     }
     func reset() {
+        cursor = nil
         summary = nil
         apple.reset(); libre?.reset()
         picker.isEnabled = false; tilt.isEnabled = false
@@ -71,6 +73,10 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     }
     func fitRoute() {
         if selectedStyle == .apple { apple.fitRoute() } else { libre?.fitRoute() }
+    }
+    func setCursor(_ coordinate: RouteCoordinate?) {
+        cursor = coordinate
+        if selectedStyle == .apple { apple.setCursor(coordinate) } else { libre?.setCursor(coordinate) }
     }
     func select(_ style: RouteMapStyle) {
         guard style == .apple || resources.isConfigured else { return }
@@ -83,7 +89,10 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         if style == .apple { libre?.reset() }
         if old == .apple && style != .apple { apple.reset() }
         tilt.isEnabled = summary != nil && style != .apple
-        if let summary { display(summary) }
+        if let summary {
+            display(summary)
+            setCursor(cursor)
+        }
     }
     private func mapLibre() -> MapLibreRouteMapView {
         if libre == nil {

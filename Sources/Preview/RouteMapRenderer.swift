@@ -4,6 +4,7 @@ protocol RouteMapRenderer: NSView {
     func display(_ summary: RouteSummary)
     func fitRoute()
     func reset()
+    func setCursor(_ coordinate: RouteCoordinate?)
 }
 
 enum RouteMapStyle: Int, CaseIterable {

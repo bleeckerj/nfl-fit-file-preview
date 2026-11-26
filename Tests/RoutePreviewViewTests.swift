@@ -35,6 +35,10 @@ final class RoutePreviewViewTests: XCTestCase {
                 pointCount: 2, elevatedPointCount: 2,
                 segments: [[ElevationPoint(distanceMeters: 0, elevationMeters: 0),
                             ElevationPoint(distanceMeters: 1000, elevationMeters: 0)]], distanceMeters: 1000)
+            var samples = RouteProfileBuilder()
+            samples.append(point, date: nil, altitude: 0)
+            samples.append(point, date: nil, altitude: 0)
+            summary.profile = samples.samples
             view.display(summary)
             view.layoutSubtreeIfNeeded()
             let details = descendants(view).compactMap { $0 as? MetadataDetailsView }.first!
@@ -51,7 +55,7 @@ final class RoutePreviewViewTests: XCTestCase {
             XCTAssertGreaterThan(text.frame.width, 0)
             XCTAssertGreaterThan(text.frame.height, scroll.contentSize.height, "Long metadata must remain scrollable")
             XCTAssertTrue(text.isSelectable)
-            let chart = descendants(view).compactMap { $0 as? ElevationChartView }.first!
+            let chart = descendants(view).compactMap { $0 as? ActivityChartView }.first!
             XCTAssertFalse(chart.isHidden)
             XCTAssertGreaterThan(chart.frame.width, 0)
             XCTAssertFalse(view.hasAmbiguousLayout)
@@ -74,12 +78,15 @@ final class RoutePreviewViewTests: XCTestCase {
     func testChartDrawsFlatAndBelowSeaLevelProfilesInBothAppearances() throws {
         for appearance in [NSAppearance.Name.aqua, .darkAqua] {
             for values in [[0.0, 0, 0], [-20.0, -5, -15]] {
-                let view = ElevationChartView(frame: NSRect(x: 0, y: 0, width: 600, height: 110))
+                let view = ActivityChartPlot(frame: NSRect(x: 0, y: 0, width: 600, height: 110))
                 view.appearance = NSAppearance(named: appearance)
-                view.display(RouteElevation(minimum: RouteMetric(values.min(), allowsNegative: true),
-                    maximum: RouteMetric(values.max(), allowsNegative: true), pointCount: 3, elevatedPointCount: 3,
-                    segments: [values.enumerated().map { ElevationPoint(distanceMeters: Double($0.offset) * 100,
-                                                                       elevationMeters: $0.element) }], distanceMeters: 200))
+                var samples = RouteProfileBuilder()
+                for (index, value) in values.enumerated() {
+                    let point = RouteCoordinate(latitude: 34, longitude: -118 + Double(index) * 0.001)
+                    samples.append(point, date: nil, altitude: value)
+                }
+                let data = ActivityChartData(samples: samples.samples, usesDistance: true)
+                view.display(data.series(.elevation), metric: .elevation, extent: data.extent, usesDistance: true)
                 let bitmap = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 600, pixelsHigh: 110,
                     bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                     colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))

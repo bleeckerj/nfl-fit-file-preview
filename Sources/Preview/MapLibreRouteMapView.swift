@@ -11,6 +11,7 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
     private var generation = 0
     private var ready = false
     private var summary: RouteSummary?
+    private var cursor: RouteCoordinate?
     private var loadTimeout: DispatchWorkItem?
     private var failureMessage: String?
     private var loggedFailures = 0
@@ -73,10 +74,10 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
 
     private func sendRoute() {
         guard let summary, let payload = MapLibreRoutePayload(summary) else { return }
-        web?.callAsyncJavaScript("window.routeMap.display(route, style, pitch, token, generation)",
+        web?.callAsyncJavaScript("window.routeMap.display(route, style, pitch, token, generation); window.routeMap.cursor(cursor, generation)",
             arguments: ["route": (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(payload))) ?? [:],
                         "style": style.identifier, "pitch": pitch, "token": allowsUnconfiguredMap ? NSNull() : (resources.token as Any? ?? NSNull()),
-                        "generation": generation], in: nil, in: .page) { [weak self, generation] result in
+                        "cursor": cursorArgument, "generation": generation], in: nil, in: .page) { [weak self, generation] result in
             guard let self, self.generation == generation else { return }
             if case .failure = result { self.showFailure() }
         }
@@ -88,6 +89,17 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
     }
 
     func fitRoute() { web?.evaluateJavaScript("window.routeMap?.fit()", completionHandler: nil) }
+
+    private var cursorArgument: Any { cursor.map { [$0.longitude, $0.latitude] } as Any? ?? NSNull() }
+
+    func setCursor(_ coordinate: RouteCoordinate?) {
+        guard coordinate != cursor else { return }
+        cursor = coordinate
+        guard ready else { return }
+        web?.callAsyncJavaScript("window.routeMap.cursor(point, generation)",
+                                arguments: ["point": cursorArgument, "generation": generation],
+                                in: nil, in: .page, completionHandler: nil)
+    }
     func setPitch(_ value: Int) {
         pitch = value
         guard ready else { return }
@@ -97,7 +109,7 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
 
     func reset() {
         generation += 1
-        summary = nil; ready = false
+        summary = nil; ready = false; cursor = nil
         loadTimeout?.cancel(); loadTimeout = nil
         web?.configuration.userContentController.removeScriptMessageHandler(forName: "mapStatus")
         web?.configuration.userContentController.removeScriptMessageHandler(forName: "mapResource")

@@ -24,15 +24,18 @@ struct FITMetadataAccumulator {
     private var fileSerial: UInt32?
     private var creatorDevices: [DeviceInfoMesg] = []
 
+    mutating func readRecord(_ record: RecordMesg) -> (power: Double?, heartRate: Double?) {
+        let power = record.getPower().map(Double.init)
+        let heartRate = record.getHeartRate().map(Double.init)
+        samples.append(Sample(timestamp: timestamp(record.getTimestamp()), values: [
+            record.getEnhancedSpeed() ?? record.getSpeed(), heartRate, record.getCadence().map(Double.init),
+            power, record.getTemperature().map(Double.init)
+        ]))
+        return (power, heartRate)
+    }
+
     mutating func read(_ mesg: Mesg) {
         switch mesg.mesgNum {
-        case MesgNum.record.rawValue:
-            let value = RecordMesg(mesg: mesg)
-            samples.append(Sample(timestamp: timestamp(value.getTimestamp()), values: [
-                value.getEnhancedSpeed() ?? value.getSpeed(), value.getHeartRate().map(Double.init),
-                value.getCadence().map(Double.init), value.getPower().map(Double.init),
-                value.getTemperature().map(Double.init)
-            ]))
         case MesgNum.session.rawValue:
             let value = SessionMesg(mesg: mesg)
             let activity = Self.activity(value.getSport(), value.getSubSport())

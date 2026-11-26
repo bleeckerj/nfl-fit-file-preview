@@ -10,6 +10,7 @@ const resourceURL = installMapResources(ml);
 let map: ml.Map | undefined;
 let workerURL: string | undefined;
 let markers: ml.Marker[] = [];
+let cursorMarker: ml.Marker | undefined;
 let generation = 0;
 let latest: { route: RoutePayload; style: MapStyle; pitch: number; token: string | null } | undefined;
 let failedSources = new Set<string>();
@@ -31,9 +32,20 @@ function clear() {
   clearTimeout(timeout);
   removeShiftTilt?.(); removeShiftTilt = undefined;
   markers.forEach(m => m.remove()); markers = [];
+  cursorMarker?.remove(); cursorMarker = undefined;
   map?.remove(); map = undefined;
   if (workerURL) URL.revokeObjectURL(workerURL);
   workerURL = undefined;
+}
+function cursor(point: ml.LngLatLike | null, request: number) {
+  if (!map || request !== generation) return;
+  if (!point) { cursorMarker?.remove(); cursorMarker = undefined; return; }
+  if (!cursorMarker) {
+    const element = document.createElement('div');
+    element.className = 'route-cursor';
+    element.setAttribute('aria-label', 'Chart sample');
+    cursorMarker = new ml.Marker({ element }).setLngLat(point).addTo(map);
+  } else { cursorMarker.setLngLat(point); }
 }
 function tilt(pitch: number) {
   if (!map || !latest) return;
@@ -141,7 +153,7 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, token: str
   } catch { report('unavailable'); }
 }
 (window as any).routeMap = {
-  display, fit,
+  display, fit, cursor,
   tilt,
   reset(request: number) { generation = request; clear(); latest = undefined; },
   diagnostics() { return { generation, pitch: map?.getPitch(), bearing: map?.getBearing(), loaded: map?.loaded() ?? false,

@@ -2,7 +2,8 @@ import AppKit
 import MapKit
 
 enum RouteSnapshotDrawing {
-    static func draw(_ summary: RouteSummary, projection: AppleMapProjection, viewport: MKMapRect, in bounds: NSRect) {
+    static func draw(_ summary: RouteSummary, projection: AppleMapProjection, viewport: MKMapRect, in bounds: NSRect,
+                     cursor: RouteCoordinate? = nil) {
         func position(_ coordinate: RouteCoordinate) -> NSPoint {
             let point = projection.point(for: CLLocationCoordinate2D(latitude: coordinate.latitude,
                                                                     longitude: coordinate.longitude), viewport: viewport)
@@ -25,6 +26,15 @@ enum RouteSnapshotDrawing {
         }
         if let start = summary.start { marker(at: position(start), title: "S", color: .systemGreen) }
         if let end = summary.end, summary.pointCount > 1 { marker(at: position(end), title: "F", color: .systemRed) }
+        if let cursor {
+            let point = position(cursor)
+            let dot = NSBezierPath(ovalIn: NSRect(x: point.x - 5, y: point.y - 5, width: 10, height: 10))
+            NSColor.systemOrange.setFill()
+            dot.fill()
+            NSColor.white.setStroke()
+            dot.lineWidth = 2
+            dot.stroke()
+        }
     }
 
     private static func marker(at point: NSPoint, title: String, color: NSColor) {

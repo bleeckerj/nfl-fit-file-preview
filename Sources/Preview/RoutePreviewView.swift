@@ -7,7 +7,7 @@ final class RoutePreviewView: NSView {
     private let messageLabel = NSTextField(wrappingLabelWithString: "")
     private let fitButton = NSButton(title: "Fit Route", target: nil, action: nil)
     private let routeMap = RouteMapContainer()
-    private let chart = ElevationChartView()
+    private let chart = ActivityChartView()
     private let metadataDetails = MetadataDetailsView()
     private let content = NSView()
     private let layout = NSStackView()
@@ -29,6 +29,7 @@ final class RoutePreviewView: NSView {
         fitButton.target = self
         fitButton.action = #selector(fitRoute)
         fitButton.setAccessibilityHelp("Show the entire recorded route")
+        chart.onCursorChange = { [weak routeMap] coordinate in routeMap?.setCursor(coordinate) }
         let heading = NSStackView(views: [titleLabel, filenameLabel, detailsLabel])
         heading.orientation = .vertical
         heading.alignment = .leading
@@ -109,7 +110,7 @@ final class RoutePreviewView: NSView {
         filenameLabel.stringValue = summary.filename
         filenameLabel.isHidden = summary.metadata.name == nil
         detailsLabel.stringValue = SummaryFormatter.details(for: summary)
-        chart.display(summary.metadata.elevation)
+        chart.display(summary)
         metadataDetails.display(MetadataFormatter.sections(for: summary))
         guard summary.start != nil else {
             showMessage("No GPS route in this file.\nIndoor activities, settings, and summary files may contain no positions.")
@@ -128,7 +129,7 @@ final class RoutePreviewView: NSView {
     }
 
     private func resetMetadata() {
-        chart.display(RouteElevation())
+        chart.display(nil)
         metadataDetails.reset()
     }
 

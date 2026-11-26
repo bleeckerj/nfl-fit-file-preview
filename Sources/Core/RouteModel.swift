@@ -21,6 +21,7 @@ struct RouteSummary: Sendable {
     let durationIsElapsed: Bool
     var distanceIsEstimated = false
     var metadata = RouteMetadata()
+    var profile: [ProfileSample] = []
 
     var start: RouteCoordinate? { segments.first?.first }
     var end: RouteCoordinate? { segments.last?.last }

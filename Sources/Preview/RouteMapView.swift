@@ -6,6 +6,7 @@ final class RouteMapView: NSView, RouteMapRenderer {
     private var summary: RouteSummary?
     private(set) var snapshot: AppleMapImage?
     private var snapshotViewport: MKMapRect?
+    private var cursor: RouteCoordinate?
     private let client = AppleMapSnapshotClient()
     private(set) var viewport: MKMapRect?
     private var isOverview = true
@@ -52,6 +53,7 @@ final class RouteMapView: NSView, RouteMapRenderer {
         client.cancel()
         snapshot = nil
         snapshotViewport = nil
+        cursor = nil
         summary = nil
         viewport = nil
         isOverview = true
@@ -63,6 +65,12 @@ final class RouteMapView: NSView, RouteMapRenderer {
         isOverview = true
         viewport = RouteSnapshotViewport.fit(routeBounds, size: bounds.size)
         scheduleRender()
+    }
+
+    func setCursor(_ coordinate: RouteCoordinate?) {
+        guard coordinate != cursor else { return }
+        cursor = coordinate
+        needsDisplay = true
     }
     override func layout() {
         super.layout()
@@ -83,7 +91,7 @@ final class RouteMapView: NSView, RouteMapRenderer {
         guard let summary, let viewport = snapshotViewport ?? viewport else { return }
         snapshot?.image.draw(in: bounds)
         let projection = snapshot?.projection ?? .fitted(to: viewport)
-        RouteSnapshotDrawing.draw(summary, projection: projection, viewport: viewport, in: bounds)
+        RouteSnapshotDrawing.draw(summary, projection: projection, viewport: viewport, in: bounds, cursor: cursor)
     }
     private func scheduleRender() {
         pendingRender?.cancel()

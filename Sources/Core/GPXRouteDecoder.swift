@@ -15,7 +15,7 @@ enum GPXPreviewError: LocalizedError {
 enum GPXRouteDecoder {
     static let maximumFileSize = 100 * 1024 * 1024
 
-    static func decode(url: URL) throws -> RouteSummary {
+    static func decode(url: URL, includesProfile: Bool = true) throws -> RouteSummary {
         try Task.checkCancellation()
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
@@ -29,14 +29,14 @@ enum GPXRouteDecoder {
         } catch {
             throw GPXPreviewError.unreadable
         }
-        return try decode(data: data, filename: url.lastPathComponent)
+        return try decode(data: data, filename: url.lastPathComponent, includesProfile: includesProfile)
     }
 
-    static func decode(data: Data, filename: String) throws -> RouteSummary {
+    static func decode(data: Data, filename: String, includesProfile: Bool = true) throws -> RouteSummary {
         try Task.checkCancellation()
         guard data.count <= maximumFileSize else { throw GPXPreviewError.tooLarge }
         let parser = XMLParser(data: data)
-        let listener = GPXRouteListener()
+        let listener = GPXRouteListener(includesProfile: includesProfile)
         parser.shouldProcessNamespaces = true
         parser.shouldResolveExternalEntities = false
         parser.externalEntityResolvingPolicy = .never
@@ -65,6 +65,8 @@ private final class GPXRouteListener: NSObject, XMLParserDelegate {
     private var heartRate: Double?
     private var cadence: Double?
     private var temperature: Double?
+    private var power: Double?
+    private var extensionPower: Double?
     private var documentName: String?
     private var documentDescription: String?
     private var creator: String?
@@ -80,6 +82,11 @@ private final class GPXRouteListener: NSObject, XMLParserDelegate {
     }()
     private(set) var validRoot = false
     private(set) var rejected = false
+
+    init(includesProfile: Bool) {
+        tracks.includesProfile = includesProfile
+        routes.includesProfile = includesProfile
+    }
 
     func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?,
                 qualifiedName: String?, attributes: [String: String]) {
@@ -108,6 +115,8 @@ private final class GPXRouteListener: NSObject, XMLParserDelegate {
             heartRate = nil
             cadence = nil
             temperature = nil
+            power = nil
+            extensionPower = nil
             if let latitude = attributes["lat"].flatMap(Double.init),
                let longitude = attributes["lon"].flatMap(Double.init) {
                 coordinate = RouteCoordinate(latitude: latitude, longitude: longitude)
@@ -121,7 +130,7 @@ private final class GPXRouteListener: NSObject, XMLParserDelegate {
     func parser(_ parser: XMLParser, foundCharacters string: String) {
         guard !Task.isCancelled else { parser.abortParsing(); return }
         if let fieldKey {
-            let limit = ["time", "metadataTime", "ele", "hr", "cad", "atemp"].contains(fieldKey) ? 256 : 16_384
+            let limit = ["time", "metadataTime", "ele", "hr", "cad", "atemp", "power", "extensionPower"].contains(fieldKey) ? 256 : 16_384
             guard fieldText.utf8.count + string.utf8.count <= limit else { reject(parser); return }
             fieldText += string
         }
@@ -140,11 +149,11 @@ private final class GPXRouteListener: NSObject, XMLParserDelegate {
         fieldKey = nil
         if isTrackPoint {
             tracks.append(coordinate, date: pointDate, altitude: altitude,
-                          heartRate: heartRate, cadence: cadence, temperature: temperature)
+                          heartRate: heartRate, cadence: cadence, temperature: temperature, power: power ?? extensionPower)
         }
         if isRoutePoint {
             routes.append(coordinate, date: pointDate, altitude: altitude,
-                          heartRate: heartRate, cadence: cadence, temperature: temperature)
+                          heartRate: heartRate, cadence: cadence, temperature: temperature, power: power ?? extensionPower)
         }
         if path == ["gpx", "trk"], tracks.pointCount > containerPointCount {
             if let containerName { tracks.names.append(containerName) }
@@ -193,6 +202,8 @@ private final class GPXRouteListener: NSObject, XMLParserDelegate {
             if leaf == "desc" { return "containerDescription" }
             if leaf == "type" { return "containerType" }
         }
+        if leaf == "power", parent == ["gpx", "trk", "trkseg", "trkpt", "extensions"]
+            || parent == ["gpx", "rte", "rtept", "extensions"] { return "power" }
         let extensionParent = Array(path.dropLast(2))
         if extensionParent == ["gpx", "trk", "trkseg", "trkpt", "extensions"]
             || extensionParent == ["gpx", "rte", "rtept", "extensions"] {
@@ -201,7 +212,9 @@ private final class GPXRouteListener: NSObject, XMLParserDelegate {
                 "http://www.garmin.com/xmlschemas/TrackPointExtension/v2"].contains(uri),
                elementNamespaces.dropLast().last == uri,
                elementNames.dropLast().last == "TrackPointExtension",
-               let sensor = elementNames.last, ["hr", "cad", "atemp"].contains(sensor) { return sensor }
+               let sensor = elementNames.last, ["hr", "cad", "atemp", "power"].contains(sensor) {
+                return sensor == "power" ? "extensionPower" : sensor
+            }
         }
         return nil
     }
@@ -214,6 +227,8 @@ private final class GPXRouteListener: NSObject, XMLParserDelegate {
         case "hr": heartRate = Double(text).flatMap { $0 > 0 && $0 < 255 && $0.rounded() == $0 ? $0 : nil }
         case "cad": cadence = Double(text).flatMap { $0 >= 0 && $0 < 255 && $0.rounded() == $0 ? $0 : nil }
         case "atemp": temperature = Double(text).flatMap { $0.isFinite ? $0 : nil }
+        case "power": power = power ?? RouteMetric(Double(text))?.value
+        case "extensionPower": extensionPower = extensionPower ?? RouteMetric(Double(text))?.value
         case "documentName": documentName = MetadataText.clean(text)
         case "documentDescription": documentDescription = MetadataText.clean(text)
         case "containerName": containerName = MetadataText.clean(text)
@@ -241,6 +256,7 @@ private final class GPXRouteListener: NSObject, XMLParserDelegate {
                             date: selected.firstDate ?? metadataDate,
                             distanceMeters: selected.pointCount > 1 ? selected.distance : nil,
                             durationSeconds: selected.duration,
-                            durationIsElapsed: true, distanceIsEstimated: true, metadata: metadata)
+                            durationIsElapsed: true, distanceIsEstimated: true, metadata: metadata,
+                            profile: selected.profile.samples)
     }
 }
