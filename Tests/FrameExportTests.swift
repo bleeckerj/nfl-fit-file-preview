@@ -79,6 +79,22 @@ final class FrameViewTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(cyanPixels, 20)
+        map.trace = RouteTrace(width: 9, color: .magenta)
+        map.setTerrainSurface(.relief)
+        let updated = try await map.capture(size: size)
+        let changed = try XCTUnwrap(NSBitmapImageRep(data: try XCTUnwrap(updated.tiffRepresentation)))
+        var magentaPixels = 0
+        for y in stride(from: 500, to: 1900, by: 6) {
+            for x in stride(from: 200, to: 1700, by: 6) {
+                if isMagenta(changed, x: x, y: y) { magentaPixels += 1 }
+            }
+        }
+        XCTAssertGreaterThan(magentaPixels, cyanPixels * 2)
+    }
+
+    private func isMagenta(_ bitmap: NSBitmapImageRep, x: Int, y: Int) -> Bool {
+        guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { return false }
+        return color.redComponent > 0.8 && color.greenComponent < 0.35 && color.blueComponent > 0.8
     }
 
     func testPreviewModesAndControlAlignment() throws {
@@ -87,7 +103,8 @@ final class FrameViewTests: XCTestCase {
             distanceMeters: 1200, durationSeconds: 0, durationIsElapsed: true)
         summary.metadata.name = String(repeating: "Long route ", count: 36)
         summary.metadata.device = "Device"
-        for size in [NSSize(width: 600, height: 480), NSSize(width: 900, height: 620), NSSize(width: 1200, height: 800)] {
+        for size in [NSSize(width: 600, height: 480), NSSize(width: 720, height: 530),
+                     NSSize(width: 900, height: 620), NSSize(width: 1200, height: 800)] {
             let preview = RoutePreviewView(frame: NSRect(origin: .zero, size: size))
             preview.translatesAutoresizingMaskIntoConstraints = false
             NSLayoutConstraint.activate([preview.widthAnchor.constraint(equalToConstant: size.width),
@@ -103,6 +120,22 @@ final class FrameViewTests: XCTestCase {
             XCTAssertGreaterThan(stage.frame.height, size.height - 130)
             XCTAssertTrue(stage.bounds.contains(stage.map.frame))
             let original = settings.save.frame
+            let trace = settings.trace
+            XCTAssertFalse(trace.isHidden)
+            XCTAssertEqual(trace.frame.minX, settings.units.frame.minX, accuracy: 1)
+            XCTAssertEqual(trace.frame.maxX, original.maxX, accuracy: 1)
+            XCTAssertEqual(trace.well.frame.maxX, trace.bounds.maxX, accuracy: 1)
+            XCTAssertEqual(trace.slider.frame.midY, trace.well.frame.midY, accuracy: 1)
+            XCTAssertGreaterThan(trace.slider.frame.width, 70)
+            XCTAssertGreaterThan(trace.frame.minY, settings.units.frame.maxY)
+            XCTAssertGreaterThan(original.minY - trace.frame.maxY, 23)
+            let row = trace.frame
+            trace.slider.doubleValue = 7.5
+            trace.slider.sendAction(trace.slider.action, to: trace.slider.target)
+            trace.well.color = .magenta
+            trace.well.sendAction(trace.well.action, to: trace.well.target)
+            XCTAssertEqual(stage.map.trace.width, 7.5)
+            XCTAssertEqual(stage.map.trace.stroke(for: .apple).webValue["color"] as? String, "#ff00ff")
             for ratio in FrameRatio.allCases.indices {
                 settings.ratio.selectedSegment = ratio
                 settings.ratio.sendAction(settings.ratio.action, to: settings.ratio.target)
@@ -111,14 +144,18 @@ final class FrameViewTests: XCTestCase {
                 XCTAssertEqual(stage.map.frame.width, stage.map.frame.height * model.viewSize.width / model.viewSize.height, accuracy: 1)
                 XCTAssertGreaterThan(stage.map.frame.width, 120)
                 XCTAssertEqual(settings.save.frame, original)
+                XCTAssertEqual(trace.frame, row)
+                XCTAssertEqual(trace.slider.doubleValue, 7.5)
                 XCTAssertEqual(settings.save.frame.maxX, settings.ratio.frame.maxX, accuracy: 1)
                 XCTAssertLessThan(settings.units.frame.maxY, settings.save.frame.minY)
             }
             preview.toggleFrame()
             preview.layoutSubtreeIfNeeded()
             XCTAssertFalse(stage.editing)
+            XCTAssertEqual(stage.map.trace.width, 7.5)
             XCTAssertEqual(stage.map.frame, stage.bounds)
             preview.loading(filename: "next.fit")
+            XCTAssertEqual(stage.map.trace, RouteTrace())
             XCTAssertNil(settings.settings)
         }
     }
@@ -150,6 +187,14 @@ final class FrameViewTests: XCTestCase {
             if let color, color.greenComponent > 0.65 { hasRoute = true; break }
         }
         XCTAssertTrue(hasRoute)
+        for width in [2.0, 9.0] {
+            map.trace = RouteTrace(width: width, color: .magenta)
+            let styled = try await map.capture(size: frame.viewSize)
+            let pixels = try XCTUnwrap(NSBitmapImageRep(data: try XCTUnwrap(styled.tiffRepresentation)))
+            let magenta = (0..<pixels.pixelsWide).filter { isMagenta(pixels, x: $0, y: pixels.pixelsHigh / 2) }
+            let scale = Double(pixels.pixelsWide) / map.bounds.width
+            XCTAssertEqual(Double(magenta.count) / scale, width, accuracy: 0.6)
+        }
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -170,5 +215,41 @@ final class FrameViewTests: XCTestCase {
         await fulfillment(of: [resized], timeout: 8)
         let wide = try await map.capture(size: FrameRatio.wide.pixels)
         XCTAssertEqual(wide.representations.first?.pixelsHigh, 1350)
+        let web = try XCTUnwrap(map.subviews.compactMap { $0 as? WKWebView }.first)
+        for width in [640, 295] {
+            window.setContentSize(NSSize(width: width, height: 368))
+            map.layoutSubtreeIfNeeded()
+            try await checkCredits(web, width: width)
+        }
+    }
+
+    private func checkCredits(_ web: WKWebView, width: Int) async throws {
+        let result = try await web.callAsyncJavaScript("""
+            const panel = document.querySelector('#map .maplibregl-ctrl-attrib');
+            panel.classList.remove('maplibregl-attrib-empty');
+            panel.open = true;
+            const inner = panel.querySelector('.maplibregl-ctrl-attrib-inner');
+            inner.innerHTML = '<a href="#" tabindex="0">© Mapterhorn</a> | OpenFreeMap © OpenMapTiles Data from OpenStreetMap';
+            const size = () => {
+              const box = panel.getBoundingClientRect();
+              return [box.width, box.height, Number(getComputedStyle(panel).scale), innerWidth - box.right];
+            };
+            const small = size();
+            // An offscreen window cannot activate :focus-within. Measure the unscaled control in place.
+            panel.style.scale = '1';
+            const full = size();
+            panel.style.removeProperty('scale');
+            return [small, full, size()];
+            """, arguments: [:], in: nil, contentWorld: .page)
+        let measurements = try XCTUnwrap(result as? [[Double]])
+        let small = measurements[0], full = measurements[1]
+        print("Credit sizes at \(width) px: \(measurements)")
+        XCTAssertGreaterThan(small[0], 0)
+        XCTAssertGreaterThan(small[1], 0)
+        XCTAssertEqual(small[0], full[0] * 0.3, accuracy: 1)
+        XCTAssertEqual(small[1], full[1] * 0.3, accuracy: 1)
+        XCTAssertEqual(small[2], 0.3, accuracy: 0.01)
+        XCTAssertEqual(small[3], 0, accuracy: 1)
+        XCTAssertEqual(small, measurements[2])
     }
 }

@@ -20,7 +20,10 @@ const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 html,body,#map,#terrain,#terrain-surface{margin:0;width:100%;height:100%}
 html,body,#map{background:#000}
 [hidden]{display:none!important} .mapbox-logo{display:block;width:88px;margin:0 0 6px 8px}
-.mapbox-logo svg{display:block;width:88px;height:auto} .maplibregl-ctrl-attrib{max-width:calc(100vw - 110px)}
+.mapbox-logo svg{display:block;width:88px;height:auto}
+.maplibregl-ctrl-attrib{max-width:calc(100vw - 110px)}
+.maplibregl-ctrl-attrib,.terrain-credit{transform-origin:bottom right;scale:.3}
+:is(.maplibregl-ctrl-attrib,.terrain-credit):is(:hover,:focus-within){scale:1}
 .route-cursor{width:12px;height:12px;background:#f87516;border:2px solid #fff;border-radius:50%;box-sizing:border-box;pointer-events:none}
 #terrain{position:relative;overflow:hidden;background:#090b0e} #terrain canvas{display:block}
 #terrain-background{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}

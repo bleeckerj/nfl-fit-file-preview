@@ -3,7 +3,7 @@ import MapKit
 
 enum RouteSnapshotDrawing {
     static func draw(_ summary: RouteSummary, projection: AppleMapProjection, viewport: MKMapRect, in bounds: NSRect,
-                     cursor: RouteCoordinate? = nil) {
+                     trace: TraceStroke, cursor: RouteCoordinate? = nil) {
         func position(_ coordinate: RouteCoordinate) -> NSPoint {
             let point = projection.point(for: CLLocationCoordinate2D(latitude: coordinate.latitude,
                                                                     longitude: coordinate.longitude), viewport: viewport)
@@ -18,10 +18,10 @@ enum RouteSnapshotDrawing {
                 if index == 0 { path.move(to: point) } else { path.line(to: point) }
             }
             NSColor.white.setStroke()
-            path.lineWidth = 7
+            path.lineWidth = trace.outline
             path.stroke()
-            NSColor.systemBlue.setStroke()
-            path.lineWidth = 4
+            trace.color.setStroke()
+            path.lineWidth = trace.width
             path.stroke()
         }
         if let start = summary.start { marker(at: position(start), title: "S", color: .systemGreen) }

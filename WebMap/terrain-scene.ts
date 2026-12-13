@@ -6,8 +6,7 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { terrainMeterScale, terrainPoint, triangleHeight, type TerrainGrid } from './terrain-data';
 import { terrainControls, terrainOverview } from './terrain-camera';
 import { createTerrainGround, TERRAIN_BASE, type TerrainSurface } from './terrain-ground';
-
-const ROUTE_COLORS = { relief: 0x53e0ff, blackbird: 0xc8ff00, satellite: 0xffdf00 };
+import type { TraceStroke } from './route';
 
 export class TerrainScene {
   private readonly renderer: THREE.WebGLRenderer;
@@ -17,8 +16,8 @@ export class TerrainScene {
   private readonly camera = new THREE.PerspectiveCamera(36, 1, 0.001, 100);
   private readonly controls: OrbitControls;
   private readonly cursor: THREE.Mesh;
-  private readonly routeMaterial = new LineMaterial({ color: ROUTE_COLORS.relief, linewidth: 2.8, depthWrite: false });
-  private readonly routeOutline = new LineMaterial({ color: 0x111820, linewidth: 5, depthWrite: false });
+  private readonly routeMaterial = new LineMaterial({ depthWrite: false });
+  private readonly routeOutline = new LineMaterial({ color: 0x111820, depthWrite: false });
   private readonly observer: ResizeObserver;
   private readonly sceneSize: number;
   private readonly meters: number;
@@ -31,7 +30,7 @@ export class TerrainScene {
   private frame = 0;
 
   constructor(private readonly host: HTMLElement, private readonly grid: TerrainGrid, routes: number[][][],
-    private height: number) {
+    private height: number, stroke: TraceStroke) {
     const { bounds } = grid;
     this.sceneSize = Math.max(bounds.east - bounds.west, bounds.south - bounds.north);
     this.meters = terrainMeterScale(bounds);
@@ -52,6 +51,7 @@ export class TerrainScene {
     this.model.scale.y = height;
     this.scene.add(this.model);
     this.addRoutes(routes);
+    this.setTrace(stroke);
     this.cursor = new THREE.Mesh(new THREE.SphereGeometry(0.011, 12, 8),
       new THREE.MeshBasicMaterial({ color: 0xff7630 }));
     this.cursor.visible = false;
@@ -79,7 +79,13 @@ export class TerrainScene {
     }
     this.surface = surface;
     this.ground.uniforms.surfaceMode.value = surface === 'relief' ? 0 : surface === 'blackbird' ? 1 : 2;
-    this.routeMaterial.color.setHex(ROUTE_COLORS[surface]);
+    this.scheduleDraw();
+  }
+
+  setTrace(stroke: TraceStroke) {
+    this.routeMaterial.color.set(stroke.color);
+    this.routeMaterial.linewidth = stroke.width;
+    this.routeOutline.linewidth = stroke.outline;
     this.scheduleDraw();
   }
 

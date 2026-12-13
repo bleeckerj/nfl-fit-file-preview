@@ -1,4 +1,4 @@
-import type { RoutePayload } from './route';
+import type { RoutePayload, TraceStroke } from './route';
 import { loadTerrainGrid, paddedTerrainBounds, type TerrainBounds } from './terrain-data';
 import type { TerrainSurface } from './terrain-ground';
 import { loadTerrainImagery } from './terrain-imagery';
@@ -27,6 +27,7 @@ export function installTerrainPreview(
   let token: string | null = null;
   let generation = 0;
   let height = 1.5;
+  let stroke: TraceStroke;
   let cursor: number[] | null = null;
 
   const dispose = () => {
@@ -79,8 +80,9 @@ export function installTerrainPreview(
 
   return {
     async display(route: RoutePayload, initialHeight: number, style: TerrainSurface, publicToken: string | null,
-      request: number, initialBackground: TerrainBackground = 'clouds', isActive = true) {
+      request: number, initialStroke: TraceStroke, initialBackground: TerrainBackground = 'clouds', isActive = true) {
       dispose();
+      stroke = initialStroke;
       background = initialBackground;
       active = isActive;
       generation = request;
@@ -111,7 +113,7 @@ export function installTerrainPreview(
           } finally { bitmap.close(); }
         }, task.signal);
         if (task.signal.aborted || generation !== request) return;
-        scene = new TerrainScene(surface, grid, route.segments, height);
+        scene = new TerrainScene(surface, grid, route.segments, height, stroke);
         backdrop = new TerrainBackdrop(sky, background, active);
         scene.setCursor(cursor);
         scene.draw();
@@ -144,6 +146,11 @@ export function installTerrainPreview(
       if (generation !== request) return;
       cursor = point;
       scene?.setCursor(point);
+    },
+    trace(value: TraceStroke, request: number) {
+      if (generation !== request) return;
+      stroke = value;
+      scene?.setTrace(stroke);
     },
     height(value: number) {
       height = Math.max(1, Math.min(3, value));

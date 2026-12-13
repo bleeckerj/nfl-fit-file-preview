@@ -6,6 +6,7 @@ final class FrameSettingsView: NSView, NSTextFieldDelegate {
     let sizing = NSSegmentedControl(labels: ["View", "Whole image"], trackingMode: .selectOne, target: nil, action: nil)
     let units = NSSegmentedControl(labels: ["Miles / feet", "km / meters"], trackingMode: .selectOne, target: nil, action: nil)
     let name = NSTextField(string: "")
+    let trace = TraceControls()
     let save = NSButton(title: "Save PNG…", target: nil, action: nil)
     let status = NSTextField(labelWithString: "")
     private let clear = NSButton(title: "Clear all", target: nil, action: nil)
@@ -51,6 +52,7 @@ final class FrameSettingsView: NSView, NSTextFieldDelegate {
             addSubview(control)
         }
         save.controlSize = .regular
+        addSubview(trace)
         for field in FrameField.allCases {
             let check = NSButton(checkboxWithTitle: field.rawValue, target: self, action: #selector(updateSettings))
             check.controlSize = .small
@@ -71,7 +73,7 @@ final class FrameSettingsView: NSView, NSTextFieldDelegate {
     override func layout() {
         super.layout()
         let width = bounds.width
-        let step = max(22, min(31, (bounds.height - 55) / 12))
+        let step = max(23, min(31, (bounds.height - 55) / 13))
         func row(_ i: CGFloat, _ height: CGFloat = 23) -> NSRect {
             NSRect(x: 0, y: (step * i + (step - height) / 2).rounded(), width: width, height: height)
         }
@@ -88,7 +90,8 @@ final class FrameSettingsView: NSView, NSTextFieldDelegate {
             values[field]?.frame = valueRect.offsetBy(dx: 0, dy: 2)
         }
         units.frame = row(10)
-        rotation.frame = row(11)
+        trace.frame = row(11, 20)
+        rotation.frame = row(12)
         save.frame = NSRect(x: 0, y: bounds.height - 53, width: width, height: 30)
         status.frame = NSRect(x: 0, y: bounds.height - 20, width: width, height: 18)
     }
@@ -97,6 +100,8 @@ final class FrameSettingsView: NSView, NSTextFieldDelegate {
 
     func display(_ frame: RouteFrame?) {
         settings = frame
+        trace.well.deactivate()
+        trace.isHidden = frame?.summary.hasRouteLine != true
         guard let frame else { name.stringValue = ""; return }
         ratio.selectedSegment = FrameRatio.allCases.firstIndex(of: frame.ratio) ?? 1
         sizing.selectedSegment = frame.lockView ? 0 : 1

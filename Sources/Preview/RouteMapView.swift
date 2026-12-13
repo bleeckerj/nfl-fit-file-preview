@@ -3,6 +3,9 @@ import MapKit
 
 /// The map helper loads imagery outside Quick Look's tile-resource sandbox.
 final class RouteMapView: NSView, RouteMapRenderer {
+    var trace = RouteTrace() {
+        didSet { if trace != oldValue { needsDisplay = true } }
+    }
     private var summary: RouteSummary?
     private(set) var snapshot: AppleMapImage?
     private var snapshotViewport: MKMapRect?
@@ -95,18 +98,20 @@ final class RouteMapView: NSView, RouteMapRenderer {
         guard let summary, let viewport = snapshotViewport ?? viewport else { return }
         snapshot?.image.draw(in: bounds)
         let projection = snapshot?.projection ?? .fitted(to: viewport)
-        RouteSnapshotDrawing.draw(summary, projection: projection, viewport: viewport, in: bounds, cursor: cursor)
+        RouteSnapshotDrawing.draw(summary, projection: projection, viewport: viewport, in: bounds,
+                                  trace: trace.stroke(for: .apple), cursor: cursor)
     }
     func capture(size: CGSize) throws -> NSImage {
         guard snapshotReady, let summary, let snapshot, let snapshotViewport,
               bounds.width > 1, bounds.height > 1 else { throw FrameError.loading }
         let rect = NSRect(origin: .zero, size: bounds.size)
+        let stroke = trace.stroke(for: .apple)
         return NSImage(size: size, flipped: false) { output in
             let transform = NSAffineTransform()
             transform.scaleX(by: output.width / rect.width, yBy: output.height / rect.height)
             transform.concat()
             snapshot.image.draw(in: rect)
-            RouteSnapshotDrawing.draw(summary, projection: snapshot.projection, viewport: snapshotViewport, in: rect)
+            RouteSnapshotDrawing.draw(summary, projection: snapshot.projection, viewport: snapshotViewport, in: rect, trace: stroke)
             return true
         }
     }

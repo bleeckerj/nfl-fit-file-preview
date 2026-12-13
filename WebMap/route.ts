@@ -1,3 +1,9 @@
+export interface TraceStroke {
+  width: number;
+  outline: number;
+  color: string;
+}
+
 export interface RoutePayload {
   segments: number[][][];
   bounds: number[][];

@@ -85,7 +85,8 @@ In Finder, press Space on a route file and select **Frame & Save**. You can also
 1. Choose **Map** or **Terrain** and set the camera. Use **Fit Route** or **Reset View** to restore the overview.
 2. Choose **16:9**, **5:4** or **4:5**. **View** keeps the map or terrain at that ratio and adds the selected details below it. **Whole image** keeps the complete PNG at that ratio and fits the view above the details.
 3. Select the route name, date, distance, elapsed time, ascent, descent and elevation graph you want. You can edit the name and change units. Missing values are disabled. An ≈ marks an estimate. FIT elapsed time includes pauses when the file supplies a complete elapsed total.
-4. Check the dimensions on **Save PNG**, then choose a destination. The image contains the selected details as visible text and graphics. The original route file stays unchanged. Choose **Preview** to return to the interactive chart.
+4. Drag the **Trace** slider to adjust the route width from 0.5 to 12 points. Click the color swatch to change the line color. Your changes apply to the preview and the PNG for the current file.
+5. Check the dimensions on **Save PNG**, then choose a destination. The image contains the selected details as visible text and graphics. The original route file stays unchanged. Choose **Preview** to return to the interactive chart.
 
 ### Install a rebuilt version
 

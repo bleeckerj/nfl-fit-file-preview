@@ -28,6 +28,14 @@ final class RouteFrameStage: NSView {
             needsLayout = true
         }
         settings.onRotate = { [weak map] in map?.rotateTerrain($0) }
+        settings.trace.onWidth = { [weak map] in map?.trace.width = $0 }
+        settings.trace.onColor = { [weak map] in map?.trace.color = $0 }
+        map.onTraceChange = { [weak self] stroke in
+            guard let self else { return }
+            settings.trace.display(stroke)
+            revision += 1
+            settings.status.stringValue = ""
+        }
         settings.save.target = self
         settings.save.action = #selector(save)
     }
@@ -35,6 +43,7 @@ final class RouteFrameStage: NSView {
 
     func prepare(_ summary: RouteSummary?, url: URL?) {
         setEditing(false)
+        map.trace = RouteTrace()
         source = url
         settings.display(summary.map(RouteFrame.init))
     }
@@ -47,7 +56,7 @@ final class RouteFrameStage: NSView {
         map.setExportSize(footer.model?.viewSize)
         settings.showTerrain(map.showsTerrain)
         settings.status.stringValue = ""
-        if active { map.setCursor(nil) }
+        if active { map.setCursor(nil) } else { settings.trace.well.deactivate() }
         needsLayout = true
     }
 
@@ -57,7 +66,7 @@ final class RouteFrameStage: NSView {
         guard editing, let frame = footer.model else { map.frame = bounds; return }
         let width: CGFloat = bounds.width >= 750 ? 254 : 221
         sidebar.frame = NSRect(x: bounds.maxX - width - 16, y: 6, width: width, height: max(1, bounds.height - 12))
-        let h = max(330, sidebar.contentSize.height)
+        let h = max(354, sidebar.contentSize.height)
         settings.frame = NSRect(x: 0, y: 0, width: sidebar.contentSize.width, height: h)
         let area = NSRect(x: 12, y: 12, width: max(1, sidebar.frame.minX - 28), height: max(1, bounds.height - 24))
         let size = frame.outputSize

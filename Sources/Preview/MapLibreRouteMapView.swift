@@ -20,6 +20,17 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
     private var loggedFailures = 0
     private let logger = Logger(subsystem: "com.nearfuturelaboratory.fitpreview", category: "MapImagery")
     var style: RouteMapStyle = .blackbird
+    var trace = RouteTrace() {
+        didSet { if trace != oldValue { updateTrace() } }
+    }
+    private var stroke: [String: Any] { trace.stroke(for: style, terrain: rendersTerrain).webValue }
+
+    private func updateTrace() {
+        guard ready, summary != nil else { return }
+        web?.callAsyncJavaScript("(terrain ? window.routeTerrain : window.routeMap).trace(stroke, generation)",
+            arguments: ["terrain": rendersTerrain, "stroke": stroke, "generation": generation],
+            in: nil, in: .page, completionHandler: nil)
+    }
     var pitch = 0
     var terrainHeight = 1.5
     var terrainBackground = TerrainBackground.clouds {
@@ -103,10 +114,10 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         let token = style.requiresToken && !allowsUnconfiguredMap ? resources.token : nil
         if rendersTerrain {
             web?.callAsyncJavaScript("""
-                window.routeTerrain.display(route, height, style, token, generation, background, active);
+                window.routeTerrain.display(route, height, style, token, generation, stroke, background, active);
                 window.routeTerrain.cursor(cursor, generation);
                 """, arguments: ["route": route, "height": terrainHeight, "style": style.identifier,
-                                 "background": terrainBackground.rawValue, "active": terrainActive,
+                                 "background": terrainBackground.rawValue, "active": terrainActive, "stroke": stroke,
                                  "token": token as Any? ?? NSNull(),
                                  "cursor": coordinateArgument(cursor), "generation": generation],
                 in: nil, in: .page) { [weak self, generation] result in
@@ -115,13 +126,13 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
             return
         }
         let script = """
-            window.routeMap.display(route, style, pitch, token, generation);
+            window.routeMap.display(route, style, pitch, token, generation, stroke);
             window.routeMap.cursor(cursor, generation);
             window.routeMap.placeNames(labels);
             window.routeMap.orbit(orbit);
             """
         web?.callAsyncJavaScript(script,
-            arguments: ["route": route,
+            arguments: ["route": route, "stroke": stroke,
                         "style": style.identifier, "pitch": pitch, "token": token as Any? ?? NSNull(),
                         "cursor": coordinateArgument(cursor), "orbit": coordinateArgument(orbitPoint),
                         "labels": showsPlaceNames, "generation": generation], in: nil, in: .page) { [weak self, generation] result in
@@ -203,6 +214,7 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
     func setTerrainSurface(_ style: RouteMapStyle) {
         self.style = style
         guard rendersTerrain, ready else { return }
+        updateTrace()
         let token = style.requiresToken ? resources.token : nil
         web?.callAsyncJavaScript("window.routeTerrain.surface(style, token, generation)",
                                  arguments: ["style": style.identifier, "token": token as Any? ?? NSNull(), "generation": generation],

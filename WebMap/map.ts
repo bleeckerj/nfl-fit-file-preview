@@ -1,7 +1,7 @@
 import * as ml from 'maplibre-gl';
 import { captureMap } from './export';
 import { mapStyle, type MapStyle } from './style';
-import { placemarkFeatures, routeFeatures, type RoutePayload } from './route';
+import { placemarkFeatures, routeFeatures, type RoutePayload, type TraceStroke } from './route';
 import { installRenderClock } from './render-clock';
 import { mapFailure, policyFailure, rasterState, hasImagery, type MapFailure } from './map-diagnostics';
 import { installMapResources } from './map-resources';
@@ -17,7 +17,7 @@ let workerURL: string | undefined;
 let markers: ml.Marker[] = [];
 let cursorMarker: ml.Marker | undefined;
 let generation = 0;
-let latest: { route: RoutePayload; style: MapStyle; pitch: number; token: string | null } | undefined;
+let latest: { route: RoutePayload; pitch: number; token: string | null; stroke: TraceStroke } | undefined;
 let failedSources = new Set<string>();
 let failures: MapFailure[] = [];
 let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -88,11 +88,14 @@ function overlay() {
         'text-anchor': 'left', 'text-offset': [0.8, 0] },
       paint: { 'text-color': '#172a36', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 } });
   }
+  const { stroke } = latest;
   map.addLayer({ id: 'route-outline', type: 'line', source: 'recorded-route',
-    layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#101820', 'line-width': 7 } });
+    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: { 'line-color': '#101820', 'line-width': stroke.outline, 'line-width-transition': { duration: 0 } } });
   map.addLayer({ id: 'route-line', type: 'line', source: 'recorded-route',
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': latest.style === 'blackbird' ? '#c8ff00' : latest.style === 'relief' ? '#40d9ff' : '#ffdf00', 'line-width': 4 } });
+    paint: { 'line-color': stroke.color, 'line-width': stroke.width,
+      'line-color-transition': { duration: 0 }, 'line-width-transition': { duration: 0 } } });
   const points = latest.route.segments.flat();
   markers.forEach(m => m.remove()); markers = [];
   const endpoints = points.length > 1 ? [[points[0], 'Start', '#008a43'], [points.at(-1), 'Finish', '#d72828']] : [[points[0], 'Start', '#008a43']];
@@ -104,10 +107,10 @@ function overlay() {
     markers.push(marker);
   }
 }
-function display(route: RoutePayload, style: MapStyle, pitch: number, token: string | null, request: number) {
+function display(route: RoutePayload, style: MapStyle, pitch: number, token: string | null, request: number, stroke: TraceStroke) {
   const previous = map ? { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() } : undefined;
   const sameRoute = latest && JSON.stringify(latest.route) === JSON.stringify(route);
-  clear(); generation = request; latest = { route, style, pitch, token }; failedSources.clear(); failures = [];
+  clear(); generation = request; latest = { route, pitch, token, stroke }; failedSources.clear(); failures = [];
   try {
     workerURL = URL.createObjectURL(new Blob([MAP_WORKER_CODE], { type: 'text/javascript' }));
     ml.setWorkerUrl(workerURL);
@@ -164,6 +167,14 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, token: str
       (!latest?.token || hasImagery(rasterState(current))));
   },
   display, fit, cursor,
+  trace(stroke: TraceStroke, request: number) {
+    if (!latest || request !== generation) return;
+    latest.stroke = stroke;
+    if (!styleReady || !map) return;
+    map.setPaintProperty('route-outline', 'line-width', stroke.outline);
+    map.setPaintProperty('route-line', 'line-width', stroke.width);
+    map.setPaintProperty('route-line', 'line-color', stroke.color);
+  },
   tilt(value: number) { overview = false; camera?.tilt(value); },
   rotate(delta: number) { overview = false; camera?.rotate(delta); },
   placeNames: setPlaceNames,

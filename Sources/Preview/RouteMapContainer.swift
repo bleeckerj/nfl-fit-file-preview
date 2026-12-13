@@ -4,6 +4,16 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     let controls = NSStackView()
     let mode = NSSegmentedControl(labels: ["Map", "Terrain"], trackingMode: .selectOne, target: nil, action: nil)
     var onModeChange: ((Bool) -> Void)?
+    var onTraceChange: ((TraceStroke) -> Void)?
+    var trace = RouteTrace() {
+        didSet {
+            guard trace != oldValue else { return }
+            apple.trace = trace
+            libre?.trace = trace
+            terrain?.trace = trace
+            updateTraceControls()
+        }
+    }
     private let picker = NSPopUpButton(frame: .zero, pullsDown: false)
     private let surfacePicker = NSPopUpButton(frame: .zero, pullsDown: false)
     private let backgroundPicker = TerrainBackgroundPicker()
@@ -34,6 +44,14 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     private var preferredTerrainSurface: RouteMapStyle?
     private(set) var selectedStyle: RouteMapStyle = .apple
     private(set) var selectedPitch = 0
+
+    private var terrainStyle: RouteMapStyle {
+        preferredTerrainSurface ?? (selectedStyle.requiresToken ? selectedStyle : .relief)
+    }
+
+    private func updateTraceControls() {
+        onTraceChange?(trace.stroke(for: showsTerrain ? terrainStyle : selectedStyle, terrain: showsTerrain))
+    }
 
     init(resources: MapLibreResources = MapLibreResources()) {
         self.resources = resources
@@ -193,6 +211,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
             libre = view; addRenderer(view)
         }
         libre!.style = selectedStyle; libre!.pitch = selectedPitch
+        libre!.trace = trace
         libre!.showsPlaceNames = placeNames.state == .on
         libre!.orbitPoint = orbit.state == .on ? pinned : nil
         libre!.isHidden = false
@@ -214,10 +233,11 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     }
 
     private func displayTerrain(_ summary: RouteSummary) {
-        let style = preferredTerrainSurface ?? (selectedStyle.requiresToken ? selectedStyle : .relief)
+        let style = terrainStyle
         surfacePicker.selectItem(withTag: style.rawValue)
         let view = terrainView()
         view.style = style
+        view.trace = trace
         view.terrainBackground = backgroundPicker.background
         view.terrainActive = terrainActive
         view.display(summary)
@@ -235,6 +255,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         guard let style = RouteMapStyle(rawValue: surfacePicker.selectedTag()), resources.supports(style) else { return }
         preferredTerrainSurface = style
         terrain?.setTerrainSurface(style)
+        updateTraceControls()
     }
     @objc private func changeTilt() {
         updatePitch(tilt.integerValue)
@@ -276,6 +297,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     }
 
     private func updateControls() {
+        updateTraceControls()
         mode.isHidden = summary?.hasRouteLine != true || !resources.supports(.relief)
         cameraControls.isHidden = showsTerrain || summary == nil || selectedStyle == .apple
         picker.isHidden = showsTerrain
