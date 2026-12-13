@@ -2,7 +2,9 @@
 
 Choose Apple Maps or Relief in the Quick Look header. Relief works in Release builds using OpenFreeMap and Mapterhorn. Use Tilt, the rotation buttons, or Place Names to adjust the map. Click a sample in the chart to enable Orbit Point. Fit Route restores the full route with a flat, north-up view.
 
-For files with a route line, select Terrain to see the ground around it. Relief uses elevation tints, contour lines, and low-angle shading. Blackbird and Satellite drape monochrome or color imagery over the same model when a public Mapbox token is configured. Terrain opens with Relief or the selected satellite basemap. Drag to rotate or tilt, scroll or pinch to zoom, and adjust Height from 1× to 3×. Terrain opens at 1.5×. The chart marker follows the terrain surface, and Reset View fits the whole route.
+For files with a route line, select Terrain to see the ground around it. Relief uses elevation tints, contour lines, and low-angle shading. Blackbird and Satellite drape monochrome or color imagery over the same model when a public Mapbox token is configured. Terrain opens with Relief or the selected satellite basemap.
+
+Drag to rotate or tilt. Hold Shift and drag, or drag with the right mouse button, to slide the model without changing the viewing angle or zoom. Scroll or pinch to zoom. Height starts at 1.5× and adjusts from 1× to 3×. The chart marker follows the terrain surface, and Reset View fits the whole route.
 
 | Basemap | Rendering | Configuration |
 | --- | --- | --- |

@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { terrainMeterScale, terrainPoint, triangleHeight, type TerrainGrid } from './terrain-data';
-import { terrainOverview } from './terrain-camera';
+import { terrainControls, terrainOverview } from './terrain-camera';
 import { createTerrainGround, TERRAIN_BASE, type TerrainSurface } from './terrain-ground';
 
 const ROUTE_COLORS = { relief: 0x53e0ff, blackbird: 0xc8ff00, satellite: 0xffdf00 };
@@ -41,13 +41,9 @@ export class TerrainScene {
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio));
     this.renderer.setClearColor(0x090b0e);
     host.append(this.renderer.domElement);
-    this.renderer.domElement.setAttribute('aria-label', 'Terrain model. Drag to rotate and scroll to zoom.');
-    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.enablePan = false;
-    this.controls.minPolarAngle = 0.12;
-    this.controls.maxPolarAngle = Math.PI / 2;
-    this.controls.minDistance = 0.12;
-    this.controls.maxDistance = 12;
+    this.renderer.domElement.setAttribute('aria-label',
+      'Terrain model. Drag to rotate, Shift-drag or right-drag to pan, and scroll or pinch to zoom.');
+    this.controls = terrainControls(this.camera, this.renderer.domElement);
     this.controls.addEventListener('change', this.scheduleDraw);
     this.controls.addEventListener('start', () => { this.overview = false; });
     const ground = createTerrainGround(grid, this.width, this.depth, this.meters);

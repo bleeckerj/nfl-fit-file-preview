@@ -35,7 +35,7 @@ The current source includes the interactive chart, Finder thumbnails, Relief, TC
 | **Recorded summary** | Shows available date, distance, and time. GPX distance is approximate and GPX duration is labeled Elapsed. |
 | **Route metadata** | Shows stored route names, ascent/descent, elevation range, activity type, and source/device information when available. |
 | **Interactive chart** | Switch among available elevation, power, and heart-rate samples. Scrub by distance on routes or elapsed time for indoor activities. Click to pin a reading. |
-| **Terrain** | Orbit a shaded model, zoom, or adjust height. The route and chart marker follow the surface. |
+| **Terrain** | Drag to rotate, Shift-drag or right-drag to pan, and scroll or pinch to zoom. The route and chart marker follow the surface as you adjust height. |
 | **Finder thumbnails** | Route outlines are drawn locally, including offline. |
 | **Expandable details** | Select **Show details** for copyable start/finish coordinates, stored descriptions, sensor summaries, and session details. |
 | **GPS gaps and pauses** | Missing positions, FIT timer stops and session boundaries, and GPX track segments remain separate. |

@@ -64,6 +64,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         mode.isHidden = true
         mode.target = self; mode.action = #selector(selectViewMode)
         mode.setAccessibilityLabel("Map or terrain view")
+        mode.setToolTip("Drag to rotate, Shift-drag or right-drag to pan, and scroll or pinch to zoom.", forSegment: 1)
         heightSlider.isContinuous = true
         heightSlider.target = self; heightSlider.action = #selector(applyTerrainSlider)
         heightSlider.setAccessibilityLabel("Terrain height exaggeration")

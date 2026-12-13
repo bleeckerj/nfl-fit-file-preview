@@ -7,14 +7,14 @@ const built = await build({
   stdin: {
     resolveDir: process.cwd(),
     contents: `
-      export { terrainOverview } from './WebMap/terrain-camera.ts';
+      export { terrainControls, terrainOverview } from './WebMap/terrain-camera.ts';
       export { shadeTerrain, contourInterval } from './WebMap/terrain-relief.ts';
       export { imageryTilePlan } from './WebMap/terrain-imagery.ts';
     `,
   },
   bundle: true, format: 'esm', write: false,
 });
-const { terrainOverview, shadeTerrain, contourInterval, imageryTilePlan } =
+const { terrainControls, terrainOverview, shadeTerrain, contourInterval, imageryTilePlan } =
   await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`);
 
 test('the opening view fits square, elongated, and steep blocks in wide and narrow previews', () => {
@@ -39,6 +39,48 @@ test('the opening view fits square, elongated, and steep blocks in wide and narr
     }
   }
 });
+
+function cameraCanvas(width, height) {
+  const ownerDocument = new EventTarget();
+  return Object.assign(new EventTarget(), {
+    clientWidth: width, clientHeight: height, style: {}, ownerDocument,
+    getRootNode: () => ownerDocument, setPointerCapture() {}, releasePointerCapture() {},
+    drag(dx, button = 0, shiftKey = false) {
+      const pointer = { pointerId: 1, pointerType: 'mouse', button, shiftKey, clientX: 120, clientY: 100 };
+      this.dispatchEvent(Object.assign(new Event('pointerdown'), pointer));
+      pointer.clientX += dx;
+      ownerDocument.dispatchEvent(Object.assign(new Event('pointermove'), pointer));
+      ownerDocument.dispatchEvent(Object.assign(new Event('pointerup'), pointer));
+    },
+  });
+}
+
+for (const [gesture, button, shift] of [['Shift-drag', 0, true], ['right-drag', 2, false]]) {
+  test(`${gesture} slides rotated, zoomed terrain without changing angle or distance`, () => {
+    for (const width of [840, 360]) {
+      const canvas = cameraCanvas(width, 480);
+      const camera = new PerspectiveCamera(36, width / 480, 0.001, 100);
+      const controls = terrainControls(camera, canvas);
+      const { position, target, distance } = terrainOverview(1, 1, -0.04, 0.2, 36, camera.aspect);
+      camera.position.copy(position);
+      controls.target.copy(target);
+      controls.update();
+      canvas.drag(40);
+      assert.ok(camera.position.distanceTo(position) > 0.01);
+      canvas.dispatchEvent(Object.assign(new Event('wheel'), { deltaY: -100, deltaMode: 0 }));
+      assert.ok(controls.getDistance() < distance - 0.01);
+      camera.updateMatrixWorld();
+      const offset = camera.position.clone().sub(controls.target);
+      canvas.drag(60, button, shift);
+      camera.updateMatrixWorld();
+      const center = target.project(camera);
+      assert.ok(Math.abs(center.x * width / 2 - 60) < 1e-6);
+      assert.ok(Math.abs(center.y) < 1e-6);
+      assert.ok(camera.position.clone().sub(controls.target).distanceTo(offset) < 1e-6);
+      controls.dispose();
+    }
+  });
+}
 
 test('a high ridge darkens flat ground to its southeast', () => {
   const grid = {
