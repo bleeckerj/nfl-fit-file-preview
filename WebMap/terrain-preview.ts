@@ -24,7 +24,7 @@ export function installTerrainPreview(
   let imageryRequest: AbortController | undefined;
   let bounds: TerrainBounds | undefined;
   let selectedSurface: TerrainSurface = 'relief';
-  let token: string | null = null;
+  let imageryEnabled = false;
   let generation = 0;
   let height = 1.5;
   let stroke: TraceStroke;
@@ -51,7 +51,7 @@ export function installTerrainPreview(
     const active = scene;
     const style = selectedSurface;
     showNotice('');
-    if (!token || style === 'relief') {
+    if (!imageryEnabled || style === 'relief') {
       active.setSurface('relief');
       showImageryCredit(false);
       return;
@@ -65,7 +65,7 @@ export function installTerrainPreview(
     const task = new AbortController();
     imageryRequest = task;
     try {
-      const canvas = await loadTerrainImagery(bounds, token, load, task.signal);
+      const canvas = await loadTerrainImagery(bounds, load, task.signal);
       task.signal.throwIfAborted();
       active.setSurface(style, canvas);
       showImageryCredit(true);
@@ -79,7 +79,7 @@ export function installTerrainPreview(
   }
 
   return {
-    async display(route: RoutePayload, initialHeight: number, style: TerrainSurface, publicToken: string | null,
+    async display(route: RoutePayload, initialHeight: number, style: TerrainSurface, enabled: boolean,
       request: number, initialStroke: TraceStroke, initialBackground: TerrainBackground = 'clouds', isActive = true) {
       dispose();
       stroke = initialStroke;
@@ -88,7 +88,7 @@ export function installTerrainPreview(
       generation = request;
       height = initialHeight;
       selectedSurface = style;
-      token = publicToken;
+      imageryEnabled = enabled;
       cursor = null;
       bounds = paddedTerrainBounds(route.bounds);
       showImageryCredit(false);
@@ -136,10 +136,10 @@ export function installTerrainPreview(
       active = value;
       backdrop?.setActive(value);
     },
-    surface(style: TerrainSurface, publicToken: string | null, request: number) {
+    surface(style: TerrainSurface, enabled: boolean, request: number) {
       if (generation !== request) return;
       selectedSurface = style;
-      token = publicToken;
+      imageryEnabled = enabled;
       void applySurface();
     },
     cursor(point: number[] | null, request: number) {

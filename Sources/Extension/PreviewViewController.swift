@@ -40,6 +40,11 @@ final class PreviewViewController: NSViewController, @preconcurrency QLPreviewin
                     return
                 }
                 self.preview.display(summary, url: url)
+                #if DEBUG
+                if MapboxStore.shared.activeToken != nil {
+                    self.logger.notice("Shared Mapbox imagery available")
+                }
+                #endif
                 self.logger.notice("Prepared preview, request \(requestGeneration, privacy: .public), points \(summary.segments.reduce(0) { $0 + $1.count }, privacy: .public)")
                 self.decodeTask = nil
                 handler(nil)

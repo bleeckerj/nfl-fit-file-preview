@@ -12,7 +12,7 @@ settings:
     CODE_SIGN_STYLE: Manual
     ENABLE_HARDENED_RUNTIME: YES
     MARKETING_VERSION: '1.1'
-    CURRENT_PROJECT_VERSION: '4'
+    CURRENT_PROJECT_VERSION: '5'
 packages:
   GarminFIT:
     url: https://github.com/garmin/fit-swift-sdk.git
@@ -38,6 +38,9 @@ targets:
         CFBundleDisplayName: FIT Preview
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleURLTypes:
+          - CFBundleURLName: com.nearfuturelaboratory.fitpreview.settings
+            CFBundleURLSchemes: [fitpreview]
         LSApplicationCategoryType: public.app-category.utilities
         NSPrincipalClass: NSApplication
         NSHumanReadableCopyright: Copyright © 2026 Near Future Laboratory
@@ -137,7 +140,6 @@ targets:
         basedOnDependencyAnalysis: false
         outputFiles:
           - '$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/MapLibre.html'
-          - '$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/MapLibreConfiguration.json'
           - '$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/MapLibre-LICENSE.txt'
           - '$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/MapLibreLicenses'
     dependencies:
@@ -195,7 +197,7 @@ targets:
   FITPreviewTests:
     type: bundle.unit-test
     platform: macOS
-    sources: [Tests, Sources/Core, Sources/Preview, Sources/MapNetworking]
+    sources: [Tests, Sources/Core, Sources/Preview, Sources/MapNetworking, Sources/App/MapboxValidator.swift, Sources/App/MapboxSettingsModel.swift, Sources/App/SettingsView.swift, Sources/App/SetupView.swift, Sources/MapService/MapResourceDownload.swift]
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.nearfuturelaboratory.fitpreview.tests
       GENERATE_INFOPLIST_FILE: YES
@@ -205,7 +207,6 @@ targets:
         basedOnDependencyAnalysis: false
         outputFiles:
           - '$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/MapLibre.html'
-          - '$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/MapLibreConfiguration.json'
           - '$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/MapLibre-LICENSE.txt'
           - '$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/MapLibreLicenses'
     dependencies:

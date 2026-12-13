@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 
 final class RouteMapContainer: NSView, RouteMapRenderer {
     let controls = NSStackView()
@@ -14,8 +15,9 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
             updateTraceControls()
         }
     }
-    private let picker = NSPopUpButton(frame: .zero, pullsDown: false)
-    private let surfacePicker = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let picker = MapStylePicker(styles: RouteMapStyle.allCases)
+    private let surfacePicker = MapStylePicker(styles: [.relief, .blackbird, .satellite])
+    private var tokenObservation: AnyCancellable?
     private let backgroundPicker = TerrainBackgroundPicker()
     private let tilt = NSSlider(value: 0, minValue: 0, maxValue: 60, target: nil, action: nil)
     private let tiltReadout = NSTextField(labelWithString: "Tilt 0°")
@@ -53,21 +55,23 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         onTraceChange?(trace.stroke(for: showsTerrain ? terrainStyle : selectedStyle, terrain: showsTerrain))
     }
 
-    init(resources: MapLibreResources = MapLibreResources()) {
+    init(resources supplied: MapLibreResources? = nil) {
+        let resources = supplied ?? MapLibreResources()
         self.resources = resources
         super.init(frame: .zero)
-        for (control, styles) in [(picker, RouteMapStyle.allCases), (surfacePicker, [.relief, .blackbird, .satellite])] {
-            control.autoenablesItems = false
-            for style in styles {
-                control.addItem(withTitle: style.title)
-                control.lastItem?.tag = style.rawValue
-                control.lastItem?.isEnabled = resources.supports(style)
-                if style.requiresToken { control.lastItem?.toolTip = "Requires a configured public Mapbox token." }
+        for control in [picker, surfacePicker] {
+            control.onOpen = { [weak self] in self?.refreshMapbox() }
+            control.onSettings = { [weak self] in
+                MapboxSettingsLink.open { [weak self] in
+                    self?.status.stringValue = MapboxSettingsLink.directions
+                    self?.status.isHidden = false
+                }
             }
+            control.refresh(resources)
         }
-        picker.target = self; picker.action = #selector(changeStyle)
+        picker.onStyle = { [weak self] in self?.select($0) }
         picker.setAccessibilityLabel("Map style")
-        surfacePicker.target = self; surfacePicker.action = #selector(changeSurface)
+        surfacePicker.onStyle = { [weak self] in self?.changeSurface($0) }
         surfacePicker.setAccessibilityLabel("Terrain surface")
         surfacePicker.toolTip = "Terrain surface"
         backgroundPicker.onChange = { [weak self] choice in self?.terrain?.terrainBackground = choice }
@@ -111,6 +115,8 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
             status.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -64)
         ])
         picker.isEnabled = false
+        tokenObservation = resources.credentials.$status.dropFirst().receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.applyMapboxStatus() }
         apple.onStatus = { [weak self] message in
             guard let self, !self.showsTerrain, self.selectedStyle == .apple else { return }
             self.status.stringValue = message
@@ -127,6 +133,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     }
 
     func display(_ summary: RouteSummary) {
+        refreshMapbox()
         self.summary = summary
         picker.isEnabled = summary.hasMapContent
         updateControls()
@@ -184,7 +191,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         guard resources.supports(style) else { return }
         let old = selectedStyle
         selectedStyle = style
-        picker.selectItem(withTag: style.rawValue)
+        picker.display(style)
         apple.isHidden = style != .apple
         libre?.isHidden = style == .apple
         status.isHidden = true
@@ -234,7 +241,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
 
     private func displayTerrain(_ summary: RouteSummary) {
         let style = terrainStyle
-        surfacePicker.selectItem(withTag: style.rawValue)
+        surfacePicker.display(style)
         let view = terrainView()
         view.style = style
         view.trace = trace
@@ -250,9 +257,31 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
             view.topAnchor.constraint(equalTo: topAnchor), view.bottomAnchor.constraint(equalTo: bottomAnchor)
         ])
     }
-    @objc private func changeStyle() { select(RouteMapStyle(rawValue: picker.selectedTag()) ?? .apple) }
-    @objc private func changeSurface() {
-        guard let style = RouteMapStyle(rawValue: surfacePicker.selectedTag()), resources.supports(style) else { return }
+    private func refreshMapbox() {
+        resources.credentials.refresh()
+        applyMapboxStatus()
+    }
+
+    private func applyMapboxStatus() {
+        picker.refresh(resources)
+        surfacePicker.refresh(resources)
+        guard !resources.credentials.status.enabled else { return }
+        if terrainStyle.requiresToken {
+            surfacePicker.display(.relief)
+            changeSurface(.relief)
+        }
+        if selectedStyle.requiresToken {
+            if showsTerrain {
+                selectedStyle = .apple
+                picker.display(.apple)
+                libre?.reset()
+                if let summary { apple.display(summary) }
+            } else { select(.apple) }
+        }
+    }
+
+    private func changeSurface(_ style: RouteMapStyle) {
+        guard resources.supports(style) else { return }
         preferredTerrainSurface = style
         terrain?.setTerrainSurface(style)
         updateTraceControls()

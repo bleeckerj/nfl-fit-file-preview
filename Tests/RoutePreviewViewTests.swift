@@ -66,7 +66,9 @@ final class RoutePreviewViewTests: XCTestCase {
         XCTAssertEqual(map.selectedStyle, .apple)
         XCTAssertEqual(map.selectedPitch, 0)
         let picker = map.controls.arrangedSubviews.compactMap { $0 as? NSPopUpButton }.first!
-        XCTAssertEqual(picker.itemTitles, ["Apple Maps", "Relief", "Blackbird", "Satellite"])
+        XCTAssertEqual(Array(picker.itemTitles.prefix(4)), ["Apple Maps", "Relief", "Blackbird", "Satellite"])
+        XCTAssertTrue(picker.item(at: 4)!.isSeparatorItem)
+        XCTAssertEqual(picker.lastItem?.title, "Mapbox Settings…")
         XCTAssertFalse(picker.item(at: 1)!.isEnabled)
         XCTAssertFalse(picker.item(at: 2)!.isEnabled)
         XCTAssertFalse(picker.item(at: 3)!.isEnabled)

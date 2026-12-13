@@ -3,6 +3,7 @@ import AppKit
 
 struct SetupView: View {
     let openRoute: () -> Void
+    let openSettings: () -> Void
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -20,15 +21,16 @@ struct SetupView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text("Enable FIT Route Preview and FIT Route Thumbnails under System Settings → General → Login Items & Extensions → Quick Look. Keep this app in your Applications folder.")
                 .fixedSize(horizontal: false, vertical: true)
-            Text("Files are decoded on your Mac. Apple Maps is the default. Relief uses OpenFreeMap and Mapterhorn. Terrain loads Mapterhorn tiles when selected. Map services receive requests for the viewed area. Finder thumbnails work offline.")
+            Button("Quick Look Extensions…") {
+                guard let url = URL(string: "x-apple.systempreferences:com.apple.ExtensionsPreferences") else { return }
+                NSWorkspace.shared.open(url)
+            }
+            Text("Files are decoded on your Mac. Apple Maps is the default. Relief and Terrain use open map providers. Optional satellite imagery uses Mapbox. Map services receive requests for the viewed area. Finder thumbnails work offline.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
-                Button("Open Extension Settings") {
-                    guard let url = URL(string: "x-apple.systempreferences:com.apple.ExtensionsPreferences") else { return }
-                    NSWorkspace.shared.open(url)
-                }
+                Button("Settings…", action: openSettings)
                 Spacer()
                 Button("Done") { dismiss() }
                 Button("Open Route…", action: openRoute)

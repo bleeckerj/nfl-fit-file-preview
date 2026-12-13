@@ -12,8 +12,8 @@ Use **Background** to switch between **Clouds** (slowly drifting pixel clouds), 
 | --- | --- | --- |
 | Apple Maps | Native MapKit snapshot with locally drawn route and markers; drag, scroll/pinch, zoom buttons, and Fit Route. | No token. Flat overview. |
 | Relief | OpenFreeMap vectors, geographic labels, and Mapterhorn hillshade and terrain. | Public providers. |
-| Blackbird | Monochrome satellite imagery, white labels, building volumes, and a lime route. | Debug public Mapbox token. |
-| Satellite | Color satellite imagery, geographic labels, and a yellow route. | Debug public Mapbox token. |
+| Blackbird | Monochrome satellite imagery, white labels, building volumes, and a lime route. | Verified public Mapbox token. |
+| Satellite | Color satellite imagery, geographic labels, and a yellow route. | Verified public Mapbox token. |
 
 The November 1 development build loaded Apple snapshots and satellite textures for both MapLibre styles at both tilts in a genuine offscreen Quick Look host. The installed build 2 preview was subsequently confirmed working after its FIT type registrations were corrected. See [the current verification status](VERIFICATION.md#current-status--november-1-2026) for evidence and remaining manual coverage.
 
@@ -23,27 +23,19 @@ Blackbird uses Overland Traces' monochrome Mapbox satellite recipe: saturation �
 
 Use Node.js 22 or later and run `npm ci` once in the project folder. MapLibre GL JS 6.10.0 and the resource bundler are pinned in the package lockfile. Xcode and `bash scripts/build.sh` run the same resource build phase. Garmin's native dependencies still use Swift Package Manager.
 
-For Debug development builds, create the ignored file `Configuration/MapLibre.local.json` with a `publicToken` field containing your dedicated public Mapbox token. Use your own `pk.` token with read permissions for satellite imagery. Secret `sk.` tokens are rejected. Do not commit the local configuration or generated resources. Rebuild after changing configuration; Xcode copies the inspectable public token into the extension bundle, and Mapbox requests include it.
+Open **FIT Preview → Settings…** (⌘,) in the installed application. The Map and Terrain menus also have a **Mapbox Settings…** action. If Quick Look cannot open the app, open it from Applications. Use [Mapbox’s token page](https://account.mapbox.com/access-tokens/) to create a public token with satellite imagery access. Enter it in the masked field, choose **Test Connection**, then **Save**. The native downloader tests a single fixed satellite tile. It rejects secret tokens locally.
 
-```json
-{
-  "publicToken": "pk.YOUR_PUBLIC_TOKEN"
-}
-```
+The app and preview extension share a device-local Keychain item. Shared preferences hold verification status, a random identifier and the last successful test time. To switch accounts, test a new token and choose **Replace**. A failed replacement keeps the saved token. **Remove** deletes the local item. Offline and temporary service errors keep the previous verification time. An authentication failure disables imagery until verification succeeds.
 
-Replace the placeholder with the dedicated public token, then build and update the installation:
+Build the installable app with `bash scripts/build-signed.sh Debug` and run `bash scripts/install.sh --update` to replace an existing installation. The ad hoc Xcode build supports the token-free maps. For one-time migration of an existing ignored `Configuration/MapLibre.local.json` file with a `publicToken` field, run this command from the repository root after a signed Debug build.
 
 ```sh
-npm ci
-bash scripts/build.sh
-bash scripts/install.sh --update
+".build/Signed/Debug/current/FIT Preview.app/Contents/MacOS/FIT Preview" --import-development-mapbox < Configuration/MapLibre.local.json
 ```
 
-Close and reopen Quick Look after installing. Debug reads the local token configuration. Release and other non-Debug builds omit it automatically. The local installer checks for a bundled token when the checkout or installed app has Mapbox configured. Public MapLibre-enabled releases require end-user token setup.
+The importer verifies the tile and skips an existing credential. It is absent from Release. The installer never imports automatically. Keep local configuration files and old Debug backups private. Earlier builds embedded tokens in their resources.
 
-Apple Maps, Relief, and Terrain are available without local token configuration. Invalid token configuration fails the build with a message that excludes the supplied value.
-
-The web document uses `https://fit-preview.invalid/` as its local base URL; it is generated and loaded from the bundle, without fetching that address. Provider requests are made by the native helper without a website referrer. Website-restricted tokens may reject these requests. Check the dedicated development token's account access and restrictions; do not widen a production website token automatically. Source recordings are never sent to Mapbox.
+Native Swift adds authorization only to approved satellite requests. WebKit receives availability and sanitized tile templates. The generated web document uses `https://fit-preview.invalid/` as its local base URL. The native downloader sends no website referrer. Website-restricted tokens may reject these requests. Check the dedicated token’s account access and restrictions. Source recordings stay on the Mac.
 
 ## Packaging and privacy
 
@@ -68,15 +60,19 @@ HTTPS GET requests are restricted to the configured Mapbox satellite, OpenFreeMa
 
 ## Acceptance checks
 
-Run `npm test`, `bash scripts/test.sh`, and `bash scripts/build.sh`. On November 1, 16 JavaScript and 69 native tests passed. Native coverage includes bundled-worker startup, route serialization, date-line geometry, empty routes, 25,000 points, provider URL policy, peer-signing requirements, and preferred FIT/GPX identifiers. JavaScript coverage includes style validation, Debug/Release token handling, the hidden-view clock, resource decoding/cancellation, and diagnostic redaction.
+Run `npm test`, `bash scripts/test.sh`, and `bash scripts/build.sh`. On November 1, 16 JavaScript and 69 native tests passed. Native coverage includes bundled-worker startup, route serialization, date-line geometry, empty routes, 25,000 points, provider URL policy, peer-signing requirements, and preferred FIT/GPX identifiers. JavaScript coverage includes style validation, credential-free style URLs, the hidden-view clock, resource decoding/cancellation, and diagnostic redaction.
 
-For an authorized live-provider check in a genuine Quick Look host:
+For a live check, save a working token in Settings and run the signed fixture. Use `--public` for the ad hoc fixture without Mapbox.
 
 ```sh
 bash scripts/verify-quicklook.sh --live-providers
 ```
 
-The isolated fixture checks Apple snapshot completion and actual satellite textures for Blackbird and Satellite at both tilts, using a fixed Central Park route. It runs for 60 seconds offscreen without desktop input and removes its test-only registration afterward. Generated apps, projects, and results stay under ignored `.build/QuickLookVerification`. Add `--reuse-build` to check an already-built signed fixture. The fixture uses a custom `fitmapcheck` document type and synthetic geometry; the separate native type regression checks real FIT/GPX type selection. A browser rendering check alone does not establish Quick Look behavior.
+The signed fixture uses the shared Keychain and preferences. It checks the Settings handoff or the directions in both menus, Apple Maps, Blackbird and Satellite at two tilts, Terrain and PNG export. It uses a synthetic Central Park route and a separate `fitmapcheck` document type. Xcode manages the verification extension’s Developer ID profile.
+
+The script temporarily installs the verification host in a unique folder in `~/Applications`, refreshes Quick Look and runs the preview offscreen for 60 seconds. It unregisters the fixture and moves the copy back to the ignored `.build/QuickLookVerification` folder afterward. Add `--reuse-build` to repeat a check without rebuilding.
+
+To capture Settings at 460 and 530 points with simulated credentials, create `.build/SettingsCheck` and run `bash scripts/test.sh`.
 
 After an explicitly authorized installation, inspect genuine FIT and GPX files in Finder. Verify each style at Flat and 45°, full-route framing, start/finish markers, segment gaps, labels, buildings at close zoom, readable attribution, pan/zoom/rotation, Fit Route, keyboard controls, resizing, rapid file switches, offline status, and recovery. Test both small and large previews. Keep missing-token, rejected-token, and WebKit process-termination checks separate from successful imagery loading.
 
@@ -89,7 +85,7 @@ The rendered status requires a nonempty viewport and at least one loaded satelli
 | Symptom | Check |
 | --- | --- |
 | Generic file icon with no custom overview | Check the installed type declarations and registration using [README troubleshooting](../README.md#generic-file-icon-instead-of-the-route-overview). |
-| Blackbird/Satellite choices disabled | Configure a Debug public token and rebuild; Release intentionally omits local token configuration. |
+| Blackbird/Satellite choices disabled | Check the signed app’s Settings and test your public token. |
 | Route or labels appear over a blank basemap | Confirm the complete current app and embedded helper are installed; inspect `MapImagery` and `MapResources` events. |
 | Status zero or a connection failure | No HTTP response was received. Check provider connectivity and the current helper installation. |
 | HTTP 401/403 | Verify the dedicated public token and provider account restrictions. |

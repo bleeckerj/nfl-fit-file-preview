@@ -3,18 +3,18 @@ import { blackbirdStyle } from './blackbird-style';
 import { reliefStyle } from './relief-style';
 import { SATELLITE_GLYPHS, SATELLITE_LABEL_SOURCE, satelliteLabelSource, satelliteLabelLayers } from './satellite-labels';
 export type MapStyle = 'relief' | 'blackbird' | 'satellite';
-export function mapStyle(id: MapStyle, token: string | null): StyleSpecification {
-  const style: StyleSpecification = id === 'relief' ? reliefStyle() : id === 'blackbird' ? blackbirdStyle(token) : {
+export function mapStyle(id: MapStyle, imagery: boolean): StyleSpecification {
+  const style: StyleSpecification = id === 'relief' ? reliefStyle() : id === 'blackbird' ? blackbirdStyle(imagery) : {
     version: 8, name: 'Satellite', glyphs: SATELLITE_GLYPHS,
-    sources: token ? {
+    sources: imagery ? {
       satellite: { type: 'raster', tileSize: 256,
-        url: `https://api.mapbox.com/v4/mapbox.satellite.json?secure&access_token=${encodeURIComponent(token)}` },
+        url: 'https://api.mapbox.com/v4/mapbox.satellite.json?secure' },
       [SATELLITE_LABEL_SOURCE]: satelliteLabelSource(),
     } : {},
     layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#000000' } },
-      ...(token ? [{ id: 'satellite', type: 'raster' as const, source: 'satellite', paint: { 'raster-fade-duration': 0 } }, ...satelliteLabelLayers()] : [])],
+      ...(imagery ? [{ id: 'satellite', type: 'raster' as const, source: 'satellite', paint: { 'raster-fade-duration': 0 } }, ...satelliteLabelLayers()] : [])],
   };
-  if (token || id === 'relief') {
+  if (imagery || id === 'relief') {
     style.sources['route-terrain'] = { type: 'raster-dem', url: 'https://tiles.mapterhorn.com/tilejson.json',
       encoding: 'terrarium', tileSize: 512,
       attribution: '<a href="https://mapterhorn.com/attribution">© Mapterhorn</a>' };

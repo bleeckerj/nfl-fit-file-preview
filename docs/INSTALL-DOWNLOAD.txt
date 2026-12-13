@@ -4,8 +4,10 @@ Requires macOS 15 or later. Includes Apple silicon and Intel builds.
 
 1. Open the DMG and drag FIT Preview.app into Applications.
 2. Open FIT Preview.app once and leave it installed; it contains the Quick Look extension.
-3. If needed, enable FIT Route Preview in System Settings > General > Login Items & Extensions > Quick Look.
+3. If needed, enable FIT Route Preview and FIT Route Thumbnails in System Settings > General > Login Items & Extensions > Quick Look.
 4. Select a FIT, GPX, TCX, or KML file in Finder and press Space. Press Space again to close the preview.
+
+For optional Blackbird and Satellite imagery, open FIT Preview > Settings and paste a public Mapbox token. Choose Test Connection, then Save. The app stores it in your Mac’s Keychain. Imagery use counts toward your Mapbox account limits. Apple Maps, Relief, basic Terrain and offline thumbnails need no token.
 
 SourceRevision.txt identifies the source included in this download.
 

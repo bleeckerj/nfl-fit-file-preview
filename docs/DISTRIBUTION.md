@@ -2,15 +2,17 @@
 
 ## Current source and existing downloads
 
-The current source is version 1.1, build 4. It includes the interactive chart, both Quick Look extensions, Relief, TCX and KML support, and Terrain with shaded relief and optional satellite imagery. The November 1 development source was version 1.0, build 2.
+The current source is version 1.1, build 5. It includes the interactive chart, both Quick Look extensions, Relief, TCX and KML support, and Terrain with shaded relief and optional satellite imagery. The November 1 development source was version 1.0, build 2.
 
 The newest published prerelease checked on November 1 is [`v1.0.0-preview.2`](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.0.0-preview.2), published October 25 from `e15e726be2be0273481e52719af31b5788b2b5f6`. It adds GPX support to the original FIT implementation. The earlier `v1.0.0-preview.1` uses the FIT-only source. Their DMGs are Developer ID-signed and not notarized. Each release provides `SourceRevision.txt` and `SHA256SUMS.txt` for its exact package. A local rebuild does not replace those downloads.
 
-Release resource builds omit `Configuration/MapLibre.local.json`. Apple Maps, Relief, and Terrain work without a Mapbox token. Blackbird and Satellite use local Debug configuration.
+Apple Maps, Relief and Terrain work without a Mapbox token. Users can enable Blackbird and Satellite in FIT Preview Settings. Neither build configuration embeds a token.
+
+Run `bash scripts/build-signed.sh Release` for a local universal build under `.build/Signed/Release/current`. The script prepares a sandboxed archive and uses Xcode’s automatic Developer ID export with provisioning updates. Xcode needs the configured team’s signing identity and account. Verify embedded profiles and matching Keychain and preferences groups on the app and preview extension. The thumbnail extension and map helper have no access to those groups. Keep the team, identifiers and access groups stable across updates.
 
 ## Prepare a release source snapshot
 
-The DMG packager builds an immutable Git commit and signs the app and disk image with the Developer ID configured in that snapshot's `Configuration/Distribution.xcconfig`. It verifies the Developer ID, team, hardened runtime, secure timestamp, and Apple silicon and Intel slices for the app, extension, and map-resource helper. Signing credentials stay in the macOS keychain.
+The DMG packager builds an immutable Git commit and signs the app and disk image with the Developer ID configured in that snapshot's `Configuration/Distribution.xcconfig`. It verifies the Developer ID, team, hardened runtime, secure timestamp, and Apple silicon and Intel slices for the app, both extensions and map-resource helper. Signing credentials stay in the macOS keychain.
 
 Set the intended bundle version metadata, regenerate the Xcode project, and commit those files together. Choose the resulting full published source SHA for packaging.
 
@@ -67,7 +69,7 @@ xcrun lipo -archs "$distribution_app/Contents/PlugIns/FITQuickLook.appex/Content
 xcrun lipo -archs "$distribution_app/Contents/PlugIns/FITQuickLook.appex/Contents/XPCServices/FITMapResources.xpc/Contents/MacOS/FITMapResources"
 ```
 
-The packager checks all three components for the intended Developer ID team, hardened runtime, timestamp, and advertised architecture slices. Verify the extension's Garmin FIT, OMATA FIT, and GPX declarations, matching bundle build versions, the helper's sandbox/network-client entitlements, and the absence of local token values in the Release configuration.
+The packager checks all four components for the intended Developer ID team, hardened runtime, timestamp, and advertised architecture slices. Verify the extension's Garmin FIT, OMATA FIT, and GPX declarations, matching bundle build versions, the helper's sandbox/network-client entitlements, and the absence of local token values in the Release configuration.
 
 Inspect the mounted DMG and compare its app with the signed Release build. Complete a clean installation on another Mac, lower/uppercase FIT and GPX previews, update registration, map loading, and the [remaining visual checks](VERIFICATION.md#remaining-visual-acceptance). Intel runtime behavior, minimum-supported macOS runtime behavior, and independent clean-install behavior require separate results. Successful packaging and architecture inspection alone do not establish those results.
 

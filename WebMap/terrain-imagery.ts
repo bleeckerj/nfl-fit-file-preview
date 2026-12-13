@@ -22,7 +22,7 @@ export function imageryTilePlan(bounds: TerrainBounds) {
   throw new Error('Imagery extent unavailable.');
 }
 
-export async function loadTerrainImagery(bounds: TerrainBounds, token: string,
+export async function loadTerrainImagery(bounds: TerrainBounds,
   load: (url: string, signal: AbortSignal) => Promise<ArrayBuffer>, signal: AbortSignal) {
   const { zoom, tiles } = imageryTilePlan(bounds);
   const scale = 2 ** zoom;
@@ -34,7 +34,7 @@ export async function loadTerrainImagery(bounds: TerrainBounds, token: string,
   const context = canvas.getContext('2d', { alpha: false });
   if (!context) throw new Error('Imagery could not be decoded.');
   await Promise.all(tiles.map(async ({ x, y, wrappedX }) => {
-    const url = `https://api.mapbox.com/v4/mapbox.satellite/${zoom}/${wrappedX}/${y}@2x.jpg90?access_token=${encodeURIComponent(token)}`;
+    const url = `https://api.mapbox.com/v4/mapbox.satellite/${zoom}/${wrappedX}/${y}@2x.jpg90`;
     const bytes = await load(url, signal);
     const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }));
     try {

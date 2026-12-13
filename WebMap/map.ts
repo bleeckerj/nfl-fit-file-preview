@@ -17,7 +17,7 @@ let workerURL: string | undefined;
 let markers: ml.Marker[] = [];
 let cursorMarker: ml.Marker | undefined;
 let generation = 0;
-let latest: { route: RoutePayload; pitch: number; token: string | null; stroke: TraceStroke } | undefined;
+let latest: { route: RoutePayload; pitch: number; imagery: boolean; stroke: TraceStroke } | undefined;
 let failedSources = new Set<string>();
 let failures: MapFailure[] = [];
 let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -107,14 +107,14 @@ function overlay() {
     markers.push(marker);
   }
 }
-function display(route: RoutePayload, style: MapStyle, pitch: number, token: string | null, request: number, stroke: TraceStroke) {
+function display(route: RoutePayload, style: MapStyle, pitch: number, imagery: boolean, request: number, stroke: TraceStroke) {
   const previous = map ? { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() } : undefined;
   const sameRoute = latest && JSON.stringify(latest.route) === JSON.stringify(route);
-  clear(); generation = request; latest = { route, pitch, token, stroke }; failedSources.clear(); failures = [];
+  clear(); generation = request; latest = { route, pitch, imagery, stroke }; failedSources.clear(); failures = [];
   try {
     workerURL = URL.createObjectURL(new Blob([MAP_WORKER_CODE], { type: 'text/javascript' }));
     ml.setWorkerUrl(workerURL);
-    map = new ml.Map({ container: 'map', style: mapStyle(style, token),
+    map = new ml.Map({ container: 'map', style: mapStyle(style, imagery),
       center: route.bounds[0] as [number, number], zoom: 1, pitch, maxPitch: MAX_PITCH,
       attributionControl: { compact: false },
       transformRequest: url => ({ url: resources.address(url), referrerPolicy: 'no-referrer' }),
@@ -127,7 +127,7 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, token: str
     });
     map.addControl(new ml.NavigationControl({ visualizePitch: true }), 'top-right');
     map.on('movestart', event => { if (event.originalEvent) overview = false; });
-    if (token) map.addControl({ onAdd() {
+    if (imagery) map.addControl({ onAdd() {
       const link = document.createElement('a'); link.className = 'mapbox-logo';
       link.href = 'https://www.mapbox.com/'; link.setAttribute('aria-label', 'Mapbox');
       link.append((document.getElementById('mapbox-logo') as HTMLTemplateElement).content.cloneNode(true));
@@ -141,7 +141,7 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, token: str
     });
     map.on('idle', () => {
       if (request !== generation || failedSources.size > 0) return;
-      if (!map?.getLayer('route-line') || (token && !hasImagery(rasterState(map)))) return;
+      if (!map?.getLayer('route-line') || (imagery && !hasImagery(rasterState(map)))) return;
       clearTimeout(timeout); report('rendered');
     });
     map.on('sourcedata', e => {
@@ -164,7 +164,7 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, token: str
     if (!current) throw Error('Loading');
     return captureMap(current, markers, width, height, () => current === map && request === generation &&
       styleReady && failedSources.size === 0 && !!current.getLayer('route-line') &&
-      (!latest?.token || hasImagery(rasterState(current))));
+      (!latest?.imagery || hasImagery(rasterState(current))));
   },
   display, fit, cursor,
   trace(stroke: TraceStroke, request: number) {

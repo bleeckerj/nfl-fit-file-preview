@@ -29,7 +29,7 @@ The current source includes the interactive chart, Finder thumbnails, Relief, TC
 | --- | --- |
 | **Geographic route overview** | Frames the complete recorded route with margin, including routes crossing the international date line. |
 | **Interactive map** | Pan and zoom. In Relief, adjust tilt or rotation, hide place names, and orbit a pinned chart point. **Fit Route** restores the flat, north-up overview. |
-| **Basemap choices** | Apple Maps and public Relief. Configured Debug builds also offer Blackbird and Satellite. |
+| **Basemap choices** | Apple Maps and public Relief. Verify your own Mapbox public token in Settings to enable Blackbird and Satellite. |
 | **File compatibility** | FIT activities and courses, GPX tracks and routes, TCX v2 recorded activities, and KML lines and named placemarks. |
 | **Start and finish** | Markers identify the first and last valid GPS positions. |
 | **Recorded summary** | Shows available date, distance, and time. GPX distance is approximate and GPX duration is labeled Elapsed. |
@@ -52,10 +52,11 @@ The current fixes are available in the development source described above. Build
 - Xcode with Swift 6 package support; development was verified with Xcode 27 on macOS 27.0.1.
 - Node.js 22 or later and `npm ci` for the bundled MapLibre resources.
 - Network access for initial dependency downloads and map imagery.
+- The signed installer requires the project’s Developer ID identity and a provisioned Xcode account. For local development without that identity, run `bash scripts/build.sh` to build an ad hoc app with token-free maps.
 
 ```sh
 npm ci
-bash scripts/build.sh
+bash scripts/build-signed.sh Debug
 bash scripts/install.sh
 ```
 
@@ -78,6 +79,17 @@ To install a downloaded version, open the DMG, drag **FIT Preview.app** into **A
 
 If Finder shows a generic file icon, use [the troubleshooting steps below](#troubleshooting). The current extension recognizes both Garmin and OMATA FIT identifiers.
 
+### Enable Blackbird and Satellite
+
+Open **FIT Preview → Settings…** (⌘,) or choose **Mapbox Settings…** from the Map or Terrain menu. If Finder blocks the shortcut, open FIT Preview from Applications. macOS System Settings controls whether Quick Look extensions are enabled.
+
+1. Use **Get a Mapbox token** to create a public token on your account. Imagery use counts toward your Mapbox limits.
+2. Paste the token in the masked field. **Test Connection** checks a fixed satellite tile without sending your route. Choose **Save** after the test succeeds.
+3. Look for **Mapbox verified** in either menu. You can quit FIT Preview and continue in Finder.
+4. To change the saved token, test a new one and choose **Replace**. A failed test leaves the previous token intact. **Remove** deletes the local copy. Revoke the token separately in your Mapbox account if needed.
+
+**Support FIT Preview** includes an optional Ko-fi link and a project link. Both open in your default browser. All features work independently of tips.
+
 ### Frame a map or terrain model and save a PNG
 
 In Finder, press Space on a route file and select **Frame & Save**. You can also choose **Open With → FIT Preview** or launch FIT Preview and press **Command-O**. Opening a file in the app takes you directly to the editor.
@@ -91,11 +103,11 @@ In Finder, press Space on a route file and select **Frame & Save**. You can also
 ### Install a rebuilt version
 
 ```sh
-bash scripts/build.sh
+bash scripts/build-signed.sh Debug
 bash scripts/install.sh --update
 ```
 
-The installer stages and verifies the new app, saves the previous FIT Preview build under `.build/PreviousInstalls`, and unregisters competing copies from this project's build folders. It registers the installed app last so its file-type declarations survive cleanup, enables the extension, and resets Quick Look. Close and reopen Quick Look after updating. Build 2 is recorded explicitly in the app, extension, and helper metadata.
+The installer stages and verifies the new app, saves the previous FIT Preview build under `.build/PreviousInstalls`, and unregisters competing copies from this project's build folders. It registers the installed app last so its file-type declarations survive cleanup, enables the extension, and resets Quick Look. Close and reopen Quick Look after updating.
 
 Apple Maps uses MapKit snapshots with route overlays, drag-to-pan, scroll/pinch zoom, and zoom buttons. The sandboxed map helper renders the snapshots because Quick Look can deny access to [MapKit tile resources](https://developer.apple.com/forums/thread/766615). MapLibre uses the same helper to load its map resources and a fallback rendering clock for Quick Look views that WebKit treats as hidden.
 
@@ -105,7 +117,7 @@ Apple Maps uses MapKit snapshots with route overlays, drag-to-pan, scroll/pinch 
 
 - **Local file decoding.** The source recording is opened read-only and is not uploaded.
 - **Network basemap.** Apple Maps requests imagery from Apple. Optional MapLibre views request imagery from Mapbox, labels and buildings from OpenFreeMap, and terrain from Mapterhorn. Map-service requests can identify the geographic area being viewed.
-- **No account or backend.** Apple Maps requires no login or API key. Blackbird and Satellite require a public Mapbox token configured at build time. Neither renderer requests the Mac's current location.
+- **Optional Mapbox account.** Apple Maps, Relief, basic Terrain and offline thumbnails need no token. The app and preview extension share the verified public token through the Mac’s Keychain. Native networking adds it to Mapbox requests. The map views never request your Mac’s current location.
 - **Bounded file size.** Source recordings over 100 MB are rejected.
 
 Activity time uses complete FIT session timer totals. When those are unavailable, complete session elapsed totals are labeled **Elapsed**. Large gaps between record timestamps are never interpreted as activity time. Missing summary fields remain absent; course files without sessions can use their recorded distance field.
@@ -191,7 +203,7 @@ The optional recording argument copies the file into ignored `.build/Verificatio
 | Live offscreen Quick Look renderer | Apple snapshot completed; Blackbird and Satellite loaded satellite textures at Flat and 45°, with no source failures. |
 | Installed Finder preview | User confirmed working after the build 2 file-type and registration correction. |
 
-To repeat the live renderer check with authorized provider access and a configured Debug token:
+To repeat the live renderer check with authorized provider access and a verified token in Keychain, run the signed fixture.
 
 ```sh
 bash scripts/verify-quicklook.sh --live-providers
@@ -219,7 +231,7 @@ The active registration should point to the installed app, normally `~/Applicati
 
 ### Route and statistics appear, but imagery is blank
 
-All three basemaps use the embedded `FITMapResources.xpc` helper. Install the complete app bundle, including that helper. Disabled MapLibre choices indicate missing Debug token configuration or a Release build that omits local credentials. A numeric status of zero in diagnostics means no HTTP response. HTTP 401 or 403 means the provider rejected the request. See [map configuration and diagnostics](docs/MAPLIBRE.md#loading-diagnostics).
+In Quick Look, the basemaps use the embedded `FITMapResources.xpc` helper. Install the complete app bundle, including that helper. If Blackbird or Satellite is disabled, check **FIT Preview → Settings…**. A numeric status of zero in diagnostics means no HTTP response. HTTP 401 or 403 means the provider rejected the request. See [map configuration and diagnostics](docs/MAPLIBRE.md#loading-diagnostics).
 
 ```sh
 log show --last 10m --style compact --predicate 'subsystem == "com.nearfuturelaboratory.fitpreview" AND (category == "PreviewLifecycle" OR category == "MapImagery" OR category == "MapResources")'
@@ -229,7 +241,7 @@ Imagery failures leave locally decoded statistics available. Use **Fit Route** t
 
 ## Release preparation
 
-The local Debug build uses an ad hoc signature. The existing universal prerelease uses Developer ID signing. The app, extension, and map-resource helper are sandboxed. Release builds omit the local Mapbox token; MapLibre-enabled public distribution still needs end-user token setup. The [distribution guide](docs/DISTRIBUTION.md) describes immutable source snapshots, Node dependency preparation, all three signed components, packaging, and checksums.
+The signed Debug and Release builds use Developer ID profiles for shared Keychain access. The app, both extensions and the map helper are sandboxed. No build copies the local token into the bundle. The [distribution guide](docs/DISTRIBUTION.md) describes immutable source snapshots, Node dependency preparation, all four signed components, packaging, and checksums.
 
 A notarized release still needs:
 

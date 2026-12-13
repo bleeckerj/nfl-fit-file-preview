@@ -3,15 +3,32 @@ import AppKit
 import UniformTypeIdentifiers
 
 @main
+enum FITPreviewMain {
+    @MainActor static func main() {
+        #if DEBUG
+        if CommandLine.arguments.dropFirst().elementsEqual(["--import-development-mapbox"]) {
+            Task { @MainActor in
+                exit(await DevelopmentMapbox.importIfMissing())
+            }
+            dispatchMain()
+        }
+        #endif
+        FITPreviewApp.main()
+    }
+}
+
 struct FITPreviewApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
         Window("FIT Preview", id: "setup") {
-            SetupView(openRoute: delegate.chooseRoute)
+            SetupView(openRoute: delegate.chooseRoute, openSettings: delegate.showSettings)
         }
         .windowResizability(.contentSize)
         .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…", action: delegate.showSettings).keyboardShortcut(",", modifiers: .command)
+            }
             CommandGroup(replacing: .newItem) {
                 Button("Open…", action: delegate.chooseRoute).keyboardShortcut("o")
             }
@@ -22,6 +39,32 @@ struct FITPreviewApp: App {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var windows: [NSWindow: Task<Void, Never>] = [:]
+    private var settingsWindow: NSWindow?
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        NotificationCenter.default.addObserver(self, selector: #selector(showSettings),
+            name: MapboxSettingsLink.request, object: nil)
+    }
+
+    @objc func showSettings() {
+        if let settingsWindow {
+            settingsWindow.makeKeyAndOrderFront(nil)
+            return
+        }
+        let model = MapboxSettingsModel(store: .shared)
+        let controller = NSHostingController(rootView: SettingsView(model: model))
+        let window = NSWindow(contentViewController: controller)
+        window.title = "FIT Preview Settings"
+        window.styleMask = [.titled, .closable, .resizable]
+        window.isReleasedWhenClosed = false
+        window.delegate = self
+        window.setContentSize(NSSize(width: 530, height: 525))
+        window.contentMinSize = NSSize(width: 460, height: 525)
+        window.contentMaxSize = NSSize(width: 640, height: 525)
+        window.center()
+        settingsWindow = window
+        window.makeKeyAndOrderFront(nil)
+    }
 
     func chooseRoute() {
         let panel = NSOpenPanel()
@@ -34,9 +77,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
-    func application(_ sender: NSApplication, openFiles filenames: [String]) {
-        for path in filenames { show(URL(fileURLWithPath: path)) }
-        sender.reply(toOpenOrPrint: .success)
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            if url == MapboxSettingsLink.url { showSettings() }
+            else if url.isFileURL { show(url) }
+        }
     }
 
     private func show(_ url: URL) {
@@ -66,6 +111,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
-        if let window = notification.object as? NSWindow { windows.removeValue(forKey: window)?.cancel() }
+        if let window = notification.object as? NSWindow {
+            if window === settingsWindow { settingsWindow = nil }
+            windows.removeValue(forKey: window)?.cancel()
+        }
     }
 }

@@ -54,9 +54,9 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
     // Allows a network-free worker/geometry test without a provider credential.
     var allowsUnconfiguredMap = false
 
-    init(resources: MapLibreResources = MapLibreResources(), configuration: WKWebViewConfiguration? = nil,
+    init(resources: MapLibreResources? = nil, configuration: WKWebViewConfiguration? = nil,
          rendersTerrain: Bool = false) {
-        self.resources = resources
+        self.resources = resources ?? MapLibreResources()
         self.suppliedConfiguration = configuration
         self.rendersTerrain = rendersTerrain
         super.init(frame: .zero)
@@ -70,7 +70,7 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         failureMessage = nil
         loggedFailures = 0
         guard (rendersTerrain ? resources.supports(.relief) : resources.supports(style)) || allowsUnconfiguredMap else {
-            onStatus?("Configure a public Mapbox token to use Blackbird or Satellite. Select Apple Maps to continue.")
+            onStatus?("Open FIT Preview → Settings… to verify your Mapbox token.")
             return
         }
         onStatus?(rendersTerrain ? "Loading terrain…" : "Loading map…")
@@ -88,7 +88,7 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         let relay = MapStatusRelay(owner: self)
         self.relay = relay
         configuration.userContentController.add(relay, name: "mapStatus")
-        let bridge = MapResourceBridge(bundle: Bundle(for: MapLibreRouteMapView.self))
+        let bridge = MapResourceBridge(bundle: Bundle(for: MapLibreRouteMapView.self), credentials: resources.credentials)
         resourceBridge = bridge
         if let bridge { configuration.userContentController.add(bridge, name: "mapResource") }
         let web = WKWebView(frame: bounds, configuration: configuration)
@@ -111,14 +111,14 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
     private func sendRoute() {
         guard let summary, let payload = MapLibreRoutePayload(summary, includingPlacemarks: !rendersTerrain) else { return }
         let route = (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(payload))) ?? [:]
-        let token = style.requiresToken && !allowsUnconfiguredMap ? resources.token : nil
+        let imagery = style.requiresToken && !allowsUnconfiguredMap && resources.credentials.status.enabled
         if rendersTerrain {
             web?.callAsyncJavaScript("""
-                window.routeTerrain.display(route, height, style, token, generation, stroke, background, active);
+                window.routeTerrain.display(route, height, style, imagery, generation, stroke, background, active);
                 window.routeTerrain.cursor(cursor, generation);
                 """, arguments: ["route": route, "height": terrainHeight, "style": style.identifier,
                                  "background": terrainBackground.rawValue, "active": terrainActive, "stroke": stroke,
-                                 "token": token as Any? ?? NSNull(),
+                                 "imagery": imagery,
                                  "cursor": coordinateArgument(cursor), "generation": generation],
                 in: nil, in: .page) { [weak self, generation] result in
                     if case .failure = result, self?.generation == generation { self?.showFailure() }
@@ -126,14 +126,14 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
             return
         }
         let script = """
-            window.routeMap.display(route, style, pitch, token, generation, stroke);
+            window.routeMap.display(route, style, pitch, imagery, generation, stroke);
             window.routeMap.cursor(cursor, generation);
             window.routeMap.placeNames(labels);
             window.routeMap.orbit(orbit);
             """
         web?.callAsyncJavaScript(script,
             arguments: ["route": route, "stroke": stroke,
-                        "style": style.identifier, "pitch": pitch, "token": token as Any? ?? NSNull(),
+                        "style": style.identifier, "pitch": pitch, "imagery": imagery,
                         "cursor": coordinateArgument(cursor), "orbit": coordinateArgument(orbitPoint),
                         "labels": showsPlaceNames, "generation": generation], in: nil, in: .page) { [weak self, generation] result in
             guard let self, self.generation == generation else { return }
@@ -215,9 +215,9 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         self.style = style
         guard rendersTerrain, ready else { return }
         updateTrace()
-        let token = style.requiresToken ? resources.token : nil
-        web?.callAsyncJavaScript("window.routeTerrain.surface(style, token, generation)",
-                                 arguments: ["style": style.identifier, "token": token as Any? ?? NSNull(), "generation": generation],
+        let imagery = style.requiresToken && resources.credentials.status.enabled
+        web?.callAsyncJavaScript("window.routeTerrain.surface(style, imagery, generation)",
+                                 arguments: ["style": style.identifier, "imagery": imagery, "generation": generation],
                                  in: nil, in: .page, completionHandler: nil)
     }
 
@@ -329,7 +329,6 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         loadTimeout?.cancel()
         web?.configuration.userContentController.removeScriptMessageHandler(forName: "mapStatus")
         web?.configuration.userContentController.removeScriptMessageHandler(forName: "mapResource")
-        resourceBridge?.invalidate()
         web?.stopLoading()
     }
 }

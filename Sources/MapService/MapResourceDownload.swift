@@ -29,7 +29,13 @@ final class MapResourceDownload: NSObject, URLSessionDataDelegate {
 
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
-        completionHandler(request.url.map(MapResourcePolicy.allows) == true ? request : nil)
+        guard let destination = request.url, MapResourcePolicy.allows(destination),
+              let original = task.originalRequest?.url,
+              MapboxRequest.isSatellite(original) == MapboxRequest.isSatellite(destination) else {
+            completionHandler(nil)
+            return
+        }
+        completionHandler(request)
     }
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,

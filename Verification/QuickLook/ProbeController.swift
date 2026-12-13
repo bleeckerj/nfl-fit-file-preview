@@ -27,10 +27,20 @@ final class ProbeController: NSViewController, @preconcurrency QLPreviewingContr
             handler(NSError(domain: "MapVerification", code: 1)); return
         }
         runID = String(identifier)
+        (view as! RoutePreviewView).display(summary)
         if options?.dropFirst().first == "--live-providers" {
             cases += [(.blackbird, 0), (.blackbird, 45), (.satellite, 0), (.satellite, 45)]
+            let store = MapboxStore.shared
+            if store.activeToken != nil,
+               UserDefaults(suiteName: MapboxKeychain.preferencesGroup)?.data(forKey: "mapboxVerification") != nil {
+                report("shared-keychain-and-preferences PASS")
+            } else { report("shared-keychain-and-preferences FAIL") }
+            MapboxSettingsLink.openContainer(identifier: "com.nearfuturelaboratory.fitpreview.mapcheck",
+                link: URL(string: "fitpreview-mapcheck://settings/\(runID)")!, activate: false) { [weak self] in
+                self?.report("settings-handoff blocked")
+                self?.checkSettingsFallback()
+            }
         }
-        (view as! RoutePreviewView).display(summary)
         guard let container = descendants(view).compactMap({ $0 as? RouteMapContainer }).first,
               let apple = descendants(view).compactMap({ $0 as? RouteMapView }).first else {
             report("setup FAIL"); handler(nil); return
@@ -53,6 +63,29 @@ final class ProbeController: NSViewController, @preconcurrency QLPreviewingContr
         }
         report("started fixed-public-route")
         handler(nil)
+    }
+
+    private func checkSettingsFallback() {
+        // The test host has a separate identifier. Both production actions must show the directions.
+        guard let container = descendants(view).compactMap({ $0 as? RouteMapContainer }).first else {
+            report("settings-fallback FAIL no-container"); return
+        }
+        let menus = descendants(container.controls).compactMap { $0 as? MapStylePicker }
+        guard menus.count == 2 else { report("settings-fallback FAIL no-menus"); return }
+        for menu in menus {
+            let selected = menu.selectedTag()
+            guard menu.itemTitles.contains("Mapbox verified"),
+                  menu.item(withTitle: "Blackbird")?.isEnabled == true,
+                  menu.item(withTitle: "Satellite")?.isEnabled == true else {
+                report("settings-fallback FAIL status"); return
+            }
+            menu.selectItem(withTitle: "Mapbox Settings…")
+            guard menu.sendAction(menu.action, to: menu.target), menu.selectedTag() == selected,
+                  descendants(container).contains(where: {
+                      ($0 as? NSTextField)?.stringValue == MapboxSettingsLink.directions && !$0.isHidden
+                  }) else { report("settings-fallback FAIL directions"); return }
+        }
+        report("settings-fallback PASS")
     }
 
     private static func parkSamples(in image: NSImage) -> Int {

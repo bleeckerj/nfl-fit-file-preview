@@ -1,21 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source_app="$PWD/.build/DerivedData/Build/Products/Debug/FIT Preview.app"
+source_app="$PWD/.build/Signed/Debug/current/FIT Preview.app"
 target_app="$HOME/Applications/FIT Preview.app"
 extensions=(FITQuickLook FITThumbnails)
 extension_ids=(com.nearfuturelaboratory.fitpreview.quicklook com.nearfuturelaboratory.fitpreview.thumbnails)
 lsregister='/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
-configuration_resource='Contents/PlugIns/FITQuickLook.appex/Contents/Resources/MapLibreConfiguration.json'
-
-has_mapbox_token() {
-  local token
-  token=$(/usr/bin/plutil -extract publicToken raw -o - "$1" 2>/dev/null) || return 1
-  [[ "$token" =~ ^pk\.[A-Za-z0-9._-]+$ ]]
-}
-
 if [[ ! -d "$source_app" ]]; then
-  printf 'Build first with bash scripts/build.sh\n' >&2
+  printf 'Build first with bash scripts/build-signed.sh\n' >&2
   exit 1
 fi
 if [[ -e "$target_app" ]]; then
@@ -29,12 +21,11 @@ if [[ -e "$target_app" ]]; then
     exit 1
   fi
 fi
-if [[ -f Configuration/MapLibre.local.json ]] || has_mapbox_token "$target_app/$configuration_resource"; then
-  if ! has_mapbox_token "$source_app/$configuration_resource"; then
-    printf 'This build would disable Blackbird and Satellite. Rebuild with the local Mapbox configuration before installing.\n' >&2
-    exit 1
-  fi
-fi
+for component in "$source_app" "$source_app/Contents/PlugIns/FITQuickLook.appex"; do
+  test -f "$component/Contents/embedded.provisionprofile"
+  entitlements=$(codesign -d --entitlements - "$component" 2>/dev/null)
+  grep -Fq '9DCTLJ9BY7.com.nearfuturelaboratory.fitpreview.mapbox' <<< "$entitlements"
+done
 codesign --verify --deep --strict "$source_app"
 mkdir -p "$HOME/Applications"
 staging=$(mktemp -d "$HOME/Applications/.fit-preview-install.XXXXXX")

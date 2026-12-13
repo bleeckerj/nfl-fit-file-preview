@@ -2,15 +2,18 @@ import Foundation
 import WebKit
 import OSLog
 
+@MainActor
 final class MapResourceBridge: NSObject, WKScriptMessageHandler {
     private weak var web: WKWebView?
     private let connection: MapResourceConnection
+    private let credentials: MapboxStore
     private var pending = Set<String>()
     private var loggedConnectionFailure = false
 
-    init?(bundle: Bundle) {
+    init?(bundle: Bundle, credentials: MapboxStore) {
         guard let connection = MapResourceConnection.connect(from: bundle) else { return nil }
         self.connection = connection
+        self.credentials = credentials
         super.init()
     }
 
@@ -30,6 +33,17 @@ final class MapResourceBridge: NSObject, WKScriptMessageHandler {
             respond(id, data: nil, status: 0, code: NSURLErrorUnsupportedURL)
             return
         }
+        let satellite = MapboxRequest.isSatellite(url)
+        let metadata = satellite && url.path.hasSuffix(".json")
+        let request: URL
+        let credentialID = credentials.credentialID
+        if satellite {
+            guard let token = credentials.activeToken, let authorized = MapboxRequest.authorize(url, token: token) else {
+                respond(id, data: nil, status: 401, code: NSURLErrorUserAuthenticationRequired)
+                return
+            }
+            request = authorized
+        } else { request = url }
         pending.insert(id)
         let proxy = connection.remoteObjectProxyWithErrorHandler { [weak self] error in
             DispatchQueue.main.async {
@@ -41,8 +55,20 @@ final class MapResourceBridge: NSObject, WKScriptMessageHandler {
                 self.finish(id, data: nil, status: 0, code: NSURLErrorCannotConnectToHost)
             }
         } as? MapResourceProtocol
-        proxy?.fetch(address, requestID: id) { [weak self] data, status, code in
-            DispatchQueue.main.async { self?.finish(id, data: data, status: status, code: code) }
+        proxy?.fetch(request.absoluteString, requestID: id) { [weak self] data, status, code in
+            let payload = metadata ? data.flatMap(MapboxRequest.publicMetadata) : data
+            DispatchQueue.main.async {
+                guard let self, self.pending.contains(id) else { return }
+                self.finish(id, data: payload, status: status, code: code)
+                if satellite, let credentialID, credentialID == self.credentials.credentialID {
+                    if status == 401 || status == 403 || status == 429 {
+                        self.credentials.report(.response(data: nil, status: status, code: code), for: credentialID)
+                    } else if status == 200, !metadata, payload != nil, self.credentials.status.enabled,
+                              self.credentials.status.check != .verified {
+                        self.credentials.report(.verified, for: credentialID)
+                    }
+                }
+            }
         }
     }
 

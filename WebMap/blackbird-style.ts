@@ -17,18 +17,18 @@ export function blackbirdLabels(): SymbolLayerSpecification[] {
 }
 
 /** Reproduces Field Trace's raster treatment and adds neutral building volumes. */
-export function blackbirdStyle(token: string | null): StyleSpecification {
+export function blackbirdStyle(imagery: boolean): StyleSpecification {
   return {
     version: 8, name: 'Blackbird', glyphs: SATELLITE_GLYPHS,
     light: { anchor: 'map', color: '#ffffff', intensity: 0.35, position: [1.15, 210, 40] },
-    sources: token ? {
+    sources: imagery ? {
       satellite: { type: 'raster', tileSize: 256,
-        url: `https://api.mapbox.com/v4/mapbox.satellite.json?secure&access_token=${encodeURIComponent(token)}` },
+        url: 'https://api.mapbox.com/v4/mapbox.satellite.json?secure' },
       [SATELLITE_LABEL_SOURCE]: satelliteLabelSource(),
     } : {},
     layers: [
       { id: 'background', type: 'background', paint: { 'background-color': '#000000' } },
-      ...(token ? [
+      ...(imagery ? [
         { id: 'satellite', type: 'raster' as const, source: 'satellite',
           paint: { 'raster-saturation': -1, 'raster-contrast': 0.15, 'raster-fade-duration': 0 } },
         buildingLayer(SATELLITE_LABEL_SOURCE), ...blackbirdLabels(),

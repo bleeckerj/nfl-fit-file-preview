@@ -25,6 +25,10 @@ targets:
       path: ../../.build/QuickLookVerification/Host-Info.plist
       properties:
         NSPrincipalClass: NSApplication
+        LSUIElement: true
+        CFBundleURLTypes:
+          - CFBundleURLName: com.nearfuturelaboratory.fitpreview.mapcheck.settings
+            CFBundleURLSchemes: [fitpreview-mapcheck]
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: com.nearfuturelaboratory.fitpreview.mapcheck.document
             UTTypeConformsTo: [public.data]

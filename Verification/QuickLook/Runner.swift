@@ -1,5 +1,6 @@
 import AppKit
 import QuickLookUI
+import UniformTypeIdentifiers
 
 let app = NSApplication.shared
 app.setActivationPolicy(.prohibited)
@@ -12,7 +13,9 @@ let preview = QLPreviewView(frame: NSRect(x: 0, y: 0, width: 900, height: 620), 
 preview.shouldCloseWithWindow = false
 window.contentView = preview
 window.orderBack(nil)
-preview.previewItem = URL(fileURLWithPath: CommandLine.arguments[1]) as NSURL
+let file = URL(fileURLWithPath: CommandLine.arguments[1])
+print("Quick Look content type: \(UTType(filenameExtension: file.pathExtension)?.identifier ?? "unknown")")
+preview.previewItem = file as NSURL
 preview.refreshPreviewItem()
 print("Offscreen Quick Look verification started; no desktop input is used.")
 fflush(stdout)

@@ -1,10 +1,8 @@
 import { build } from 'esbuild';
-import { readFile, mkdir, writeFile, readdir, copyFile } from 'node:fs/promises';
+import { readFile, mkdir, writeFile, readdir, copyFile, rm } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
-import { readConfiguration } from './maplibre-config.mjs';
 const root = resolve(import.meta.dirname, '..');
 const output = process.argv[2] || join(root, '.build/MapLibre');
-const config = readConfiguration(join(root, 'Configuration/MapLibre.local.json'), process.argv[3] || 'Debug');
 const worker = await build({ entryPoints: [join(root, 'node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs')],
   bundle: true, format: 'esm', minify: true, write: false, legalComments: 'inline' });
 const app = await build({ entryPoints: [join(root, 'WebMap/map.ts')], bundle: true,
@@ -40,8 +38,9 @@ html,body,#map{background:#000}
 <a href="https://www.maxar.com/">© Maxar</a> · </span><a href="https://mapterhorn.com/attribution">© Mapterhorn</a></div></div>
 <template id="mapbox-logo">${logo}</template><script>${script}</script></body></html>`;
 await mkdir(output, { recursive: true });
+// Clean up the former Debug resource in incremental builds.
+await rm(join(output, 'MapLibreConfiguration.json'), { force: true });
 await writeFile(join(output, 'MapLibre.html'), html);
-await writeFile(join(output, 'MapLibreConfiguration.json'), JSON.stringify(config));
 await copyFile(join(root, 'node_modules/maplibre-gl/LICENSE.txt'), join(output, 'MapLibre-LICENSE.txt'));
 const licenses = join(output, 'MapLibreLicenses');
 await mkdir(licenses, { recursive: true });
@@ -53,4 +52,4 @@ for (const path of Object.keys(lock.packages).filter(p => p.startsWith('node_mod
     try { await copyFile(join(root, path, name), join(licenses, path.replaceAll('/', '_') + '-' + name)); } catch { /* Some packages use a license directory. */ }
   }
 }
-console.log('Bundled MapLibre 6.10.0, worker, styles, logo, and local configuration.');
+console.log('Bundled MapLibre 6.10.0, worker, styles and logo.');

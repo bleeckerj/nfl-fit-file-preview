@@ -30,11 +30,8 @@ if [[ -z "$identity" || -z "$team" ]]; then
   printf 'Distribution signing identity or team is missing.\n' >&2
   exit 1
 fi
-xcodebuild build -project "$source_root/FITPreview.xcodeproj" -scheme FITPreview -configuration Release \
-  -xcconfig "$signing_config" \
-  -destination 'generic/platform=macOS' -derivedDataPath .build/DistributionDerivedData \
-  -clonedSourcePackagesDirPath "$PWD/.build/SourcePackages"
-source_app="$PWD/.build/DistributionDerivedData/Build/Products/Release/FIT Preview.app"
+bash "$source_root/scripts/build-signed.sh" Release "$PWD/.build/DistributionDerivedData" "$PWD/.build/SourcePackages"
+source_app="$PWD/.build/DistributionDerivedData/current/FIT Preview.app"
 extension="$source_app/Contents/PlugIns/FITQuickLook.appex"
 thumbnails="$source_app/Contents/PlugIns/FITThumbnails.appex"
 helper="$extension/Contents/XPCServices/FITMapResources.xpc"
