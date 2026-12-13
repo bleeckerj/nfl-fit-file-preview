@@ -16,7 +16,10 @@ enum RouteMapStyle: Int, CaseIterable {
 
 struct MapLibreResources {
     let bundle: Bundle
-    init(bundle: Bundle = Bundle(for: MapLibreRouteMapView.self)) { self.bundle = bundle }
+    init(bundle: Bundle = Bundle(for: MapLibreRouteMapView.self)) {
+        let plugin = bundle.builtInPlugInsURL?.appendingPathComponent("FITQuickLook.appex")
+        self.bundle = plugin.flatMap(Bundle.init(url:)) ?? bundle
+    }
     var html: String? {
         guard let url = bundle.url(forResource: "MapLibre", withExtension: "html") else { return nil }
         return try? String(contentsOf: url, encoding: .utf8)

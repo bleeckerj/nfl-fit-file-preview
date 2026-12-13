@@ -140,6 +140,16 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         updatePitch(0)
         if selectedStyle == .apple { apple.fitRoute() } else { libre?.fitRoute() }
     }
+    func capture(size: CGSize) async throws -> NSImage {
+        if !showsTerrain && selectedStyle == .apple { return try apple.capture(size: size) }
+        guard let view = showsTerrain ? terrain : libre else { throw FrameError.loading }
+        let image = try await view.capture(size: size)
+        guard !view.isHidden else { throw FrameError.changed }
+        return image
+    }
+
+    func rotateTerrain(_ degrees: Int) { terrain?.rotate(degrees) }
+    func setExportSize(_ size: CGSize?) { apple.exportSize = size }
     func setCursor(_ coordinate: RouteCoordinate?) {
         cursor = coordinate
         if showsTerrain { terrain?.setCursor(coordinate) }

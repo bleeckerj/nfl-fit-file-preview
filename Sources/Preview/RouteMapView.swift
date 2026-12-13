@@ -10,6 +10,10 @@ final class RouteMapView: NSView, RouteMapRenderer {
     private let client = AppleMapSnapshotClient()
     private(set) var viewport: MKMapRect?
     private var isOverview = true
+    var exportSize: CGSize? {
+        didSet { if oldValue != exportSize { scheduleRender() } }
+    }
+    private var snapshotReady = false
     private var pendingRender: DispatchWorkItem?
     private var loadTimeout: DispatchWorkItem?
     private var lastSize = NSSize.zero
@@ -93,7 +97,21 @@ final class RouteMapView: NSView, RouteMapRenderer {
         let projection = snapshot?.projection ?? .fitted(to: viewport)
         RouteSnapshotDrawing.draw(summary, projection: projection, viewport: viewport, in: bounds, cursor: cursor)
     }
+    func capture(size: CGSize) throws -> NSImage {
+        guard snapshotReady, let summary, let snapshot, let snapshotViewport,
+              bounds.width > 1, bounds.height > 1 else { throw FrameError.loading }
+        let rect = NSRect(origin: .zero, size: bounds.size)
+        return NSImage(size: size, flipped: false) { output in
+            let transform = NSAffineTransform()
+            transform.scaleX(by: output.width / rect.width, yBy: output.height / rect.height)
+            transform.concat()
+            snapshot.image.draw(in: rect)
+            RouteSnapshotDrawing.draw(summary, projection: snapshot.projection, viewport: snapshotViewport, in: rect)
+            return true
+        }
+    }
     private func scheduleRender() {
+        snapshotReady = false
         pendingRender?.cancel()
         loadTimeout?.cancel()
         client.cancel()
@@ -106,7 +124,8 @@ final class RouteMapView: NSView, RouteMapRenderer {
     private func render() {
         guard let viewport, summary != nil else { return }
         let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-        let request = AppleMapSnapshotRequest(viewport: viewport, size: bounds.size, dark: dark)
+        let size = exportSize.map { CGSize(width: $0.width / 2, height: $0.height / 2) } ?? bounds.size
+        let request = AppleMapSnapshotRequest(viewport: viewport, size: size, dark: dark)
         if snapshot == nil { onStatus?("Loading Apple Maps…") }
         let timeout = DispatchWorkItem { [weak self] in
             guard let self else { return }
@@ -119,6 +138,7 @@ final class RouteMapView: NSView, RouteMapRenderer {
             guard let self else { return }
             self.loadTimeout?.cancel()
             if let result {
+                self.snapshotReady = true
                 self.snapshot = result
                 self.snapshotViewport = viewport
                 self.needsDisplay = true

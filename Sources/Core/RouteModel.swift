@@ -24,6 +24,8 @@ struct RouteSummary: Sendable {
     let distanceMeters: Double?
     let durationSeconds: Double?
     let durationIsElapsed: Bool
+    var sessionElapsedSeconds: Double?
+    var elapsedSeconds: Double? { durationIsElapsed ? durationSeconds : sessionElapsedSeconds }
     var distanceIsEstimated = false
     var metadata = RouteMetadata()
     var profile: [ProfileSample] = []

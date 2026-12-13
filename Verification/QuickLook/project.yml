@@ -17,7 +17,7 @@ targets:
   FITMapCheck:
     type: application
     platform: macOS
-    sources: [../../Sources/App]
+    sources: [../../Verification/QuickLook/Host.swift]
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.nearfuturelaboratory.fitpreview.mapcheck
       CODE_SIGN_ENTITLEMENTS: ../../Configuration/App.entitlements

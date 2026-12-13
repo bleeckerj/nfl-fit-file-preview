@@ -4,7 +4,7 @@ import OSLog
 
 final class MapResourceBridge: NSObject, WKScriptMessageHandler {
     private weak var web: WKWebView?
-    private let connection: NSXPCConnection
+    private let connection: MapResourceConnection
     private var pending = Set<String>()
     private var loggedConnectionFailure = false
 

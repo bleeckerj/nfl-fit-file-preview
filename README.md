@@ -78,6 +78,15 @@ To install a downloaded version, open the DMG, drag **FIT Preview.app** into **A
 
 If Finder shows a generic file icon, use [the troubleshooting steps below](#troubleshooting). The current extension recognizes both Garmin and OMATA FIT identifiers.
 
+### Frame a map or terrain model and save a PNG
+
+In Finder, press Space on a route file and select **Frame & Save**. You can also choose **Open With → FIT Preview** or launch FIT Preview and press **Command-O**. Opening a file in the app takes you directly to the editor.
+
+1. Choose **Map** or **Terrain** and set the camera. Use **Fit Route** or **Reset View** to restore the overview.
+2. Choose **16:9**, **5:4** or **4:5**. **View** keeps the map or terrain at that ratio and adds the selected details below it. **Whole image** keeps the complete PNG at that ratio and fits the view above the details.
+3. Select the route name, date, distance, elapsed time, ascent, descent and elevation graph you want. You can edit the name and change units. Missing values are disabled. An ≈ marks an estimate. FIT elapsed time includes pauses when the file supplies a complete elapsed total.
+4. Check the dimensions on **Save PNG**, then choose a destination. The image contains the selected details as visible text and graphics. The original route file stays unchanged. Choose **Preview** to return to the interactive chart.
+
 ### Install a rebuilt version
 
 ```sh
@@ -149,7 +158,8 @@ flowchart TD
 | [`Sources/Core`](Sources/Core) | FIT and GPX decoding, file-type routing, FIT timestamp expansion, summary model, route segments, and geographic bounds. |
 | [`Sources/Preview`](Sources/Preview) | AppKit layout, stats formatting, MapKit snapshots, WebKit rendering, and the native resource bridge. |
 | [`Sources/Extension`](Sources/Extension) | Asynchronous Quick Look requests, cancellation, and stale-preview protection. |
-| [`Sources/App`](Sources/App) | Host app and setup guidance. |
+| [`Sources/App`](Sources/App) | Route windows, file opening and Quick Look setup. |
+| [`Sources/Preview/Export`](Sources/Preview/Export) | Framing, optional details, elevation profile and PNG saving. |
 | [`Sources/MapNetworking`](Sources/MapNetworking) | Shared XPC protocol, provider URL restrictions, resource limits, and peer-signing requirements. |
 | [`Sources/MapService`](Sources/MapService) | Embedded sandboxed helper that fetches approved map resources over HTTPS. |
 | [`WebMap`](WebMap) | MapLibre styles, worker setup, resource protocol, rendering clock, and sanitized diagnostics. |

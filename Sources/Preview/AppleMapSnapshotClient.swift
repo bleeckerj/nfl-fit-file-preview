@@ -6,7 +6,7 @@ struct AppleMapImage {
 }
 
 final class AppleMapSnapshotClient {
-    private var connection: NSXPCConnection?
+    private var connection: MapResourceConnection?
     private var activeID: String?
 
     func load(_ request: AppleMapSnapshotRequest, completion: @escaping (AppleMapImage?) -> Void) {

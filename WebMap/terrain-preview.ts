@@ -3,6 +3,7 @@ import { loadTerrainGrid, paddedTerrainBounds, type TerrainBounds } from './terr
 import type { TerrainSurface } from './terrain-ground';
 import { loadTerrainImagery } from './terrain-imagery';
 import { TerrainScene } from './terrain-scene';
+import { output, finish } from './export';
 import { TerrainBackdrop, type TerrainBackground } from './terrain-background';
 
 export function installTerrainPreview(
@@ -149,6 +150,16 @@ export function installTerrainPreview(
       scene?.setHeight(height);
     },
     zoom(value: number) { scene?.zoom(value); },
+    rotate(degrees: number) { scene?.rotate(degrees); },
+    capture(width: number, height: number, request: number) {
+      if (!scene || generation !== request || imageryRequest || !notice.hidden ||
+          scene.diagnostics().surface !== selectedSurface) throw Error('Loading');
+      const ctx = output(width, height);
+      const background = document.querySelector<HTMLCanvasElement>('#terrain-background');
+      if (background) ctx.drawImage(background, 0, 0, width, height);
+      scene.capture(ctx);
+      return finish(ctx, true);
+    },
     resetView() { scene?.resetView(); },
     diagnostics() {
       return scene && { ...scene.diagnostics(), background, animating: backdrop?.animating ?? false };

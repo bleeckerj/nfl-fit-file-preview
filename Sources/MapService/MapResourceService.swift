@@ -48,6 +48,7 @@ final class MapResourceService: NSObject, MapResourceProtocol {
     }
 }
 
+#if !FIT_APP
 private final class MapResourceServiceDelegate: NSObject, NSXPCListenerDelegate {
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
         guard connection.effectiveUserIdentifier == geteuid(),
@@ -75,3 +76,4 @@ struct MapResourceServiceMain {
         dispatchMain()
     }
 }
+#endif

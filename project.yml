@@ -23,6 +23,10 @@ targets:
     platform: macOS
     productName: FIT Preview
     sources:
+      - Sources/Core
+      - Sources/Preview
+      - Sources/MapNetworking
+      - Sources/MapService
       - path: Sources/App
         excludes: [AppIcon.icon]
       - path: Sources/App/AppIcon.icon
@@ -87,12 +91,15 @@ targets:
       path: Configuration/App.entitlements
       properties:
         com.apple.security.app-sandbox: true
-        com.apple.security.files.user-selected.read-only: true
+        com.apple.security.files.user-selected.read-write: true
         com.apple.security.network.client: true
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.nearfuturelaboratory.fitpreview
       PRODUCT_NAME: FIT Preview
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) FIT_APP"
     dependencies:
+      - package: GarminFIT
+        product: FITSwiftSDK
       - target: FITQuickLook
         embed: true
       - target: FITThumbnails
@@ -119,7 +126,7 @@ targets:
       properties:
         com.apple.security.app-sandbox: true
         com.apple.security.network.client: true
-        com.apple.security.files.user-selected.read-only: true
+        com.apple.security.files.user-selected.read-write: true
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.nearfuturelaboratory.fitpreview.quicklook
       APPLICATION_EXTENSION_API_ONLY: YES

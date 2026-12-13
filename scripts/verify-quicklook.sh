@@ -12,6 +12,7 @@ extension_id='com.nearfuturelaboratory.fitpreview.mapcheck.quicklook'
 lsregister='/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
 mkdir -p "$verification_dir"
 cp Verification/QuickLook/ProbeController.swift "$verification_dir/ProbeController.swift"
+cp Verification/QuickLook/Host.swift "$verification_dir/Host.swift"
 cleanup() {
   if [[ -d "$preview_extension" ]]; then /usr/bin/pluginkit -r "$preview_extension" >/dev/null 2>&1 || true; fi
   if [[ -d "$host_app" ]]; then "$lsregister" -u "$host_app" >/dev/null 2>&1 || true; fi
@@ -76,6 +77,9 @@ if sys.argv[3] == '--live-providers':
     expected.extend(['blackbird-0 PASS', 'blackbird-45 PASS', 'satellite-0 PASS', 'satellite-45 PASS',
                      'terrain-blackbird PASS', 'terrain-satellite PASS'])
 missing = [case for case in expected if not any(case in message for message in messages)]
+missing += [case for case in ['export-apple PASS', 'export-relief-0 PASS', 'export-terrain-long PASS']
+            if not any(case in message for message in messages)]
+missing += [message for message in messages if 'export-' in message and ' FAIL' in message]
 if missing:
     print('Quick Look verification failed; missing: ' + ', '.join(missing), file=sys.stderr)
     sys.exit(1)

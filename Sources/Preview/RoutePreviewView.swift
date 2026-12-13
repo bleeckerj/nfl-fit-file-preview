@@ -6,10 +6,12 @@ final class RoutePreviewView: NSView {
     private let detailsLabel = NSTextField(wrappingLabelWithString: "")
     private let messageLabel = NSTextField(wrappingLabelWithString: "")
     private let fitButton = NSButton(title: "Fit Route", target: nil, action: nil)
-    private let routeMap = RouteMapContainer()
+    private let frameButton = NSButton(title: "Frame & Save", target: nil, action: nil)
+    private var routeMap: RouteMapContainer { content.map }
+    private var inspectionVisibility = [Bool]()
     private let chart = ActivityChartView()
     private let metadataDetails = MetadataDetailsView()
-    private let content = NSView()
+    private let content = RouteFrameStage()
     private let layout = NSStackView()
 
     override init(frame: NSRect) {
@@ -26,12 +28,19 @@ final class RoutePreviewView: NSView {
         messageLabel.font = .systemFont(ofSize: 15)
         messageLabel.textColor = .secondaryLabelColor
         fitButton.bezelStyle = .rounded
+        frameButton.bezelStyle = .rounded
+        frameButton.target = self
+        frameButton.action = #selector(toggleFrame)
+        frameButton.widthAnchor.constraint(equalToConstant: 116).isActive = true
+        titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        filenameLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         fitButton.target = self
         fitButton.action = #selector(fitRoute)
         fitButton.setAccessibilityHelp("Show the entire recorded route")
         chart.onCursorChange = { [weak routeMap] coordinate in routeMap?.setCursor(coordinate) }
         chart.onPin = { [weak routeMap] coordinate in routeMap?.setPinned(coordinate) }
-        routeMap.onModeChange = { [weak fitButton] showsTerrain in
+        routeMap.onModeChange = { [weak fitButton, weak content] showsTerrain in
+            content?.settings.showTerrain(showsTerrain)
             fitButton?.title = showsTerrain ? "Reset View" : "Fit Route"
             fitButton?.setAccessibilityHelp(showsTerrain ? "Restore the original terrain view" : "Show the entire recorded route")
         }
@@ -40,7 +49,7 @@ final class RoutePreviewView: NSView {
         heading.alignment = .leading
         heading.spacing = 5
         let header = NSView()
-        let actions = NSStackView(views: [routeMap.mode, fitButton])
+        let actions = NSStackView(views: [routeMap.mode, fitButton, frameButton])
         actions.spacing = 8
         for view in [heading, actions, routeMap.controls] {
             view.translatesAutoresizingMaskIntoConstraints = false
@@ -56,10 +65,8 @@ final class RoutePreviewView: NSView {
             layout.addArrangedSubview(view)
             view.widthAnchor.constraint(equalTo: layout.widthAnchor).isActive = true
         }
-        for view in [routeMap, messageLabel] {
-            view.translatesAutoresizingMaskIntoConstraints = false
-            content.addSubview(view)
-        }
+        messageLabel.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(messageLabel)
         let chartHeight = chart.heightAnchor.constraint(equalToConstant: 110)
         chartHeight.priority = .defaultHigh
         let mapHeight = content.heightAnchor.constraint(greaterThanOrEqualToConstant: 100)
@@ -81,10 +88,6 @@ final class RoutePreviewView: NSView {
             filenameLabel.widthAnchor.constraint(equalTo: heading.widthAnchor),
             actions.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: -20),
             actions.topAnchor.constraint(equalTo: heading.topAnchor),
-            routeMap.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-            routeMap.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-            routeMap.topAnchor.constraint(equalTo: content.topAnchor),
-            routeMap.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             messageLabel.centerXAnchor.constraint(equalTo: content.centerXAnchor),
             messageLabel.centerYAnchor.constraint(equalTo: content.centerYAnchor),
             messageLabel.widthAnchor.constraint(lessThanOrEqualTo: content.widthAnchor, multiplier: 0.8),
@@ -104,6 +107,8 @@ final class RoutePreviewView: NSView {
     }
 
     func loading(filename: String) {
+        if content.editing { toggleFrame() }
+        content.prepare(nil, url: nil)
         titleLabel.stringValue = filename
         titleLabel.toolTip = filename
         filenameLabel.stringValue = ""
@@ -113,7 +118,8 @@ final class RoutePreviewView: NSView {
         showMessage("Reading recorded route…")
     }
 
-    func display(_ summary: RouteSummary) {
+    func display(_ summary: RouteSummary, url: URL? = nil, editing: Bool = false) {
+        if content.editing { toggleFrame() }
         titleLabel.stringValue = summary.metadata.name ?? summary.filename
         titleLabel.toolTip = titleLabel.stringValue
         filenameLabel.stringValue = summary.filename
@@ -128,6 +134,10 @@ final class RoutePreviewView: NSView {
         messageLabel.isHidden = true
         routeMap.isHidden = false
         fitButton.isEnabled = true
+        frameButton.isEnabled = true
+        content.prepare(summary, url: url)
+        if editing { toggleFrame() }
+        layoutSubtreeIfNeeded()
         routeMap.display(summary)
     }
 
@@ -146,9 +156,22 @@ final class RoutePreviewView: NSView {
         routeMap.reset()
         routeMap.isHidden = true
         fitButton.isEnabled = false
+        frameButton.isEnabled = false
         messageLabel.stringValue = message
         messageLabel.isHidden = false
     }
 
     @objc private func fitRoute() { routeMap.fitRoute() }
+
+    @objc func toggleFrame() {
+        guard frameButton.isEnabled else { return }
+        let editing = !content.editing
+        let inspection: [NSView] = [filenameLabel, detailsLabel, chart, metadataDetails]
+        if editing { inspectionVisibility = inspection.map(\.isHidden) }
+        for (index, view) in inspection.enumerated() {
+            view.isHidden = editing || inspectionVisibility[index]
+        }
+        frameButton.title = editing ? "Preview" : "Frame & Save"
+        content.setEditing(editing)
+    }
 }

@@ -1,4 +1,5 @@
 import * as ml from 'maplibre-gl';
+import { captureMap } from './export';
 import { mapStyle, type MapStyle } from './style';
 import { placemarkFeatures, routeFeatures, type RoutePayload } from './route';
 import { installRenderClock } from './render-clock';
@@ -24,6 +25,7 @@ let camera: ReturnType<typeof installRouteCamera> | undefined;
 let orbitPoint: ml.LngLatLike | null = null;
 let placeNames = true;
 let styleReady = false;
+let overview = true;
 function report(state: string, request = generation, failure?: MapFailure, pitch?: number) {
   (window as any).webkit?.messageHandlers?.mapStatus?.postMessage({ generation: request, state,
     ...(failure ? { failure } : {}), ...(pitch === undefined ? {} : { pitch }) });
@@ -69,8 +71,10 @@ function fit(preservePitch = false) {
     camera?.orbit(null);
     camera?.tilt(0);
   }
+  const margin = Math.min(48, Math.floor(Math.min(map.getContainer().clientWidth, map.getContainer().clientHeight) / 5));
   map.fitBounds(latest.route.bounds as [[number, number], [number, number]],
-    { padding: { top: 48, bottom: 72, left: 48, right: 48 }, pitch: latest.pitch, bearing: 0, maxZoom: 16, duration: 0 });
+    { padding: { top: margin, bottom: margin * 1.5, left: margin, right: margin }, pitch: latest.pitch, bearing: 0, maxZoom: 16, duration: 0 });
+  overview = true;
 }
 function overlay() {
   if (!map || !latest) return;
@@ -114,10 +118,12 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, token: str
     });
     camera = installRouteCamera(map, value => {
       if (request !== generation || !latest || latest.pitch === value) return;
+      overview = false;
       latest.pitch = value;
       report('tilt', request, undefined, value);
     });
     map.addControl(new ml.NavigationControl({ visualizePitch: true }), 'top-right');
+    map.on('movestart', event => { if (event.originalEvent) overview = false; });
     if (token) map.addControl({ onAdd() {
       const link = document.createElement('a'); link.className = 'mapbox-logo';
       link.href = 'https://www.mapbox.com/'; link.setAttribute('aria-label', 'Mapbox');
@@ -142,7 +148,7 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, token: str
       if (request !== generation) return;
       styleReady = true;
       overlay();
-      if (sameRoute && previous) map!.jumpTo({ ...previous, pitch }); else fit(true);
+      if (sameRoute && previous && !overview) map!.jumpTo({ ...previous, pitch }); else fit(true);
       setPlaceNames(placeNames);
       if (orbitPoint) camera?.orbit(orbitPoint);
     });
@@ -150,11 +156,18 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, token: str
   } catch { report('unavailable'); }
 }
 (window as any).routeMap = {
+  capture(width: number, height: number, request: number) {
+    const current = map;
+    if (!current) throw Error('Loading');
+    return captureMap(current, markers, width, height, () => current === map && request === generation &&
+      styleReady && failedSources.size === 0 && !!current.getLayer('route-line') &&
+      (!latest?.token || hasImagery(rasterState(current))));
+  },
   display, fit, cursor,
-  tilt(value: number) { camera?.tilt(value); },
-  rotate(delta: number) { camera?.rotate(delta); },
+  tilt(value: number) { overview = false; camera?.tilt(value); },
+  rotate(delta: number) { overview = false; camera?.rotate(delta); },
   placeNames: setPlaceNames,
-  orbit(point: ml.LngLatLike | null) { orbitPoint = point; camera?.orbit(point); },
+  orbit(point: ml.LngLatLike | null) { if (point) overview = false; orbitPoint = point; camera?.orbit(point); },
   reset(request: number) { generation = request; clear(); latest = undefined; orbitPoint = null; },
   diagnostics() { return { generation, pitch: map?.getPitch(), bearing: map?.getBearing(), loaded: map?.loaded() ?? false,
     orbitCentered: !!(map && orbitPoint && map.getCenter().distanceTo(ml.LngLat.convert(orbitPoint)) < 1),
@@ -166,5 +179,9 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, token: str
 };
 addEventListener('securitypolicyviolation', event => recordFailure(policyFailure(event)));
 addEventListener('pagehide', () => { clear(); terrainPreview.dispose(); restoreClock(); });
-new ResizeObserver(() => map?.resize()).observe(document.getElementById('map')!);
+new ResizeObserver(() => {
+  if (!map || !map.getContainer().clientWidth || !map.getContainer().clientHeight) return;
+  map.resize();
+  if (styleReady && overview && !orbitPoint) fit(true);
+}).observe(document.getElementById('map')!);
 report('ready');

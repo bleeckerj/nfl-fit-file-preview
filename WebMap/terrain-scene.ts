@@ -154,6 +154,37 @@ export class TerrainScene {
 
   draw() { this.renderer.render(this.scene, this.camera); }
 
+  rotate(degrees: number) {
+    this.overview = false;
+    this.camera.position.sub(this.controls.target)
+      .applyAxisAngle(this.camera.up, THREE.MathUtils.degToRad(degrees)).add(this.controls.target);
+    this.controls.update();
+  }
+
+  capture(ctx: CanvasRenderingContext2D) {
+    const { width, height } = ctx.canvas;
+    const size = this.renderer.getSize(new THREE.Vector2());
+    const ratio = this.renderer.getPixelRatio();
+    const cursor = this.cursor.visible;
+    const line = this.routeMaterial.linewidth, outline = this.routeOutline.linewidth;
+    try {
+      this.cursor.visible = false;
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(width, height, false);
+      this.routeMaterial.linewidth = line * width / size.x;
+      this.routeOutline.linewidth = outline * width / size.x;
+      this.draw();
+      ctx.drawImage(this.renderer.domElement, 0, 0);
+    } finally {
+      this.cursor.visible = cursor;
+      this.renderer.setPixelRatio(ratio);
+      this.renderer.setSize(size.x, size.y);
+      this.routeMaterial.linewidth = line;
+      this.routeOutline.linewidth = outline;
+      this.draw();
+    }
+  }
+
   diagnostics() {
     const { triangles, calls } = this.renderer.info.render;
     return { triangles, calls, height: this.height, cursorVisible: this.cursor.visible,

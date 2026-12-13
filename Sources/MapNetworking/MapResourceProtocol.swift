@@ -8,8 +8,22 @@ protocol MapResourceProtocol {
     func cancelSnapshot(_ requestID: String)
 }
 
-enum MapResourceConnection {
-    static func connect(from bundle: Bundle) -> NSXPCConnection? {
+final class MapResourceConnection {
+    #if FIT_APP
+    private let service = MapResourceService()
+    static func connect(from bundle: Bundle) -> MapResourceConnection? { MapResourceConnection() }
+    var remoteObjectProxy: Any { service }
+    func remoteObjectProxyWithErrorHandler(_ handler: @escaping (Error) -> Void) -> Any { service }
+    func invalidate() { service.cancelAll() }
+    #else
+    private let connection: NSXPCConnection
+    private init(_ connection: NSXPCConnection) { self.connection = connection }
+    var remoteObjectProxy: Any { connection.remoteObjectProxy }
+    func remoteObjectProxyWithErrorHandler(_ handler: @escaping (Error) -> Void) -> Any {
+        connection.remoteObjectProxyWithErrorHandler(handler)
+    }
+    func invalidate() { connection.invalidate() }
+    static func connect(from bundle: Bundle) -> MapResourceConnection? {
         let serviceURL = bundle.bundleURL.appendingPathComponent("Contents/XPCServices/FITMapResources.xpc")
         guard let service = Bundle(url: serviceURL), let identifier = service.bundleIdentifier,
               let requirement = MapResourceSigning.requirement(for: serviceURL) else { return nil }
@@ -17,6 +31,7 @@ enum MapResourceConnection {
         connection.remoteObjectInterface = NSXPCInterface(with: MapResourceProtocol.self)
         connection.setCodeSigningRequirement(requirement)
         connection.resume()
-        return connection
+        return MapResourceConnection(connection)
     }
+    #endif
 }

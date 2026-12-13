@@ -173,7 +173,25 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         updateCamera("placeNames", value: visible)
     }
 
-    func rotate(_ degrees: Int) { updateCamera("rotate", value: degrees) }
+    func rotate(_ degrees: Int) {
+        if rendersTerrain {
+            web?.callAsyncJavaScript("window.routeTerrain.rotate(value)", arguments: ["value": degrees],
+                                     in: nil, in: .page, completionHandler: nil)
+        } else { updateCamera("rotate", value: degrees) }
+    }
+
+    func capture(size: CGSize) async throws -> NSImage {
+        guard let web, ready else { throw FrameError.loading }
+        let request = generation
+        let script = "return await (terrain ? window.routeTerrain : window.routeMap).capture(w,h,id)"
+        let result = try? await web.callAsyncJavaScript(script,
+            arguments: ["w": Int(size.width), "h": Int(size.height), "terrain": rendersTerrain, "id": request],
+            in: nil, contentWorld: .page)
+        guard request == generation, self.web === web else { throw FrameError.changed }
+        guard let encoded = result as? String, let bytes = Data(base64Encoded: encoded),
+              let image = NSImage(data: bytes) else { throw FrameError.loading }
+        return image
+    }
 
     func setTerrainHeight(_ height: Double) {
         terrainHeight = height

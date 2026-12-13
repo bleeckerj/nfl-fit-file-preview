@@ -40,6 +40,11 @@ final class ProbeController: NSViewController, @preconcurrency QLPreviewingContr
             if status.isEmpty {
                 let parkSamples = apple?.snapshot.map { Self.parkSamples(in: $0.image) } ?? 0
                 self.report(parkSamples > 30 ? "apple PASS park-samples=\(parkSamples)" : "apple FAIL missing-park-imagery")
+                if let apple {
+                    let frame = RouteFrame(self.summary)
+                    let data = try? FrameDrawing.png(frame, map: apple.capture(size: frame.viewSize))
+                    self.report(data != nil ? "export-apple PASS" : "export-apple FAIL")
+                }
                 self.beginMaps(container)
             } else if status.contains("unavailable") {
                 self.report("apple FAIL snapshot-unavailable")
@@ -93,7 +98,10 @@ final class ProbeController: NSViewController, @preconcurrency QLPreviewingContr
                     self.report("\(self.caseName) FAIL invalid-raster-state"); return
                 }
                 self.report("\(self.caseName) PASS")
-                if relief { self.checkCamera(renderer) } else { self.advance(renderer) }
+                Task {
+                    await self.checkCapture(renderer, name: self.caseName)
+                    if relief { self.checkCamera(renderer) } else { self.advance(renderer) }
+                }
             }
         }
     }
@@ -147,6 +155,14 @@ final class ProbeController: NSViewController, @preconcurrency QLPreviewingContr
         }
     }
 
+    private func checkCapture(_ renderer: MapLibreRouteMapView, name: String) async {
+        let size = CGSize(width: 2400, height: (2400 * renderer.bounds.height / renderer.bounds.width).rounded())
+        let image = try? await renderer.capture(size: size)
+        let pixels = image?.representations.first
+        let valid = pixels?.pixelsWide == Int(size.width) && pixels?.pixelsHigh == Int(size.height)
+        report("export-\(name) " + (valid ? "PASS" : "FAIL"))
+    }
+
     private func checkTerrain(longRoute: Bool) {
         let coordinates = longRoute ? [(48.1, -123.0), (44.26, -71.31)] :
             [(44.262, -71.301), (44.265, -71.311), (44.269, -71.316), (44.272, -71.303)]
@@ -173,7 +189,13 @@ final class ProbeController: NSViewController, @preconcurrency QLPreviewingContr
                           (result["relief"] as? Double ?? 0) > 80, result["height"] as? Int == 2,
                           result["cursorVisible"] as? Bool == true else { self?.report("\(name) FAIL missing-mesh"); return }
                     self.report("\(name) PASS")
-                    if longRoute { self.finishTerrain(terrain, longRoute: true); return }
+                    if longRoute {
+                        Task {
+                            await self.checkCapture(terrain, name: name)
+                            self.finishTerrain(terrain, longRoute: true)
+                        }
+                        return
+                    }
                     self.checkBackgrounds(.relief, in: terrain) {
                         if self.cases.count > 1 { self.checkTerrainSurface(.satellite, in: terrain) }
                         else { self.finishTerrain(terrain, longRoute: false) }

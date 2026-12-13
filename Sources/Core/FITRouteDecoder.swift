@@ -111,6 +111,7 @@ private final class RouteListener: MesgListener {
                             distanceMeters: distance ?? fallbackDistance,
                             durationSeconds: timer ?? elapsed,
                             durationIsElapsed: timer == nil && elapsed != nil,
+                            sessionElapsedSeconds: elapsed,
                             metadata: try metadata.finish(elevation: elevations.finish()), profile: profile.samples)
     }
 

@@ -2,6 +2,8 @@ import SwiftUI
 import AppKit
 
 struct SetupView: View {
+    let openRoute: () -> Void
+    @Environment(\.dismiss) private var dismiss
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 12) {
@@ -14,7 +16,7 @@ struct SetupView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Text("Select a FIT, GPX, TCX, or KML file in Finder and press Space. Move across the chart to locate a reading on the map. Select Terrain to rotate a 3D model of the ground around the route. Choose Show details for coordinates, stored names, and sensor summaries.")
+            Text("Open a FIT, GPX, TCX, or KML file to frame a map or terrain model and save a PNG. In Finder, press Space to inspect the route, then choose Frame & Save.")
                 .fixedSize(horizontal: false, vertical: true)
             Text("Enable FIT Route Preview and FIT Route Thumbnails under System Settings → General → Login Items & Extensions → Quick Look. Keep this app in your Applications folder.")
                 .fixedSize(horizontal: false, vertical: true)
@@ -28,7 +30,8 @@ struct SetupView: View {
                     NSWorkspace.shared.open(url)
                 }
                 Spacer()
-                Button("Done") { NSApplication.shared.terminate(nil) }
+                Button("Done") { dismiss() }
+                Button("Open Route…", action: openRoute)
                     .keyboardShortcut(.defaultAction)
             }
         }
