@@ -1,0 +1,92 @@
+* { box-sizing: border-box }
+:root {
+  color-scheme: dark;
+  --edge: #394048;
+  --muted: #a7b0ba;
+  --accent: #53e0ff;
+  --pad: clamp(16px, 3vw, 42px);
+  font: 14px/1.4 -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #f3f6fa;
+  background: #14181c;
+}
+body { max-width: 1700px; margin: auto; padding: 0 var(--pad) 24px }
+header, .tools, .row, .foot, label, #rotation, .switch {
+  display: flex; align-items: center; gap: 8px;
+}
+header, .tools, .row, .foot { justify-content: space-between }
+header { height: 74px; border-bottom: 1px solid var(--edge); margin-bottom: 24px }
+h1, h2, p { margin: 0 }
+h1 { font-size: 19px; letter-spacing: -0.4px }
+h2 { font-size: 15px }
+h1 span, header label, .note, output, #resolution { color: var(--muted); font-weight: 400 }
+button, input, select {
+  font: inherit; color: inherit; background: #242a30; border: 1px solid var(--edge); border-radius: 7px;
+  height: 34px; min-width: 0; padding: 0 11px;
+}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+button, select, input[type=checkbox], #fields label { cursor: pointer }
+button:hover, select:hover { background: #353e46 }
+button:disabled { opacity: .55; cursor: default }
+.switch { gap: 2px; background: #090b0e; border-radius: 9px; padding: 3px }
+.switch button { border: 0; background: transparent; color: var(--muted); font-weight: 500 }
+.switch button[aria-pressed=true] { background: #343c45; color: white }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 324px; gap: var(--pad) }
+.work { min-width: 0; align-self: start; position: sticky; top: 12px }
+.stage {
+  height: clamp(350px, 100svh - 260px, 960px); margin: 16px 0 12px;
+  display: grid; place-items: center;
+  background: radial-gradient(#404953 0.8px, transparent 1px) 0 0 / 12px 12px, #1b2026;
+  border-radius: 8px; border: 1px solid #2c333b; padding: 14px;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+#picture { display: block; box-shadow: 0 3px 16px #0006; background: #090b0e }
+.foot, .row { min-height: 34px }
+#rotation { gap: 4px }
+#rotation button { min-width: 34px; padding: 0 8px }
+#left, #right { font-size: 20px }
+[hidden] { display: none !important }
+.note { font-size: 13px; line-height: 1.5; margin-top: 8px }
+output, #resolution, .value { font: 12px ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums }
+aside { display: grid; align-content: start; gap: 12px }
+#ratios { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--edge) }
+#ratios button {
+  height: 105px; padding: 6px; display: grid; place-items: center; grid-template-rows: 68px auto;
+  font-variant-numeric: tabular-nums; font-weight: 600;
+}
+#ratios canvas { max-width: 100%; max-height: 62px; width: auto; height: auto }
+#ratios button[aria-pressed=true] { background: #193039; border-color: var(--accent); color: var(--accent) }
+.quiet { color: var(--accent); background: transparent; border-color: transparent; padding: 0; width: 82px; text-align: right }
+#fields { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; padding-bottom: 12px; border-bottom: 1px solid var(--edge) }
+#fields label { min-height: 34px; grid-column: 1 / -1 }
+#fields label:first-child { grid-column: 1 }
+input[type=checkbox] { margin: 0; width: 17px; height: 17px; accent-color: var(--accent) }
+.value { color: #b4bfc9; margin-left: auto }
+#title:disabled { opacity: 0.5 }
+#save { height: 42px; font-size: 15px; font-weight: 650; color: #0a1b20; background: var(--accent); border: 0; margin-top: 6px }
+#save:hover { background: #8decff }
+#resolution { color: inherit; margin-left: 6px }
+#context { min-height: 3em }
+#status { margin-top: 0 }
+@media (max-width: 840px) {
+  main { grid-template-columns: minmax(0, 1fr); gap: 12px }
+  .work { position: static }
+  .stage { height: clamp(275px, 52svh, 600px); padding: 8px; margin: 10px 0 }
+  header { margin-bottom: 14px; height: 58px }
+  header label { font-size: 0; gap: 0 }
+  header select { font-size: 14px; max-width: 135px }
+  h1 { font-size: 16px }
+  #ratios { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .switch button { padding: 0 8px; font-size: 13px }
+  .note { margin-top: 4px }
+  #context { min-height: 4.5em }
+  .foot { flex-wrap: wrap }
+}
+@media (max-width: 370px) {
+  .foot { flex-wrap: nowrap; gap: 2px }
+  output { font-size: 10px }
+  #rotation { gap: 2px }
+  #rotation button { padding: 0 4px; min-width: 30px }
+  #context { min-height: 6em }
+  h1 span { display: block }
+  .switch button { padding: 0 5px; font-size: 12px }
+}

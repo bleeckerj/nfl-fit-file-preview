@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FIT Preview · Frame study</title>
+  <link rel="stylesheet" href="study.css">
+  <script type="module" src="study.js"></script>
+</head>
+<body>
+<header>
+  <h1>FIT Preview <span> / Frame study</span></h1>
+  <label>Sample route <select id="route"><option value="loop">Ridge Loop</option><option value="tall">North Ridge</option></select></label>
+</header>
+<main>
+  <section class="work" aria-label="View">
+    <div class="tools">
+      <div class="switch" role="group" aria-label="View">
+        <button id="map" aria-pressed="true">Map</button>
+        <button id="terrain" aria-pressed="false">Terrain</button>
+      </div>
+      <div class="switch" role="group" aria-label="Framing">
+        <button id="current" aria-pressed="false">Quick Look</button>
+        <button id="proposed" aria-pressed="true">Export</button>
+      </div>
+    </div>
+    <div class="stage">
+      <canvas id="picture" role="img" aria-label="Route preview"></canvas>
+      <p id="error" role="alert" hidden></p>
+    </div>
+    <div class="foot">
+      <output id="size"></output>
+      <div id="rotation" hidden>
+        <button id="left" aria-label="Rotate left 15 degrees">↶</button>
+        <button id="reset">Reset</button>
+        <button id="right" aria-label="Rotate right 15 degrees">↷</button>
+      </div>
+    </div>
+    <p class="note" id="context"></p>
+  </section>
+  <aside aria-label="Image settings">
+    <label class="row">Apply ratio to
+      <select id="target"><option value="view">View</option><option value="image">Whole image</option></select>
+    </label>
+    <div id="ratios" role="group" aria-label="Aspect ratio">
+      <button aria-pressed="false"><canvas aria-hidden="true"></canvas>16:9</button>
+      <button aria-pressed="true"><canvas aria-hidden="true"></canvas>5:4</button>
+      <button aria-pressed="false"><canvas aria-hidden="true"></canvas>4:5</button>
+    </div>
+    <div class="row">
+      <h2>Include in image</h2>
+      <button class="quiet" id="clear">Clear all</button>
+    </div>
+    <div id="fields">
+      <label><input type="checkbox" id="name" checked>Name</label>
+      <input type="text" id="title" aria-label="Route name" value="Ridge Loop" maxlength="80">
+      <label><input type="checkbox" id="date">Date</label>
+      <label><input type="checkbox" id="distance" checked>Distance</label>
+      <label><input type="checkbox" id="elapsed" checked>Elapsed time</label>
+      <label><input type="checkbox" id="ascent" checked>Ascent</label>
+      <label><input type="checkbox" id="descent">Descent</label>
+      <label><input type="checkbox" id="graph" checked>Elevation graph</label>
+    </div>
+    <label class="row" for="units">Units
+      <select id="units"><option value="us">Miles &amp; feet</option><option value="metric">Kilometers &amp; meters</option></select>
+    </label>
+    <button id="save" disabled>Save PNG <span id="resolution"></span></button>
+    <p class="note" id="status" role="status">Sample data only. The image saves locally.</p>
+  </aside>
+</main>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>FIT Preview layout checks</title>
+<style>body { background: white; color: black } iframe { border: none }</style>
+<pre>Checking frames…</pre>
+<script type="module">
+const log = document.querySelector('pre');
+async function test(width, height) {
+  const frame = document.createElement('iframe');
+  frame.width = width;
+  frame.height = height;
+  frame.src = './';
+  const ready = new Promise(resolve => frame.onload = resolve);
+  document.body.append(frame);
+  await ready;
+  const doc = frame.contentDocument;
+  const el = selector => doc.querySelector(selector);
+  const box = selector => el(selector).getBoundingClientRect();
+  let largest = 0;
+  function check(actual, expected, label) {
+    const delta = Math.abs(actual - expected);
+    largest = Math.max(largest, delta);
+    if (!(delta <= 1)) throw new Error(width + ' ' + label + ' differs by ' + delta);
+  }
+  if (el('#save').disabled) throw new Error(el('#error').textContent || 'Page unavailable');
+  const anchors = ['#save', '#map', '#proposed', '#target', '#clear', '#units', '#title', '#ratios'];
+  const original = anchors.map(box);
+  const guide = box('aside');
+  function measure() {
+    check(doc.documentElement.scrollWidth, doc.documentElement.clientWidth, 'page width');
+    for (const selector of ['#save', '#fields', '#ratios', '.row']) {
+      for (const edge of ['left', 'right']) check(box(selector)[edge], guide[edge], selector + ' ' + edge);
+    }
+    for (const selector of ['#target', '#units', '#title', '.value']) {
+      check(box(selector).right, guide.right, selector + ' right');
+    }
+    for (const edge of ['left', 'right']) {
+      check(box('header')[edge], box('main')[edge], edge);
+      check(box('.stage')[edge], box('.tools')[edge], edge);
+    }
+    for (const input of doc.querySelectorAll('[type=checkbox]')) {
+      check(input.getBoundingClientRect().left, guide.left, input.id);
+    }
+    anchors.forEach((s, i) => {
+      for (const key of ['left', 'top']) check(box(s)[key], original[i][key], s + ' ' + key);
+    });
+    const canvas = box('#picture'), stage = box('.stage');
+    for (const axis of [['left', 'right'], ['top', 'bottom']]) {
+      const [a, b] = axis;
+      check((canvas[a] + canvas[b]) / 2, (stage[a] + stage[b]) / 2, a + ' center');
+    }
+    check(canvas.height * el('#picture').width / el('#picture').height, canvas.width, 'aspect');
+  }
+  measure();
+  el('#title').focus({ preventScroll: true });
+  el('#title').value = 'Long route name for testing '.repeat(3);
+  el('#title').dispatchEvent(new Event('input', { bubbles: true }));
+  measure();
+  el('#clear').click();
+  measure();
+  el('#clear').click();
+  el('#terrain').click();
+  measure();
+  el('#current').click();
+  measure();
+  el('#target').value = 'image';
+  el('#target').dispatchEvent(new Event('change'));
+  for (const item of doc.querySelectorAll('#ratios button')) {
+    item.click();
+    measure();
+  }
+  log.textContent += '\n' + width + ' × ' + height + ' passed. Maximum difference ' + largest.toFixed(3) + ' px.';
+  frame.remove();
+}
+try {
+  for (const [w, h] of [[1265, 761], [900, 620], [390, 844], [320, 640]]) await test(w, h);
+  log.textContent += '\nDone.';
+} catch (error) {
+  log.textContent += '\nFailed. ' + error.message;
+}
+</script>
