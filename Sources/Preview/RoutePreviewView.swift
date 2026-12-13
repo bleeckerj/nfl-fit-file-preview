@@ -97,6 +97,8 @@ final class RoutePreviewView: NSView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    func setTerrainActive(_ active: Bool) { routeMap.terrainActive = active }
+
     override func updateLayer() {
         layer?.backgroundColor = NSColor.textBackgroundColor.cgColor
     }

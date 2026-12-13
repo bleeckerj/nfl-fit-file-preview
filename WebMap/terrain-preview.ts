@@ -3,17 +3,22 @@ import { loadTerrainGrid, paddedTerrainBounds, type TerrainBounds } from './terr
 import type { TerrainSurface } from './terrain-ground';
 import { loadTerrainImagery } from './terrain-imagery';
 import { TerrainScene } from './terrain-scene';
+import { TerrainBackdrop, type TerrainBackground } from './terrain-background';
 
 export function installTerrainPreview(
   load: (url: string, signal: AbortSignal) => Promise<ArrayBuffer>,
   report: (state: string, generation: number) => void,
 ) {
   const surface = document.getElementById('terrain-surface')!;
+  const sky = document.getElementById('terrain-background') as HTMLCanvasElement;
   const notice = document.getElementById('terrain-notice')!;
   const imageryCredit = document.getElementById('terrain-imagery-credit')!;
   const logo = document.getElementById('terrain-provider-logo')!;
   logo.append((document.getElementById('mapbox-logo') as HTMLTemplateElement).content.cloneNode(true));
   let scene: TerrainScene | undefined;
+  let backdrop: TerrainBackdrop | undefined;
+  let background: TerrainBackground = 'clouds';
+  let active = true;
   let controller: AbortController | undefined;
   let imageryRequest: AbortController | undefined;
   let bounds: TerrainBounds | undefined;
@@ -24,6 +29,8 @@ export function installTerrainPreview(
   let cursor: number[] | null = null;
 
   const dispose = () => {
+    backdrop?.dispose();
+    backdrop = undefined;
     controller?.abort();
     imageryRequest?.abort();
     scene?.dispose();
@@ -70,8 +77,11 @@ export function installTerrainPreview(
   }
 
   return {
-    async display(route: RoutePayload, initialHeight: number, style: TerrainSurface, publicToken: string | null, request: number) {
+    async display(route: RoutePayload, initialHeight: number, style: TerrainSurface, publicToken: string | null,
+      request: number, initialBackground: TerrainBackground = 'clouds', isActive = true) {
       dispose();
+      background = initialBackground;
+      active = isActive;
       generation = request;
       height = initialHeight;
       selectedSurface = style;
@@ -101,6 +111,7 @@ export function installTerrainPreview(
         }, task.signal);
         if (task.signal.aborted || generation !== request) return;
         scene = new TerrainScene(surface, grid, route.segments, height);
+        backdrop = new TerrainBackdrop(sky, background, active);
         scene.setCursor(cursor);
         scene.draw();
         report('rendered', request);
@@ -112,6 +123,15 @@ export function installTerrainPreview(
           report('unavailable', request);
         }
       }
+    },
+    background(value: TerrainBackground, request: number) {
+      if (generation !== request) return;
+      background = value;
+      backdrop?.setBackground(value);
+    },
+    setActive(value: boolean) {
+      active = value;
+      backdrop?.setActive(value);
     },
     surface(style: TerrainSurface, publicToken: string | null, request: number) {
       if (generation !== request) return;
@@ -130,7 +150,9 @@ export function installTerrainPreview(
     },
     zoom(value: number) { scene?.zoom(value); },
     resetView() { scene?.resetView(); },
-    diagnostics() { return scene?.diagnostics(); },
+    diagnostics() {
+      return scene && { ...scene.diagnostics(), background, animating: backdrop?.animating ?? false };
+    },
     dispose,
   };
 }

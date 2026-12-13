@@ -14,6 +14,16 @@ final class PreviewViewController: NSViewController, @preconcurrency QLPreviewin
         preferredContentSize = NSSize(width: 900, height: 620)
     }
 
+    override func viewDidAppear() {
+        super.viewDidAppear()
+        preview.setTerrainActive(true)
+    }
+
+    override func viewDidDisappear() {
+        preview.setTerrainActive(false)
+        super.viewDidDisappear()
+    }
+
     func preparePreviewOfFile(at url: URL, completionHandler handler: @escaping (Error?) -> Void) {
         decodeTask?.cancel()
         generation += 1

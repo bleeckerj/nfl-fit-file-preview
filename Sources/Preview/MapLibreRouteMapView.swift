@@ -22,6 +22,21 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
     var style: RouteMapStyle = .blackbird
     var pitch = 0
     var terrainHeight = 1.5
+    var terrainBackground = TerrainBackground.clouds {
+        didSet {
+            guard rendersTerrain, ready, terrainBackground != oldValue else { return }
+            web?.callAsyncJavaScript("window.routeTerrain.background(value, generation)",
+                arguments: ["value": terrainBackground.rawValue, "generation": generation],
+                in: nil, in: .page, completionHandler: nil)
+        }
+    }
+    var terrainActive = true {
+        didSet {
+            guard rendersTerrain, ready, terrainActive != oldValue else { return }
+            web?.callAsyncJavaScript("window.routeTerrain.setActive(active)", arguments: ["active": terrainActive],
+                                     in: nil, in: .page, completionHandler: nil)
+        }
+    }
     var onStatus: ((String) -> Void)?
     var onState: ((String) -> Void)?
     var onPitchChange: ((Int) -> Void)?
@@ -88,9 +103,10 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         let token = style.requiresToken && !allowsUnconfiguredMap ? resources.token : nil
         if rendersTerrain {
             web?.callAsyncJavaScript("""
-                window.routeTerrain.display(route, height, style, token, generation);
+                window.routeTerrain.display(route, height, style, token, generation, background, active);
                 window.routeTerrain.cursor(cursor, generation);
                 """, arguments: ["route": route, "height": terrainHeight, "style": style.identifier,
+                                 "background": terrainBackground.rawValue, "active": terrainActive,
                                  "token": token as Any? ?? NSNull(),
                                  "cursor": coordinateArgument(cursor), "generation": generation],
                 in: nil, in: .page) { [weak self, generation] result in

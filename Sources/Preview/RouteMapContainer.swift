@@ -6,6 +6,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     var onModeChange: ((Bool) -> Void)?
     private let picker = NSPopUpButton(frame: .zero, pullsDown: false)
     private let surfacePicker = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let backgroundPicker = TerrainBackgroundPicker()
     private let tilt = NSSlider(value: 0, minValue: 0, maxValue: 60, target: nil, action: nil)
     private let tiltReadout = NSTextField(labelWithString: "Tilt 0°")
     private let placeNames = NSButton(checkboxWithTitle: "Place Names", target: nil, action: nil)
@@ -14,7 +15,13 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     private lazy var cameraControls = NSStackView(views: [tiltReadout, tilt, rotation, placeNames, orbit])
     private let heightSlider = NSSlider(value: 1.5, minValue: 1, maxValue: 3, target: nil, action: nil)
     private let heightLabel = NSTextField(labelWithString: "Height 1.5×")
-    private lazy var heightControls = NSStackView(views: [surfacePicker, heightLabel, heightSlider])
+    private lazy var terrainControls = NSStackView(views: [
+        NSStackView(views: [surfacePicker, NSTextField(labelWithString: "Background"), backgroundPicker]),
+        NSStackView(views: [heightLabel, heightSlider])
+    ])
+    var terrainActive = true {
+        didSet { terrain?.terrainActive = terrainActive }
+    }
     private let status = NSTextField(wrappingLabelWithString: "")
     private let apple = RouteMapView()
     private var libre: MapLibreRouteMapView?
@@ -45,6 +52,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         surfacePicker.target = self; surfacePicker.action = #selector(changeSurface)
         surfacePicker.setAccessibilityLabel("Terrain surface")
         surfacePicker.toolTip = "Terrain surface"
+        backgroundPicker.onChange = { [weak self] choice in self?.terrain?.terrainBackground = choice }
         tilt.target = self; tilt.action = #selector(changeTilt)
         tilt.isContinuous = true
         tilt.setAccessibilityLabel("Map tilt")
@@ -69,9 +77,10 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         heightSlider.target = self; heightSlider.action = #selector(applyTerrainSlider)
         heightSlider.setAccessibilityLabel("Terrain height exaggeration")
         heightSlider.widthAnchor.constraint(equalToConstant: 100).isActive = true
-        heightControls.isHidden = true
+        heightLabel.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        terrainControls.isHidden = true
         controls.orientation = .horizontal; controls.spacing = 10
-        for view in [picker, cameraControls, heightControls] { controls.addArrangedSubview(view) }
+        for view in [picker, cameraControls, terrainControls] { controls.addArrangedSubview(view) }
         status.font = .systemFont(ofSize: 12)
         status.drawsBackground = true; status.backgroundColor = .textBackgroundColor
         status.isHidden = true
@@ -91,6 +100,13 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         }
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        let compact = newSize.width < 570
+        terrainControls.orientation = compact ? .vertical : .horizontal
+        terrainControls.alignment = compact ? .leading : .centerY
+    }
 
     func display(_ summary: RouteSummary) {
         self.summary = summary
@@ -192,6 +208,8 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         surfacePicker.selectItem(withTag: style.rawValue)
         let view = terrainView()
         view.style = style
+        view.terrainBackground = backgroundPicker.background
+        view.terrainActive = terrainActive
         view.display(summary)
     }
     private func addRenderer(_ view: NSView) {
@@ -251,7 +269,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         mode.isHidden = summary?.hasRouteLine != true || !resources.supports(.relief)
         cameraControls.isHidden = showsTerrain || summary == nil || selectedStyle == .apple
         picker.isHidden = showsTerrain
-        heightControls.isHidden = !showsTerrain
+        terrainControls.isHidden = !showsTerrain
         orbit.isEnabled = pinned != nil
     }
 }

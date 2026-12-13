@@ -173,10 +173,10 @@ final class ProbeController: NSViewController, @preconcurrency QLPreviewingContr
                           (result["relief"] as? Double ?? 0) > 80, result["height"] as? Int == 2,
                           result["cursorVisible"] as? Bool == true else { self?.report("\(name) FAIL missing-mesh"); return }
                     self.report("\(name) PASS")
-                    if !longRoute && self.cases.count > 1 {
-                        self.checkTerrainSurface(.satellite, in: terrain)
-                    } else {
-                        self.finishTerrain(terrain, longRoute: longRoute)
+                    if longRoute { self.finishTerrain(terrain, longRoute: true); return }
+                    self.checkBackgrounds(.relief, in: terrain) {
+                        if self.cases.count > 1 { self.checkTerrainSurface(.satellite, in: terrain) }
+                        else { self.finishTerrain(terrain, longRoute: false) }
                     }
                 }
             }
@@ -198,8 +198,10 @@ final class ProbeController: NSViewController, @preconcurrency QLPreviewingContr
                 if result?["surface"] as? String == style.identifier,
                    result?["height"] as? Int == 2, result?["cursorVisible"] as? Bool == true {
                     self.report("terrain-\(style.identifier) PASS")
-                    if style == .satellite { self.checkTerrainSurface(.blackbird, in: terrain) }
-                    else { self.finishTerrain(terrain, longRoute: false) }
+                    self.checkBackgrounds(style, in: terrain) {
+                        if style == .satellite { self.checkTerrainSurface(.blackbird, in: terrain) }
+                        else { self.finishTerrain(terrain, longRoute: false) }
+                    }
                 } else if attempts > 1 {
                     self.waitForTerrainSurface(style, in: terrain, attempts: attempts - 1)
                 } else {
@@ -207,6 +209,28 @@ final class ProbeController: NSViewController, @preconcurrency QLPreviewingContr
                     self.finishTerrain(terrain, longRoute: false)
                 }
             }
+        }
+    }
+
+    private func checkBackgrounds(_ style: RouteMapStyle, in terrain: MapLibreRouteMapView,
+                                  choices: ArraySlice<TerrainBackground> = TerrainBackground.allCases[...],
+                                  completion: @escaping () -> Void) {
+        guard let choice = choices.first else {
+            report("backgrounds-\(style.identifier) PASS")
+            completion()
+            return
+        }
+        terrain.terrainBackground = choice
+        terrain.diagnostics { value, error in
+            guard error == nil, let state = value as? [String: Any],
+                  state["surface"] as? String == style.identifier, state["background"] as? String == choice.rawValue,
+                  state["height"] as? Int == 2, state["cursorVisible"] as? Bool == true,
+                  choice != .void || state["animating"] as? Bool == false else {
+                self.report("backgrounds-\(style.identifier) FAIL \(choice.rawValue)")
+                completion()
+                return
+            }
+            self.checkBackgrounds(style, in: terrain, choices: choices.dropFirst(), completion: completion)
         }
     }
 

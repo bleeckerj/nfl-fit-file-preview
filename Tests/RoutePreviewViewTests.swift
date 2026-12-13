@@ -3,6 +3,63 @@ import XCTest
 
 @MainActor
 final class RoutePreviewViewTests: XCTestCase {
+    func testTerrainBackgroundPreference() throws {
+        let suite = "FITPreviewTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let picker = TerrainBackgroundPicker(defaults: defaults)
+        XCTAssertEqual(picker.itemTitles, ["Void", "Clouds", "Stars"])
+        XCTAssertEqual(picker.background, .clouds)
+        var applied: TerrainBackground?
+        picker.onChange = { applied = $0 }
+        for choice in TerrainBackground.allCases {
+            picker.selectItem(withTitle: choice.rawValue.capitalized)
+            XCTAssertTrue(picker.sendAction(picker.action, to: picker.target))
+            XCTAssertEqual(applied, choice)
+            XCTAssertEqual(TerrainBackgroundPicker(defaults: defaults).background, choice)
+        }
+        defaults.set("unknown", forKey: TerrainBackground.preferenceKey)
+        XCTAssertEqual(TerrainBackgroundPicker(defaults: defaults).background, .clouds)
+    }
+
+    func testTerrainControlLayout() throws {
+        let map = RouteMapContainer()
+        let controls = map.controls
+        let row = try XCTUnwrap(controls.arrangedSubviews.last as? NSStackView)
+        let background = try XCTUnwrap(descendants(row).compactMap { $0 as? TerrainBackgroundPicker }.first)
+        let surface = try XCTUnwrap(descendants(row).compactMap { $0 as? NSPopUpButton }.first)
+        let height = try XCTUnwrap(descendants(row).compactMap { $0 as? NSSlider }.first)
+        let heightLabel = try XCTUnwrap(descendants(row).compactMap { $0 as? NSTextField }
+            .first { $0.stringValue.hasPrefix("Height") })
+        XCTAssertTrue(row.isHidden)
+        controls.arrangedSubviews.first?.isHidden = true
+        row.isHidden = false
+        func box(_ view: NSView) -> NSRect { view.convert(view.bounds, to: row) }
+        for width in [900, 600, 420, 900] {
+            map.setFrameSize(NSSize(width: width, height: 300))
+            controls.setFrameSize(controls.fittingSize)
+            controls.layoutSubtreeIfNeeded()
+            let start = box(height)
+            let menu = box(background)
+            for title in background.itemTitles {
+                background.selectItem(withTitle: title)
+                controls.layoutSubtreeIfNeeded()
+                XCTAssertLessThanOrEqual(controls.fittingSize.width, CGFloat(width - 40))
+                XCTAssertEqual(box(background).minX, menu.minX, accuracy: 1)
+                XCTAssertEqual(box(background).width, menu.width, accuracy: 1)
+                XCTAssertEqual(box(height).minX, start.minX, accuracy: 1)
+                XCTAssertEqual(box(surface).midY, box(background).midY, accuracy: 1)
+                if width < 570 {
+                    let textStart = box(heightLabel).minX + heightLabel.alignmentRectInsets.left
+                    XCTAssertEqual(box(surface).minX, textStart, accuracy: 1)
+                    XCTAssertFalse(box(surface).intersects(box(heightLabel)))
+                } else {
+                    XCTAssertEqual(box(surface).midY, box(height).midY, accuracy: 1)
+                }
+            }
+        }
+    }
+
     func testMapChoicesRemainOnAppleWithoutConfiguration() {
         let resources = MapLibreResources(bundle: Bundle(for: NSObject.self))
         let map = RouteMapContainer(resources: resources)

@@ -70,7 +70,9 @@ messages = [message for message in messages if 'run=' + sys.argv[2] + ' ' in mes
 for message in messages:
     print(message)
 expected = ['apple PASS', 'relief-0 PASS', 'relief-camera PASS', 'terrain-steep PASS', 'terrain-long PASS', 'COMPLETE']
+expected.append('backgrounds-relief PASS')
 if sys.argv[3] == '--live-providers':
+    expected.extend(['backgrounds-blackbird PASS', 'backgrounds-satellite PASS'])
     expected.extend(['blackbird-0 PASS', 'blackbird-45 PASS', 'satellite-0 PASS', 'satellite-45 PASS',
                      'terrain-blackbird PASS', 'terrain-satellite PASS'])
 missing = [case for case in expected if not any(case in message for message in messages)]

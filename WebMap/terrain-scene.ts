@@ -37,9 +37,9 @@ export class TerrainScene {
     this.meters = terrainMeterScale(bounds);
     this.width = (bounds.east - bounds.west) / this.sceneSize;
     this.depth = (bounds.south - bounds.north) / this.sceneSize;
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio));
-    this.renderer.setClearColor(0x090b0e);
+    this.renderer.setClearColor(0x000000, 0);
     host.append(this.renderer.domElement);
     this.renderer.domElement.setAttribute('aria-label',
       'Terrain model. Drag to rotate, Shift-drag or right-drag to pan, and scroll or pinch to zoom.');

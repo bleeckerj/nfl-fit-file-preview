@@ -6,6 +6,8 @@ For files with a route line, select Terrain to see the ground around it. Relief 
 
 Drag to rotate or tilt. Hold Shift and drag, or drag with the right mouse button, to slide the model without changing the viewing angle or zoom. Scroll or pinch to zoom. Height starts at 1.5× and adjusts from 1× to 3×. The chart marker follows the terrain surface, and Reset View fits the whole route.
 
+Use **Background** to switch between **Clouds** (slowly drifting pixel clouds), **Stars** (a twinkling night sky), and **Void** (solid near-black). Terrain starts with Clouds and remembers your choice across previews. Changing the background keeps the current camera position, height, surface, and chart marker. Reset View keeps your background. Turn on Reduce Motion in macOS to hold the clouds and stars still.
+
 | Basemap | Rendering | Configuration |
 | --- | --- | --- |
 | Apple Maps | Native MapKit snapshot with locally drawn route and markers; drag, scroll/pinch, zoom buttons, and Fit Route. | No token. Flat overview. |
