@@ -8,7 +8,8 @@ enum TCXRouteDecoder {
 
     static func decode(data: Data, filename: String, includesProfile: Bool = true) throws -> RouteSummary {
         let reader = TCXReader(includesProfile: includesProfile)
-        try LocalRouteXML(start: reader.start, end: reader.end).parse(data, format: "TCX")
+        try LocalRouteXML(start: reader.start, end: reader.end)
+            .parse(data, format: "TCX", allowIndentedDeclaration: true)
         guard reader.validRoot else { throw RouteXMLFileError.malformed("TCX") }
         guard var activity = reader.selected else { throw RouteXMLFileError.empty("TCX") }
         return activity.summary(filename: filename, activityCount: reader.activityCount)

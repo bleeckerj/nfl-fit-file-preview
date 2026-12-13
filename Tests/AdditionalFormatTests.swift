@@ -37,6 +37,39 @@ final class AdditionalFormatTests: XCTestCase {
         XCTAssertEqual(result.profile.map(\.heartRate), [151, nil])
     }
 
+    func testTCXPaddedDeclarationInPreviewAndThumbnail() throws {
+        let xml = """
+        <?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+        <TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2">
+          <Activities><Activity Sport="Biking"><Lap><Track>
+            <Trackpoint><Time>2026-01-01T12:00:00Z</Time>
+              <Position><LatitudeDegrees>34</LatitudeDegrees><LongitudeDegrees>-118</LongitudeDegrees></Position>
+              <AltitudeMeters>120</AltitudeMeters>
+            </Trackpoint>
+            <Trackpoint><Time>2026-01-01T12:00:05Z</Time>
+              <Position><LatitudeDegrees>34.01</LatitudeDegrees><LongitudeDegrees>-118</LongitudeDegrees></Position>
+              <AltitudeMeters>125</AltitudeMeters>
+            </Trackpoint>
+          </Track></Lap></Activity></Activities>
+        </TrainingCenterDatabase>
+        """
+        for prefix in ["", "          ", "\r\n\t ", "\u{FEFF}  "] {
+            let data = Data((prefix + xml).utf8)
+            let preview = try TCXRouteDecoder.decode(data: data, filename: "ride.tcx")
+            XCTAssertEqual(preview.pointCount, 2)
+            XCTAssertEqual(preview.profile.count, 2)
+            XCTAssertEqual(preview.durationSeconds, 5)
+            let thumbnail = try TCXRouteDecoder.decode(data: data, filename: "ride.tcx", includesProfile: false)
+            XCTAssertEqual(thumbnail.segments, preview.segments)
+            XCTAssertTrue(thumbnail.profile.isEmpty)
+        }
+        for invalid in ["          " + xml.dropLast(1), "junk " + xml] {
+            XCTAssertThrowsError(try TCXRouteDecoder.decode(data: Data(invalid.utf8), filename: "bad.tcx")) { error in
+                guard case RouteXMLFileError.malformed("TCX") = error else { return XCTFail("\(error)") }
+            }
+        }
+    }
+
     func testTCXSelectsFirstValidActivityAndKeepsLapBreaks() throws {
         let xml = """
         <TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"

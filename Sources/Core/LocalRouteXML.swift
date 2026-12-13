@@ -48,10 +48,10 @@ final class LocalRouteXML: NSObject, XMLParserDelegate {
         catch { throw RouteXMLFileError.unreadable(format) }
     }
 
-    func parse(_ data: Data, format: String) throws {
+    func parse(_ data: Data, format: String, allowIndentedDeclaration: Bool = false) throws {
         try Task.checkCancellation()
         guard data.count <= Self.maximumBytes else { throw RouteXMLFileError.tooLarge(format) }
-        let parser = XMLParser(data: data)
+        let parser = XMLParser(data: allowIndentedDeclaration ? Self.unindentDeclaration(data) : data)
         parser.shouldProcessNamespaces = true
         parser.shouldResolveExternalEntities = false
         parser.externalEntityResolvingPolicy = .never
@@ -59,6 +59,23 @@ final class LocalRouteXML: NSObject, XMLParserDelegate {
         let valid = parser.parse()
         try Task.checkCancellation()
         guard valid, !failed else { throw RouteXMLFileError.malformed(format) }
+    }
+
+    // Some TCX exports indent the XML declaration. Preserve the encoding and all document content.
+    private static func unindentDeclaration(_ data: Data) -> Data {
+        let hasBOM = data.starts(with: [0xEF, 0xBB, 0xBF])
+        let contents = data.dropFirst(hasBOM ? 3 : 0)
+        let trimmed = contents.drop(while: isXMLWhitespace)
+        guard trimmed.startIndex != contents.startIndex, trimmed.starts(with: "<?xml".utf8),
+              let next = trimmed.dropFirst(5).first, isXMLWhitespace(next) else { return data }
+        guard hasBOM else { return trimmed }
+        var result = data
+        result.removeSubrange(contents.startIndex..<trimmed.startIndex)
+        return result
+    }
+
+    private static func isXMLWhitespace(_ byte: UInt8) -> Bool {
+        byte == 0x20 || byte == 0x09 || byte == 0x0A || byte == 0x0D
     }
 
     func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?,
