@@ -1,18 +1,23 @@
 import AppKit
+import Security
 import XCTest
 
 final class TestMapboxVault: MapboxVault {
     var data: Data?
     var inaccessible = false
+    var missingEntitlement = false
     func read() throws -> Data? {
+        if missingEntitlement { throw MapboxKeychain.Failure(status: errSecMissingEntitlement) }
         if inaccessible { throw CocoaError(.fileReadNoPermission) }
         return data
     }
     func write(_ value: Data) throws {
+        if missingEntitlement { throw MapboxKeychain.Failure(status: errSecMissingEntitlement) }
         if inaccessible { throw CocoaError(.fileWriteNoPermission) }
         data = value
     }
     func remove() throws {
+        if missingEntitlement { throw MapboxKeychain.Failure(status: errSecMissingEntitlement) }
         if inaccessible { throw CocoaError(.fileWriteNoPermission) }
         data = nil
     }
@@ -55,6 +60,31 @@ final class MapboxTests: XCTestCase {
             let data = bitmap.representation(using: .png, properties: [:])
             XCTAssertEqual(MapboxCheck.response(data: data, status: 200, code: 0), width == 512 ? .verified : .unavailable)
         }
+    }
+
+    func testCopyWithoutKeychainPermissionDoesNotRequestAToken() async {
+        let vault = TestMapboxVault()
+        vault.missingEntitlement = true
+        let store = MapboxStore(vault: vault, preferences: nil)
+        var calls = 0
+        let model = MapboxSettingsModel(store: store) { _ in calls += 1; return .verified }
+        model.input = first
+        XCTAssertTrue(model.missingPermission)
+        XCTAssertTrue(model.feedback.contains("signed FIT Preview in Applications"))
+        XCTAssertFalse(model.canTest)
+        await model.test()
+        XCTAssertEqual(calls, 0)
+        XCTAssertFalse(model.canSave)
+        vault.missingEntitlement = false
+        store.refresh()
+        XCTAssertTrue(model.canTest)
+        await model.test()
+        XCTAssertTrue(model.canSave)
+        vault.missingEntitlement = true
+        model.save()
+        XCTAssertTrue(model.feedback.contains("Keychain permission"))
+        XCTAssertNil(vault.data)
+        XCTAssertEqual(model.input, first)
     }
 
     func testSaveReplaceAndRemove() async throws {

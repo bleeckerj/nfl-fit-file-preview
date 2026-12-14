@@ -53,7 +53,10 @@ struct MapboxKeychain: MapboxVault {
         if status != errSecItemNotFound { try check(status) }
     }
 
-    struct Failure: Error { let status: OSStatus }
+    struct Failure: Error {
+        let status: OSStatus
+        var missingEntitlement: Bool { status == errSecMissingEntitlement }
+    }
 
     private func check(_ status: OSStatus) throws {
         if status != errSecSuccess { throw Failure(status: status) }

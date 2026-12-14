@@ -218,5 +218,9 @@ schemes:
       targets:
         FITPreview: all
         FITPreviewTests: [test]
+      postActions:
+        - name: Unregister temporary FIT Preview builds
+          settingsTarget: FITPreview
+          script: 'bash "$SRCROOT/scripts/unregister-build.sh"'
     test:
       targets: [FITPreviewTests]

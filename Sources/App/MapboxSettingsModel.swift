@@ -8,6 +8,7 @@ final class MapboxSettingsModel: ObservableObject {
     private var verified: (value: String, date: Date)?
     private var generation = 0
     private var lastID: UUID?
+    private static let permissionMessage = "This copy lacks Keychain permission. Open the signed FIT Preview in Applications and choose Settings."
     private var observer: AnyCancellable?
     @Published var input = "" {
         didSet {
@@ -35,9 +36,11 @@ final class MapboxSettingsModel: ObservableObject {
     }
 
     var candidate: String? { MapboxRequest.publicToken(input) }
-    var canTest: Bool { !testing && (candidate != nil || (input.isEmpty && store.savedToken != nil)) }
-    var canSave: Bool { !testing && verified != nil && verified?.value == candidate }
+    var missingPermission: Bool { store.status.accessFailure == .missingEntitlement }
+    var canTest: Bool { !missingPermission && !testing && (candidate != nil || (input.isEmpty && store.savedToken != nil)) }
+    var canSave: Bool { !missingPermission && !testing && verified != nil && verified?.value == candidate }
     var feedback: String {
+        if missingPermission { return Self.permissionMessage }
         if !input.isEmpty && candidate == nil { return "Use a public token starting with pk. Secret tokens are not accepted." }
         if testing { return "Checking satellite imagery…" }
         if !message.isEmpty { return message }
@@ -73,6 +76,8 @@ final class MapboxSettingsModel: ObservableObject {
             try store.saveVerified(verified.value, at: verified.date)
             input = ""
             message = "Token saved in Keychain."
+        } catch let failure as MapboxKeychain.Failure where failure.missingEntitlement {
+            message = Self.permissionMessage
         } catch { message = "Couldn’t update Keychain. Your previous settings are unchanged." }
     }
 
@@ -81,6 +86,8 @@ final class MapboxSettingsModel: ObservableObject {
             try store.remove()
             input = ""
             message = "Token removed from this Mac."
+        } catch let failure as MapboxKeychain.Failure where failure.missingEntitlement {
+            message = Self.permissionMessage
         } catch { message = "Couldn’t remove the token from Keychain. Try again." }
     }
 }

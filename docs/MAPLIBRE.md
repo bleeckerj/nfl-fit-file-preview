@@ -70,6 +70,14 @@ HTTPS GET requests are restricted to the configured Mapbox satellite, OpenFreeMa
 
 Run `npm test`, `bash scripts/test.sh`, and `bash scripts/build.sh`. On November 1, 16 JavaScript and 69 native tests passed. Native coverage includes bundled-worker startup, route serialization, date-line geometry, empty routes, 25,000 points, provider URL policy, peer-signing requirements, and preferred FIT/GPX identifiers. JavaScript coverage includes style validation, credential-free style URLs, the hidden-view clock, resource decoding/cancellation, and diagnostic redaction.
 
+The FITPreview scheme unregisters its temporary app after building. Check that Finder still uses the installed copy after `bash scripts/test.sh` with `pluginkit -m -A -D -v -i com.nearfuturelaboratory.fitpreview.quicklook`. When FIT Preview is installed, the result should list its extension in Applications and no copies under `.build`.
+
+After `bash scripts/build-signed.sh Debug`, run the following check to save, reopen, replace, and delete a temporary Keychain item. It uses a random account and leaves the saved Mapbox token untouched.
+
+```sh
+".build/Signed/Debug/current/FIT Preview.app/Contents/MacOS/FIT Preview" --check-mapbox-keychain
+```
+
 For a live check, save a working token in Settings and run the signed fixture. Use `--public` for the ad hoc fixture without Mapbox.
 
 ```sh

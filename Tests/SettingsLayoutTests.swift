@@ -14,6 +14,11 @@ final class SettingsLayoutTests: XCTestCase {
             let store = MapboxStore(vault: vault, preferences: defaults)
             let model = MapboxSettingsModel(store: store)
             try render(SettingsView(model: model), width: width, name: "empty")
+            vault.missingEntitlement = true
+            store.refresh()
+            try render(SettingsView(model: model), width: width, name: "permission")
+            vault.missingEntitlement = false
+            store.refresh()
             try store.saveVerified("pk." + UUID().uuidString, at: Date())
             try render(SettingsView(model: model), width: width, name: "verified")
             store.report(.forbidden, for: try XCTUnwrap(store.credentialID))
@@ -46,6 +51,7 @@ final class SettingsLayoutTests: XCTestCase {
         }
         if name != "welcome" {
             let secure = try XCTUnwrap(field(host))
+            XCTAssertEqual(secure.isEnabled, name != "permission")
             if focus { XCTAssertTrue(window.makeFirstResponder(secure)) }
             host.layoutSubtreeIfNeeded()
             let box = secure.convert(secure.bounds, to: host)

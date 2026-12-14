@@ -33,6 +33,7 @@ struct SettingsView: View {
                             text: $model.input)
                     .accessibilityLabel("Mapbox public token")
                     .textFieldStyle(.roundedBorder)
+                    .disabled(model.missingPermission)
                     .onSubmit { test() }
                 HStack(spacing: 10) {
                     Button("Test Connection", action: test).disabled(!model.canTest)

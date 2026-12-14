@@ -4,6 +4,27 @@ import Foundation
 enum DevelopmentMapbox {
     private struct Configuration: Decodable { let publicToken: String }
 
+    // Exercise the signed app's real access group without using the user's account or preferences.
+    @MainActor static func checkKeychain() -> Int32 {
+        let vault = MapboxKeychain(account: "verification-" + UUID().uuidString)
+        do {
+            guard try vault.read() == nil else { return 1 }
+            defer { try? vault.remove() }
+            for _ in 0..<2 {
+                let value = "pk." + UUID().uuidString
+                try MapboxStore(vault: vault, preferences: nil).saveVerified(value, at: Date())
+                guard MapboxStore(vault: vault, preferences: nil).activeToken == value else { return 1 }
+            }
+            try vault.remove()
+            guard try vault.read() == nil else { return 1 }
+            print("Shared Keychain save, reopen, replace and remove passed.")
+            return 0
+        } catch let failure as MapboxKeychain.Failure {
+            print("Shared Keychain check failed with status \(failure.status).")
+            return 1
+        } catch { return 1 }
+    }
+
     // Read the ignored local configuration from stdin only on explicit developer request.
     @MainActor static func importIfMissing() async -> Int32 {
         let store = MapboxStore.shared

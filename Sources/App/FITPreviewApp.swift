@@ -6,6 +6,9 @@ import UniformTypeIdentifiers
 enum FITPreviewMain {
     @MainActor static func main() {
         #if DEBUG
+        if CommandLine.arguments.dropFirst().elementsEqual(["--check-mapbox-keychain"]) {
+            exit(DevelopmentMapbox.checkKeychain())
+        }
         if CommandLine.arguments.dropFirst().elementsEqual(["--import-development-mapbox"]) {
             Task { @MainActor in
                 exit(await DevelopmentMapbox.importIfMissing())

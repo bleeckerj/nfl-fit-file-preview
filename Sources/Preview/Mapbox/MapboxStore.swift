@@ -4,7 +4,9 @@ import Combine
 struct MapboxStatus: Equatable {
     var lastVerified: Date?
     var check: MapboxCheck?
-    var inaccessible = false
+    enum AccessFailure { case missingEntitlement, unavailable }
+    var accessFailure: AccessFailure?
+    var inaccessible: Bool { accessFailure != nil }
     var enabled: Bool { lastVerified != nil && check?.denied != true && !inaccessible }
 
     var title: String {
@@ -82,7 +84,9 @@ final class MapboxStore: NSObject, ObservableObject {
             if next != status || current != previous { status = next }
         } catch {
             entry = nil
-            if !status.inaccessible { status = MapboxStatus(inaccessible: true) }
+            let missing = (error as? MapboxKeychain.Failure)?.missingEntitlement == true
+            let next = MapboxStatus(accessFailure: missing ? .missingEntitlement : .unavailable)
+            if status != next { status = next }
         }
     }
 
