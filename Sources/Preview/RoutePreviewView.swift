@@ -67,8 +67,6 @@ final class RoutePreviewView: NSView {
         }
         messageLabel.translatesAutoresizingMaskIntoConstraints = false
         content.addSubview(messageLabel)
-        let chartHeight = chart.heightAnchor.constraint(equalToConstant: 110)
-        chartHeight.priority = .defaultHigh
         let mapHeight = content.heightAnchor.constraint(greaterThanOrEqualToConstant: 100)
         mapHeight.priority = .defaultHigh
         NSLayoutConstraint.activate([
@@ -91,7 +89,7 @@ final class RoutePreviewView: NSView {
             messageLabel.centerXAnchor.constraint(equalTo: content.centerXAnchor),
             messageLabel.centerYAnchor.constraint(equalTo: content.centerYAnchor),
             messageLabel.widthAnchor.constraint(lessThanOrEqualTo: content.widthAnchor, multiplier: 0.8),
-            chart.heightAnchor.constraint(greaterThanOrEqualToConstant: 60), chartHeight, mapHeight
+            mapHeight
         ])
         metadataDetails.limitHeight(relativeTo: self)
         loading(filename: "Route")

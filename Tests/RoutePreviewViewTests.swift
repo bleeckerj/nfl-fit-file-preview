@@ -179,6 +179,91 @@ final class RoutePreviewViewTests: XCTestCase {
         XCTAssertFalse(picker.isEnabled)
     }
 
+    func testPreviewNameBelowMap() throws {
+        let start = try XCTUnwrap(RouteCoordinate(latitude: 34, longitude: -118))
+        let end = try XCTUnwrap(RouteCoordinate(latitude: 34.1, longitude: -118.1))
+        var samples = RouteProfileBuilder()
+        samples.append(start, date: nil, altitude: 100)
+        samples.append(end, date: nil, altitude: 1500, power: 1250, heartRate: 165)
+        for size in [NSSize(width: 900, height: 620), NSSize(width: 720, height: 530), NSSize(width: 420, height: 560)] {
+            let view = RoutePreviewView(frame: NSRect(origin: .zero, size: size))
+            let window = NSWindow(contentRect: view.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            window.contentView = view
+            defer { window.contentView = nil }
+            var route = RouteSummary(filename: "long-route-name-for-the-preview.gpx", segments: [[start, end]],
+                date: nil, distanceMeters: 14500, durationSeconds: 5000, durationIsElapsed: true)
+            route.metadata.name = "Gravel Mob"
+            route.metadata.descriptions = [String(repeating: "A long description. ", count: 50)]
+            view.display(route)
+            view.layoutSubtreeIfNeeded()
+            let map = try XCTUnwrap(descendants(view).compactMap { $0 as? RouteMapContainer }.first)
+            let chart = try XCTUnwrap(descendants(view).compactMap { $0 as? ActivityChartView }.first)
+            let name = try XCTUnwrap(descendants(chart).compactMap { $0 as? NSTextField }.first { $0.stringValue == "FIT File Preview" })
+            let plot = try XCTUnwrap(descendants(chart).compactMap { $0 as? ActivityChartPlot }.first)
+            let picker = try XCTUnwrap(descendants(chart).compactMap { $0 as? NSPopUpButton }.first)
+            func box(_ item: NSView) -> NSRect { item.convert(item.bounds, to: view) }
+            func checkName() {
+                view.layoutSubtreeIfNeeded()
+                XCTAssertFalse(name.isHiddenOrHasHiddenAncestor)
+                XCTAssertGreaterThanOrEqual(name.font?.pointSize ?? 0, 15)
+                XCTAssertGreaterThanOrEqual(name.bounds.width, name.intrinsicContentSize.width - 1)
+                let text = name.alignmentRect(forFrame: box(name))
+                XCTAssertEqual(text.maxX, box(map).maxX - 16, accuracy: 1)
+                XCTAssertEqual(box(chart).maxY, box(map).minY, accuracy: 1)
+                XCTAssertLessThan(box(name).maxY, box(map).minY)
+                XCTAssertGreaterThanOrEqual(box(name).minY, box(chart).minY)
+            }
+            checkName()
+            XCTAssertTrue(plot.isHidden)
+            XCTAssertTrue(picker.isHidden)
+            XCTAssertEqual(chart.bounds.height, 30, accuracy: 1)
+
+            route.profile = samples.samples
+            view.display(route)
+            checkName()
+            XCTAssertFalse(plot.isHidden)
+            XCTAssertEqual(box(name).midY, box(picker).midY, accuracy: 1)
+            let bitmap = try XCTUnwrap(name.bitmapImageRepForCachingDisplay(in: name.bounds))
+            name.cacheDisplay(in: name.bounds, to: bitmap)
+            let scale = CGFloat(bitmap.pixelsWide) / name.bounds.width
+            let ink = (0..<bitmap.pixelsWide).filter { x in
+                (0..<bitmap.pixelsHigh).contains { y in
+                    (bitmap.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.5
+                }
+            }
+            let inkRight = box(name).minX + CGFloat(try XCTUnwrap(ink.last) + 1) / scale
+            XCTAssertEqual(inkRight, box(map).maxX - 16, accuracy: 1)
+            let initial = box(name)
+            window.makeFirstResponder(plot)
+            plot.onSelect?(1)
+            checkName()
+            XCTAssertEqual(box(name), initial)
+            XCTAssertGreaterThan(box(name).minY, box(plot).maxY)
+
+            let details = try XCTUnwrap(descendants(view).compactMap { $0 as? MetadataDetailsView }.first)
+            let toggle = try XCTUnwrap(descendants(details).compactMap { $0 as? NSButton }.first)
+            toggle.performClick(nil)
+            checkName()
+            XCTAssertEqual(toggle.title, "Hide details")
+            XCTAssertGreaterThanOrEqual(box(chart).minY, box(details).maxY)
+            toggle.performClick(nil)
+            view.toggleFrame()
+            XCTAssertTrue(name.isHiddenOrHasHiddenAncestor)
+            view.toggleFrame()
+            checkName()
+            view.loading(filename: "next.fit")
+            XCTAssertTrue(name.isHiddenOrHasHiddenAncestor)
+            var indoor = RouteSummary(filename: "indoor.fit", segments: [], date: nil,
+                distanceMeters: nil, durationSeconds: 60, durationIsElapsed: false)
+            var trainer = RouteProfileBuilder()
+            trainer.append(nil, date: Date(timeIntervalSince1970: 0), altitude: nil, power: 100)
+            indoor.profile = trainer.samples
+            view.display(indoor)
+            XCTAssertFalse(chart.isHidden)
+            XCTAssertTrue(name.isHiddenOrHasHiddenAncestor)
+        }
+    }
+
     func testDisclosureAndFileSwitchResetAtDifferentSizes() {
         for size in [NSSize(width: 900, height: 620), NSSize(width: 600, height: 480), NSSize(width: 1200, height: 800)] {
             let view = RoutePreviewView(frame: NSRect(origin: .zero, size: size))

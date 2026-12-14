@@ -2,13 +2,13 @@
 
 **Select a FIT, GPX, TCX, or KML file in Finder. Press Space to preview it.**
 
+### Gravel Mob GPX route in Finder
+
+![Finder shows the Gravel Mob route near Ojai on a shaded relief map, with an elevation profile below.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/760cdf12-1b8f-46d0-3c9f-3654a5846600/full)
+
 ### FIT file preview
 
-![Actual Quick Look preview of a FIT file showing its recorded coastal route, distance, activity time, and map controls.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/34222f95-f3fe-4b92-ed59-55e13e863b00/full)
-
-### GPX file preview
-
-![Actual Quick Look preview of a GPX file showing its route along Malibu and into the Santa Monica Mountains, approximate distance, elapsed time, and map controls.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/badd1de5-42eb-4855-5a87-d3c465d34f00/full)
+![Quick Look shows a coastal FIT route, distance, activity time, and map controls.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/34222f95-f3fe-4b92-ed59-55e13e863b00/full)
 
 <p align="center">
   <img alt="Platform: macOS 15 or later" src="https://img.shields.io/badge/macOS-15%2B-1263ff?style=flat-square" />
@@ -18,8 +18,6 @@
 </p>
 
 FIT Preview reads route files on your Mac and opens them on Apple Maps in Quick Look. Switch to Relief for map camera controls or Terrain for a rotatable model of the ground around a route. Finder can also show offline route thumbnails. [Map and terrain setup](docs/MAPLIBRE.md)
-
-The screenshots above show the installed Quick Look extension previewing a real FIT file and a real GPX file. The example filenames preserve the privacy of the source filenames. The data-flow diagram below explains local decoding and map imagery. See the [verification notes](docs/VERIFICATION.md).
 
 The current source includes the interactive chart, Finder thumbnails, Relief, TCX and KML support, and Terrain. The published prerelease contains the earlier FIT and GPX preview. [Existing prerelease](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.0.0-preview.2)
 

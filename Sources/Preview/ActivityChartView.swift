@@ -3,7 +3,10 @@ import AppKit
 final class ActivityChartView: NSView {
     private let picker = NSPopUpButton(frame: .zero, pullsDown: false)
     private let readout = NSTextField(labelWithString: "")
+    private let previewName = NSTextField(labelWithString: "FIT File Preview")
     private let plot = ActivityChartPlot()
+    private lazy var minimumHeight = heightAnchor.constraint(greaterThanOrEqualToConstant: 60)
+    private lazy var preferredHeight = heightAnchor.constraint(equalToConstant: 110)
     private var data = ActivityChartData()
     private var selectedIndex: Int?
     private var pinnedIndex: Int?
@@ -20,17 +23,23 @@ final class ActivityChartView: NSView {
         readout.lineBreakMode = .byTruncatingTail
         readout.textColor = .secondaryLabelColor
         readout.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let header = NSStackView(views: [picker, readout])
+        readout.setContentHuggingPriority(.init(249), for: .horizontal)
+        previewName.font = .systemFont(ofSize: 15, weight: .semibold)
+        previewName.textColor = .labelColor
+        previewName.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let header = NSStackView(views: [picker, readout, previewName])
         header.spacing = 12
         header.alignment = .centerY
         for view in [header, plot] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
+        preferredHeight.priority = .defaultHigh
         NSLayoutConstraint.activate([
+            minimumHeight, preferredHeight,
             header.topAnchor.constraint(equalTo: topAnchor, constant: 5),
             header.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
-            header.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            header.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
             plot.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 4),
             plot.bottomAnchor.constraint(equalTo: bottomAnchor),
             plot.leadingAnchor.constraint(equalTo: leadingAnchor),
@@ -50,7 +59,13 @@ final class ActivityChartView: NSView {
         pinnedIndex = nil
         picker.removeAllItems()
         picker.addItems(withTitles: data.availableMetrics.map(\.rawValue))
-        isHidden = data.availableMetrics.isEmpty
+        let hasMetrics = !data.availableMetrics.isEmpty
+        previewName.isHidden = summary?.hasMapContent != true
+        picker.isHidden = !hasMetrics
+        plot.isHidden = !hasMetrics
+        minimumHeight.constant = hasMetrics ? 60 : 30
+        preferredHeight.constant = hasMetrics ? 110 : 30
+        isHidden = !hasMetrics && previewName.isHidden
         changeMetric()
         select(nil)
     }
