@@ -1,6 +1,20 @@
 # FIT Preview
 
-**Select a FIT, GPX, TCX, or KML file in Finder. Press Space to preview it.**
+**[Download FIT Preview for Mac (.dmg)](https://github.com/bleeckerj/nfl-fit-file-preview/releases/download/v1.0.0-preview.2/FIT-Preview-1.0.0-preview.2-universal.dmg)** · [Release notes and checksums](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.0.0-preview.2)
+
+Preview 2 shows **FIT and GPX** routes on a map in Finder. It runs on Apple silicon and Intel Macs with macOS 15 or later. You can install it without Xcode or Terminal.
+
+1. Double-click the downloaded **.dmg** and drag **FIT Preview** into **Applications**.
+2. Open **FIT Preview** from **Applications** once. You can quit the app afterward. Keep it in Applications so Finder can use its Quick Look extension.
+3. In Finder, select a `.fit` or `.gpx` file and press **Space**. Press **Space** again to close the preview.
+
+**If Finder shows only a file icon**, open **System Settings → General → Login Items & Extensions → Quick Look**, turn on **FIT Route Preview**, then try Space again.
+
+**If macOS blocks the app**, see [Apple’s guide to opening downloaded apps](https://support.apple.com/en-us/102445). Preview 2 is signed with Developer ID and has **not been notarized by Apple**.
+
+## What’s in the 1.1 source
+
+TCX and KML support, Relief, Terrain, interactive charts, Finder thumbnails, and PNG export require [building from source](#build-from-source).
 
 ### Gravel Mob GPX route in Finder
 
@@ -18,8 +32,6 @@
 </p>
 
 FIT Preview reads route files on your Mac and opens them on Apple Maps in Quick Look. Switch to Relief for map camera controls or Terrain for a rotatable model of the ground around a route. Finder can also show offline route thumbnails. [Map and terrain setup](docs/MAPLIBRE.md)
-
-The current source includes the interactive chart, Finder thumbnails, Relief, TCX and KML support, and Terrain. The published prerelease contains the earlier FIT and GPX preview. [Existing prerelease](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.0.0-preview.2)
 
 ## What appears in the preview
 
@@ -40,9 +52,9 @@ The current source includes the interactive chart, Finder thumbnails, Relief, TC
 | **Files without GPS** | Displays an explanation and any available summary, including indoor activities and settings files. |
 | **Invalid files** | Displays a readable error for unreadable, malformed, or oversized recordings. |
 
-## Get started
+## Build from source
 
-The current fixes are available in the development source described above. Build from a checkout containing those revisions, then install into `~/Applications` with the project installer.
+These instructions are for developers building FIT Preview 1.1.
 
 ### Build requirements
 
@@ -60,13 +72,7 @@ bash scripts/install.sh
 
 Run these commands from the repository root. If FIT Preview is already installed, use `bash scripts/install.sh --update`. You can also open [FITPreview.xcodeproj](FITPreview.xcodeproj) in Xcode and build the **FITPreview** scheme. Garmin's FIT SDK version and the resolved dependencies are pinned in the project and package lockfile. Optional MapLibre setup is described in [the map guide](docs/MAPLIBRE.md#local-configuration-and-build).
 
-### Existing download
-
-[**Download the October 25 development prerelease**](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.0.0-preview.2)
-
-The `v1.0.0-preview.2` DMG contains the earlier FIT/GPX implementation, with Apple silicon and Intel executables. It is Developer ID-signed and **not notarized**. Its release page includes checksums and `SourceRevision.txt`. The November 1 snapshot, networking-helper, and file-association fixes require the newer source build.
-
-To install a downloaded version, open the DMG, drag **FIT Preview.app** into **Applications**, open the app once, and leave it installed. macOS may block the first launch of an unnotarized preview; follow [Apple's instructions for downloaded apps](https://support.apple.com/guide/mac-help/mh40616/mac). Independent clean installation, Intel runtime behavior, and macOS 15 runtime behavior remain on the [distribution checklist](docs/DISTRIBUTION.md#release-checks).
+## Using FIT Preview 1.1
 
 ### Preview a recording
 
