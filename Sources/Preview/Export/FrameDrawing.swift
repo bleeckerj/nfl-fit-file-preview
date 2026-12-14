@@ -42,9 +42,11 @@ enum FrameDrawing {
         rect.fill()
         let transform = NSAffineTransform()
         transform.translateX(by: rect.minX, yBy: rect.maxY)
-        transform.scale(by: rect.width / 1200)
+        let scale = rect.width / 1200
+        transform.scale(by: scale)
         transform.concat()
-        var y: CGFloat = 18
+        let creditTop = rect.height / scale - 32
+        var y: CGFloat = 12
         if frame.hasTitle {
             if frame.fields.contains(.name) {
                 text(frame.value(.name), 36, y, frame.fields.contains(.date) ? 810 : 1128, 38)
@@ -63,10 +65,12 @@ enum FrameDrawing {
             text(frame.value(field), x, y + 28, width - 10, frame.beside ? 32 : 36, .white, false, shrink: true)
         }
         if frame.fields.contains(.graph) {
-            let plot = frame.beside ? NSRect(x: 715, y: -y - 69, width: 449, height: 64)
-                : NSRect(x: 36, y: -y - (stats.isEmpty ? 96 : 180), width: 1128, height: 86)
-            profile(frame, plot)
+            let top = y + (frame.beside ? 5 : stats.isEmpty ? 10 : 94)
+            let bottom = creditTop - 20
+            let left: CGFloat = frame.beside ? 715 : 36
+            profile(frame, NSRect(x: left, y: -bottom, width: 1164 - left, height: bottom - top))
         }
+        text("FIT File Preview", 36, creditTop, 1128, 22, gray, true)
     }
 
     private static func text(_ value: String?, _ x: CGFloat, _ top: CGFloat, _ width: CGFloat, _ size: CGFloat,

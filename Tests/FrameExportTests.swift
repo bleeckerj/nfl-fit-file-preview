@@ -57,10 +57,30 @@ final class FrameViewTests: XCTestCase {
         let png = try XCTUnwrap(NSBitmapImageRep(data: FrameDrawing.png(story, map: image)))
         XCTAssertEqual(png.pixelsWide, 1080)
         XCTAssertEqual(png.pixelsHigh, 1920)
+        try assertToolNameInFooter(png)
         settings.sizing.selectedSegment = 0
         XCTAssertTrue(settings.sizing.sendAction(settings.sizing.action, to: settings.sizing.target))
         XCTAssertEqual(settings.settings?.viewSize, CGSize(width: 1080, height: 1920))
         XCTAssertGreaterThan(try XCTUnwrap(settings.settings?.outputSize.height), 1920)
+    }
+
+    private func assertToolNameInFooter(_ bitmap: NSBitmapImageRep) throws {
+        let width = bitmap.pixelsWide
+        let scale = CGFloat(width) / 1200
+        let bottom = bitmap.pixelsHigh
+        let top = bottom - Int(32 * scale)
+        func hasInk(_ x: Int, _ y: Int) -> Bool {
+            (bitmap.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB)?.greenComponent ?? 0) > 0.38
+        }
+        let columns = (0..<width).filter { x in (top..<bottom).contains { hasInk(x, $0) } }
+        let first = try XCTUnwrap(columns.first)
+        let last = try XCTUnwrap(columns.last)
+        let expected = ("FIT File Preview" as NSString).size(withAttributes: [
+            .font: NSFont.systemFont(ofSize: 22, weight: .semibold)
+        ]).width
+        XCTAssertEqual(CGFloat(width - last - 1), 36 * scale, accuracy: 1)
+        XCTAssertEqual(CGFloat(last - first + 1), expected * scale, accuracy: 4 * scale)
+        XCTAssertFalse((0..<width).contains { hasInk($0, top) }, "Keep the name clear of the ride details")
     }
 
     func testQuickLookNameEditor() async throws {
@@ -286,6 +306,7 @@ final class FrameViewTests: XCTestCase {
         let bitmap = try XCTUnwrap(NSBitmapImageRep(data: bytes))
         XCTAssertEqual(bitmap.pixelsWide, 2400)
         XCTAssertEqual(bitmap.pixelsHigh, 2268)
+        try assertToolNameInFooter(bitmap)
         var hasRoute = false
         for i in stride(from: 0, to: bitmap.pixelsWide, by: 2) {
             let color = bitmap.colorAt(x: i, y: 960)?.usingColorSpace(.deviceRGB)
