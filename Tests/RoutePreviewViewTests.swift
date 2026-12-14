@@ -73,11 +73,17 @@ final class RoutePreviewViewTests: XCTestCase {
         }
     }
 
-    func testReliefHeightAndCameraLayout() throws {
-        let map = RouteMapContainer()
+    private func mapResources() throws -> MapLibreResources {
+        let store = MapboxStore(vault: TestMapboxVault(), preferences: nil)
+        try store.saveVerified("pk." + UUID().uuidString, at: Date())
+        return MapLibreResources(credentials: store)
+    }
+
+    func testMapHeightAndCameraLayout() throws {
+        let map = RouteMapContainer(resources: try mapResources())
         let controls = map.controls
         let point = try XCTUnwrap(RouteCoordinate(latitude: 34, longitude: -118))
-        map.select(.relief)
+        map.select(.blackbird)
         map.display(RouteSummary(filename: "test.fit", segments: [[point, point]], date: nil,
                                  distanceMeters: nil, durationSeconds: nil, durationIsElapsed: false))
         defer { map.reset() }
@@ -88,7 +94,13 @@ final class RoutePreviewViewTests: XCTestCase {
         let tilt = try XCTUnwrap(descendants(camera).compactMap { $0 as? NSSlider }.first { $0 !== slider })
         let renderer = try XCTUnwrap(map.subviews.compactMap { $0 as? MapLibreRouteMapView }.first)
         XCTAssertEqual(slider.doubleValue, 1)
-        XCTAssertFalse(height.isHidden)
+        XCTAssertFalse(slider.isHiddenOrHasHiddenAncestor)
+        map.select(.satellite)
+        XCTAssertEqual(slider.doubleValue, 1.15)
+        XCTAssertEqual(label.stringValue, "Height 1.15×")
+        XCTAssertEqual(renderer.mapHeight, 1.15)
+        map.select(.relief)
+        XCTAssertEqual(slider.doubleValue, 1)
         func box(_ view: NSView) -> NSRect { view.convert(view.bounds, to: controls) }
         for width in [900, 750, 716, 600, 480, 420, 360, 900] {
             map.setFrameSize(NSSize(width: width, height: 400))
@@ -105,23 +117,36 @@ final class RoutePreviewViewTests: XCTestCase {
                 XCTAssertTrue(slider.sendAction(slider.action, to: slider.target))
                 controls.layoutSubtreeIfNeeded()
                 let rounded = (value * 10).rounded() / 10
-                XCTAssertEqual(renderer.reliefHeight, rounded)
+                XCTAssertEqual(renderer.mapHeight, rounded)
                 XCTAssertEqual(label.stringValue, String(format: "Height %.1f×", rounded))
                 XCTAssertEqual(box(slider).minX, start.minX, accuracy: 1)
                 XCTAssertEqual(box(camera.arrangedSubviews[1]).minX, buttons.minX, accuracy: 1)
             }
         }
         map.select(.apple)
-        XCTAssertTrue(height.isHidden)
+        XCTAssertFalse(slider.isHiddenOrHasHiddenAncestor)
+        XCTAssertFalse(slider.isEnabled)
+        XCTAssertTrue(tilt.isHidden)
+        XCTAssertEqual(slider.doubleValue, 1)
+        map.select(.blackbird)
+        XCTAssertTrue(slider.isEnabled)
+        XCTAssertEqual(renderer.mapHeight, 3)
+        slider.doubleValue = 2.3
+        XCTAssertTrue(slider.sendAction(slider.action, to: slider.target))
+        map.select(.satellite)
+        XCTAssertEqual(renderer.mapHeight, 2.3)
+        slider.doubleValue = 1.7
+        XCTAssertTrue(slider.sendAction(slider.action, to: slider.target))
         map.select(.relief)
-        XCTAssertEqual(renderer.reliefHeight, 3)
+        XCTAssertEqual(renderer.mapHeight, 1.7)
         map.reset()
         XCTAssertEqual(slider.doubleValue, 1)
     }
 
-    func testReliefToolbarInPreviewAndFrameEditor() throws {
-        for width in [900, 716, 600, 420] {
-            let view = RoutePreviewView(frame: NSRect(x: 0, y: 0, width: width, height: 700))
+    func testMapToolbarInPreviewAndFrameEditor() throws {
+        for (style, width) in [(RouteMapStyle.blackbird, 1080), (.blackbird, 420), (.satellite, 900),
+                               (.satellite, 420), (.relief, 900), (.relief, 716), (.relief, 600), (.relief, 420)] {
+            let view = RoutePreviewView(frame: NSRect(x: 0, y: 0, width: width, height: 740), resources: try mapResources())
             let window = NSWindow(contentRect: view.frame, styleMask: .borderless, backing: .buffered, defer: false)
             window.contentView = view
             let map = try XCTUnwrap(descendants(view).compactMap { $0 as? RouteMapContainer }.first)
@@ -134,7 +159,8 @@ final class RoutePreviewViewTests: XCTestCase {
             samples.append(b, date: nil, altitude: 150)
             route.profile = samples.samples
             view.display(route)
-            map.select(.relief)
+            map.select(style)
+            XCTAssertEqual(map.selectedStyle, style)
             let bar = map.controls
             let camera = try XCTUnwrap(bar.arrangedSubviews[1] as? NSStackView)
             let height = try XCTUnwrap(descendants(camera).compactMap { $0 as? HeightControl }.first)
@@ -147,6 +173,8 @@ final class RoutePreviewViewTests: XCTestCase {
             func frame(_ item: NSView) -> NSRect { item.convert(item.bounds, to: view) }
             view.layoutSubtreeIfNeeded()
             XCTAssertTrue(orbit.isHidden)
+            XCTAssertFalse(slider.isHiddenOrHasHiddenAncestor)
+            XCTAssertTrue(slider.isEnabled)
             let rotation = frame(arrows)
             let point = plot.convert(NSPoint(x: plot.bounds.width / 4, y: plot.bounds.midY), to: nil)
             let click = try XCTUnwrap(NSEvent.mouseEvent(with: .leftMouseDown, location: point, modifierFlags: [],
@@ -168,6 +196,10 @@ final class RoutePreviewViewTests: XCTestCase {
                 map.fitRoute()
                 XCTAssertNil(renderer.orbitPoint)
                 XCTAssertFalse(slider.isHiddenOrHasHiddenAncestor)
+                slider.doubleValue = editing ? 2.4 : 1.7
+                XCTAssertTrue(slider.sendAction(slider.action, to: slider.target))
+                XCTAssertEqual(renderer.mapHeight, editing ? 2.4 : 1.7)
+                view.layoutSubtreeIfNeeded()
                 XCTAssertEqual(frame(bar).minX, 20, accuracy: 1)
                 XCTAssertLessThanOrEqual(frame(bar).maxX, view.bounds.maxX - 19)
                 XCTAssertGreaterThanOrEqual(frame(bar).minY, frame(map).maxY)

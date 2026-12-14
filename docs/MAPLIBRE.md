@@ -6,7 +6,7 @@ In Relief, Blackbird, or Satellite, drag to pan and scroll to zoom. Hold Control
 
 Hold ⌘ and drag up to increase tilt or down to flatten the view. The Tilt slider follows the gesture. Use Place Names to show or hide labels.
 
-In Relief, use Height to scale the elevation from 1× to 3× in steps of 0.1×. Tilt the map to see the difference from the side. Map and Terrain have separate Height settings.
+Use **Height** beside **Tilt** to scale elevation from 1× to 3× in steps of 0.1×. Relief and Blackbird start at 1× and Satellite starts at 1.15×. Once you adjust Height, the three maps share your setting for that route. Terrain has its own setting. Apple Maps uses a flat snapshot, so its Height slider is disabled.
 
 To keep a specific location centered, click a point on the interactive chart in Preview. **Orbit Point** appears when the point has GPS coordinates. Turn it on to rotate and tilt by dragging. ⌘-drag still changes only the tilt. Turn off Orbit Point to pan again. Fit Route restores the full route with a flat, north-up view.
 

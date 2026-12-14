@@ -22,7 +22,7 @@ let failedSources = new Set<string>();
 let failures: MapFailure[] = [];
 let timeout: ReturnType<typeof setTimeout> | undefined;
 let camera: ReturnType<typeof installRouteCamera> | undefined;
-let reliefHeight: number | undefined;
+let mapHeight: number | undefined;
 let heightFrame: number | undefined;
 let orbitPoint: ml.LngLatLike | null = null;
 let placeNames = true;
@@ -41,7 +41,7 @@ function clear() {
   styleReady = false;
   if (heightFrame !== undefined) cancelAnimationFrame(heightFrame);
   heightFrame = undefined;
-  reliefHeight = undefined;
+  mapHeight = undefined;
   clearTimeout(timeout);
   camera?.dispose(); camera = undefined;
   markers.forEach(m => m.remove()); markers = [];
@@ -114,9 +114,9 @@ function overlay() {
 }
 function applyHeight() {
   heightFrame = undefined;
-  if (!map || reliefHeight === undefined || !styleReady) return;
+  if (!map || mapHeight === undefined || !styleReady) return;
   const terrain = map.getTerrain();
-  if (terrain && terrain.exaggeration !== reliefHeight) map.setTerrain({ ...terrain, exaggeration: reliefHeight });
+  if (terrain && terrain.exaggeration !== mapHeight) map.setTerrain({ ...terrain, exaggeration: mapHeight });
 }
 function display(route: RoutePayload, style: MapStyle, pitch: number, imagery: boolean, request: number, stroke: TraceStroke, height = 1) {
   const previous = map ? { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() } : undefined;
@@ -125,7 +125,7 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, imagery: b
   try {
     workerURL = URL.createObjectURL(new Blob([MAP_WORKER_CODE], { type: 'text/javascript' }));
     ml.setWorkerUrl(workerURL);
-    if (style === 'relief') reliefHeight = height;
+    mapHeight = height;
     map = new ml.Map({ container: 'map', style: mapStyle(style, imagery, height),
       center: route.bounds[0] as [number, number], zoom: 1, pitch, maxPitch: MAX_PITCH,
       attributionControl: { compact: false },
@@ -190,8 +190,8 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, imagery: b
   },
   tilt(value: number) { overview = false; camera?.tilt(value); },
   height(value: number) {
-    if (reliefHeight === undefined || !Number.isFinite(value)) return;
-    reliefHeight = Math.max(1, Math.min(3, value));
+    if (mapHeight === undefined || !Number.isFinite(value)) return;
+    mapHeight = Math.max(1, Math.min(3, value));
     if (styleReady && heightFrame === undefined) heightFrame = requestAnimationFrame(applyHeight);
   },
   rotate(delta: number) { overview = false; camera?.rotate(delta); },

@@ -12,6 +12,8 @@ final class HeightControl: NSStackView {
         super.init(frame: .zero)
         spacing = 6
         readout.font = .monospacedDigitSystemFont(ofSize: fontSize, weight: .regular)
+        readout.stringValue = "Height 1.15×"
+        readout.widthAnchor.constraint(equalToConstant: ceil(readout.intrinsicContentSize.width)).isActive = true
         slider.widthAnchor.constraint(equalToConstant: width).isActive = true
         slider.setAccessibilityLabel(name)
         slider.target = self
@@ -25,13 +27,22 @@ final class HeightControl: NSStackView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     func reset() {
-        slider.doubleValue = initial
-        changed()
+        display(initial)
+        onChange?(value)
+    }
+
+    func display(_ height: Double, unavailableReason: String? = nil) {
+        slider.isEnabled = unavailableReason == nil
+        slider.toolTip = unavailableReason
+        slider.setAccessibilityHelp(unavailableReason)
+        readout.textColor = slider.isEnabled ? .labelColor : .disabledControlTextColor
+        slider.doubleValue = height
+        let format = height * 10 == (height * 10).rounded() ? "Height %.1f×" : "Height %.2f×"
+        readout.stringValue = String(format: format, value)
     }
 
     @objc private func changed() {
-        slider.doubleValue = (slider.doubleValue * 10).rounded() / 10
-        readout.stringValue = String(format: "Height %.1f×", value)
+        display((value * 10).rounded() / 10)
         onChange?(value)
     }
 }

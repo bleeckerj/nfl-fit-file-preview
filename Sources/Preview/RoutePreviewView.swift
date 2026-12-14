@@ -11,10 +11,11 @@ final class RoutePreviewView: NSView {
     private var inspectionVisibility = [Bool]()
     private let chart = ActivityChartView()
     private let metadataDetails = MetadataDetailsView()
-    private let content = RouteFrameStage()
+    private let content: RouteFrameStage
     private let layout = NSStackView()
 
-    override init(frame: NSRect) {
+    init(frame: NSRect, resources: MapLibreResources? = nil) {
+        content = RouteFrameStage(resources: resources ?? MapLibreResources())
         super.init(frame: frame)
         wantsLayer = true
         titleLabel.font = .systemFont(ofSize: 17, weight: .semibold)

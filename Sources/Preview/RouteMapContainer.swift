@@ -25,11 +25,12 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     private let terrainNames = NSButton(checkboxWithTitle: "Place Names", target: nil, action: nil)
     private let orbit = NSButton(checkboxWithTitle: "Orbit Point", target: nil, action: nil)
     private let rotation = NSSegmentedControl(labels: ["↶", "↷"], trackingMode: .momentary, target: nil, action: nil)
-    private let reliefHeight = HeightControl(name: "Relief height exaggeration", initial: 1, width: 74, fontSize: 11)
+    private let mapHeight = HeightControl(name: "Map height exaggeration", initial: 1, width: 74, fontSize: 11)
     private let terrainHeight = HeightControl(name: "Terrain height exaggeration", initial: 1.5, width: 100)
+    private var chosenMapHeight: Double?
+    private lazy var cameraActions = NSStackView(views: [rotation, placeNames, orbit])
     private lazy var cameraControls = NSStackView(views: [
-        NSStackView(views: [tiltReadout, tilt, reliefHeight]),
-        NSStackView(views: [rotation, placeNames, orbit])
+        NSStackView(views: [tiltReadout, tilt, mapHeight]), cameraActions
     ])
     private lazy var terrainControls = NSStackView(views: [
         NSStackView(views: [surfacePicker, NSTextField(labelWithString: "Background"), backgroundPicker]),
@@ -108,7 +109,10 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         mode.setAccessibilityLabel("Map or terrain view")
         mode.setToolTip("Drag to rotate, Shift-drag or right-drag to pan, and scroll or pinch to zoom. " + rotationHelp, forSegment: 1)
         terrainHeight.onChange = { [weak self] in self?.terrain?.setTerrainHeight($0) }
-        reliefHeight.onChange = { [weak self] in self?.libre?.reliefHeight = $0 }
+        mapHeight.onChange = { [weak self] height in
+            self?.chosenMapHeight = height
+            self?.libre?.mapHeight = height
+        }
         terrainControls.isHidden = true
         controls.orientation = .horizontal; controls.spacing = 10
         for view in [picker, cameraControls, terrainControls] { controls.addArrangedSubview(view) }
@@ -143,10 +147,10 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         let compact = width < 676
         terrainControls.orientation = compact ? .vertical : .horizontal
         terrainControls.alignment = compact ? .leading : .centerY
-        let wrap = width < (selectedStyle == .relief ? 716 : 600)
+        let wrap = width < 716
         cameraControls.orientation = wrap ? .vertical : .horizontal
         cameraControls.alignment = wrap ? .leading : .centerY
-        let stack = width < 480 && !cameraControls.isHidden
+        let stack = width < 480 && selectedStyle != .apple && !cameraControls.isHidden
         controls.spacing = cameraControls.isHidden ? 10 : 6
         controls.orientation = stack ? .vertical : .horizontal
         controls.alignment = stack ? .leading : .centerY
@@ -171,7 +175,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         preferredTerrainSurface = nil
         mode.selectedSegment = 0
         terrainHeight.reset()
-        reliefHeight.reset()
+        chosenMapHeight = nil
         apple.reset(); libre?.reset(); terrain?.reset(); terrain?.isHidden = true
         apple.isHidden = selectedStyle != .apple
         libre?.isHidden = selectedStyle == .apple
@@ -239,7 +243,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
             libre = view; addRenderer(view)
         }
         libre!.style = selectedStyle; libre!.pitch = selectedPitch
-        libre!.reliefHeight = reliefHeight.value
+        libre!.mapHeight = mapHeight.value
         libre!.trace = trace
         libre!.showsPlaceNames = placeNames.state == .on
         libre!.orbitPoint = orbit.state == .on ? pinned : nil
@@ -349,8 +353,14 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     private func updateControls() {
         updateTraceControls()
         mode.isHidden = summary?.hasRouteLine != true || !resources.supports(.relief)
-        cameraControls.isHidden = showsTerrain || summary == nil || selectedStyle == .apple
-        reliefHeight.isHidden = selectedStyle != .relief
+        cameraControls.isHidden = showsTerrain || summary == nil
+        let flat = selectedStyle == .apple
+        tiltReadout.isHidden = flat
+        tilt.isHidden = flat
+        cameraActions.isHidden = flat
+        let height = chosenMapHeight ?? (selectedStyle == .satellite ? 1.15 : 1)
+        mapHeight.display(flat ? 1 : height, unavailableReason: flat
+            ? "Apple Maps uses a flat image. Choose Relief, Blackbird, or Satellite to adjust height." : nil)
         picker.isHidden = showsTerrain
         terrainControls.isHidden = !showsTerrain
         orbit.isHidden = pinned == nil

@@ -2,7 +2,7 @@ import AppKit
 import UniformTypeIdentifiers
 
 final class RouteFrameStage: NSView {
-    let map = RouteMapContainer()
+    let map: RouteMapContainer
     let settings = FrameSettingsView()
     private let sidebar = NSScrollView()
     private let footer = FrameFooter()
@@ -10,8 +10,9 @@ final class RouteFrameStage: NSView {
     private var source: URL?
     var editing: Bool { !sidebar.isHidden }
 
-    override init(frame: NSRect) {
-        super.init(frame: frame)
+    init(resources: MapLibreResources) {
+        map = RouteMapContainer(resources: resources)
+        super.init(frame: .zero)
         sidebar.documentView = settings
         sidebar.drawsBackground = false
         sidebar.hasVerticalScroller = true

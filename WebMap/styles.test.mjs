@@ -40,12 +40,10 @@ test('Relief uses open providers without a Mapbox token', () => {
   assert.equal(style.sources.satellite, undefined);
 });
 
-test('Relief height changes the terrain scale independently of the imagery styles', () => {
+for (const id of ['relief', 'blackbird', 'satellite']) test(`${id} uses the selected map height`, () => {
   for (const height of [1, 1.7, 3]) {
-    const relief = mapStyle('relief', false, height);
-    assert.deepEqual(validateStyleMin(relief).map(e => e.message), []);
-    assert.equal(relief.terrain.exaggeration, height);
-    assert.equal(mapStyle('blackbird', true, height).terrain.exaggeration, 1);
-    assert.equal(mapStyle('satellite', true, height).terrain.exaggeration, 1.15);
+    const style = mapStyle(id, id !== 'relief', height);
+    assert.deepEqual(validateStyleMin(style).map(e => e.message), []);
+    assert.equal(style.terrain.exaggeration, height);
   }
 });
