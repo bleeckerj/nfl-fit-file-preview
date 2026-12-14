@@ -6,7 +6,7 @@ const DEGREES_PER_PIXEL = 0.25;
 export function installRouteCamera(map: Map, onPitch: (pitch: number) => void) {
   const canvas = map.getCanvas();
   let anchor: LngLatLike | null = null;
-  let drag: { x: number; y: number } | undefined;
+  let drag: { x: number; y: number; rotate: boolean } | undefined;
   const updateTilt = (pitch: number) => {
     const value = Math.max(0, Math.min(MAX_PITCH, pitch));
     if (map.getPitch() !== value) map.setPitch(value);
@@ -18,17 +18,18 @@ export function installRouteCamera(map: Map, onPitch: (pitch: number) => void) {
     if (!anchor) map.dragPan.enable();
   };
   const start = (event: MouseEvent) => {
-    if (event.button !== 0 || (!anchor && !event.shiftKey)) return;
+    if (event.button !== 0 || (!anchor && !event.shiftKey && !event.metaKey)) return;
     event.preventDefault();
-    drag = { x: event.clientX, y: event.clientY };
+    drag = { x: event.clientX, y: event.clientY, rotate: !!anchor && !event.metaKey };
     map.dragPan.disable();
   };
   const move = (event: MouseEvent) => {
     if (!drag) return;
     const deltaX = drag.x - event.clientX;
     const deltaY = drag.y - event.clientY;
-    drag = { x: event.clientX, y: event.clientY };
-    if (anchor && deltaX !== 0) map.setBearing(map.getBearing() + deltaX * DEGREES_PER_PIXEL);
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    if (drag.rotate && deltaX !== 0) map.setBearing(map.getBearing() + deltaX * DEGREES_PER_PIXEL);
     if (deltaY !== 0) updateTilt(map.getPitch() + deltaY * DEGREES_PER_PIXEL);
   };
   const reportPitch = () => onPitch(Math.round(map.getPitch()));

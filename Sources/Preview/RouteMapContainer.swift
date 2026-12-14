@@ -78,7 +78,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         tilt.target = self; tilt.action = #selector(changeTilt)
         tilt.isContinuous = true
         tilt.setAccessibilityLabel("Map tilt")
-        tilt.toolTip = "Adjust tilt from 0° to 60°."
+        tilt.toolTip = "Adjust tilt from 0° to 60°, or hold ⌘ and drag up or down on the map."
         tiltReadout.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
         tilt.widthAnchor.constraint(equalToConstant: 74).isActive = true
         placeNames.target = self; placeNames.action = #selector(changePlaceNames); placeNames.state = .on

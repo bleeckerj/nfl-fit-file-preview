@@ -1,6 +1,10 @@
 # Maps: setup, networking, and verification
 
-Choose Apple Maps or Relief in the Quick Look header. Relief works in Release builds using OpenFreeMap and Mapterhorn. Use Tilt, the rotation buttons, or Place Names to adjust the map. Click a sample in the chart to enable Orbit Point. Fit Route restores the full route with a flat, north-up view.
+Choose Apple Maps or Relief in the Quick Look header. Relief works in Release builds using OpenFreeMap and Mapterhorn.
+
+In Relief, Blackbird, or Satellite, drag to pan. Hold ⌘ and drag up to increase tilt or down to flatten the view. The Tilt slider follows the gesture. Use the rotation buttons to change the heading and Place Names to show or hide labels.
+
+Click a sample in the chart and turn on Orbit Point to keep that location centered. A normal drag now rotates and tilts the map. ⌘-drag still changes only the tilt. Turn off Orbit Point to pan again. Fit Route restores the full route with a flat, north-up view.
 
 For files with a route line, select Terrain to see the ground around it. Relief uses elevation tints, contour lines, and low-angle shading. Blackbird and Satellite drape monochrome or color imagery over the same model when a public Mapbox token is configured. Terrain opens with Relief or the selected satellite basemap.
 
