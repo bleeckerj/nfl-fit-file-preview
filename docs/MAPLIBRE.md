@@ -2,15 +2,17 @@
 
 Choose Apple Maps or Relief in the Quick Look header. Relief works in Release builds using OpenFreeMap and Mapterhorn.
 
-In Relief, Blackbird, or Satellite, drag to pan. Hold ⌘ and drag up to increase tilt or down to flatten the view. The Tilt slider follows the gesture. Use the rotation buttons to change the heading and Place Names to show or hide labels.
+In Relief, Blackbird, or Satellite, drag to pan and scroll to zoom. Hold Control or Option and scroll to rotate around the center of the view. The arrows turn the map 15° at a time. These controls work in Preview and Frame & Save.
+
+Hold ⌘ and drag up to increase tilt or down to flatten the view. The Tilt slider follows the gesture. Use Place Names to show or hide labels.
 
 In Relief, use Height to scale the elevation from 1× to 3× in steps of 0.1×. Tilt the map to see the difference from the side. Map and Terrain have separate Height settings.
 
-Click a sample in the chart and turn on Orbit Point to keep that location centered. A normal drag now rotates and tilts the map. ⌘-drag still changes only the tilt. Turn off Orbit Point to pan again. Fit Route restores the full route with a flat, north-up view.
+To keep a specific location centered, click a point on the interactive chart in Preview. **Orbit Point** appears when the point has GPS coordinates. Turn it on to rotate and tilt by dragging. ⌘-drag still changes only the tilt. Turn off Orbit Point to pan again. Fit Route restores the full route with a flat, north-up view.
 
 For files with a route line, select Terrain to see the ground around it. Relief uses elevation tints, contour lines, and low-angle shading. Blackbird and Satellite drape monochrome or color imagery over the same model when a public Mapbox token is configured. Terrain opens with Relief or the selected satellite basemap.
 
-Drag to rotate or tilt. Hold Shift and drag, or drag with the right mouse button, to slide the model without changing the viewing angle or zoom. Scroll or pinch to zoom. Height starts at 1.5× and adjusts from 1× to 3×. The chart marker follows the terrain surface, and Reset View fits the whole route.
+Drag to rotate or tilt. Control-scroll or Option-scroll to rotate around the center. Hold Shift and drag, or drag with the right mouse button, to slide the model without changing the viewing angle or zoom. Scroll or pinch to zoom. Height starts at 1.5× and adjusts from 1× to 3×. The chart marker follows the terrain surface, and Reset View fits the whole route.
 
 **Place Names** starts on. Terrain shows nearby towns, neighborhoods, peaks, and bodies of water where OpenFreeMap has labels. The text stays upright as you rotate the model. Map and Terrain share the setting, and saved PNGs follow it.
 

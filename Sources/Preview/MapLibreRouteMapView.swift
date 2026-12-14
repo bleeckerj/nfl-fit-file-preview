@@ -97,7 +97,8 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         let bridge = MapResourceBridge(bundle: Bundle(for: MapLibreRouteMapView.self), credentials: resources.credentials)
         resourceBridge = bridge
         if let bridge { configuration.userContentController.add(bridge, name: "mapResource") }
-        let web = WKWebView(frame: bounds, configuration: configuration)
+        let web = RouteCameraWebView(frame: bounds, configuration: configuration)
+        web.onRotate = { [weak self] degrees in self?.rotate(degrees) }
         bridge?.attach(to: web)
         web.navigationDelegate = self
         web.setAccessibilityLabel(rendersTerrain ? "Route terrain model" : "Recorded route map")
@@ -190,12 +191,7 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         updateCamera("placeNames", value: visible)
     }
 
-    func rotate(_ degrees: Int) {
-        if rendersTerrain {
-            web?.callAsyncJavaScript("window.routeTerrain.rotate(value)", arguments: ["value": degrees],
-                                     in: nil, in: .page, completionHandler: nil)
-        } else { updateCamera("rotate", value: degrees) }
-    }
+    func rotate(_ degrees: Double) { updateCamera("rotate", value: degrees) }
 
     func capture(size: CGSize) async throws -> NSImage {
         guard let web, ready else { throw FrameError.loading }

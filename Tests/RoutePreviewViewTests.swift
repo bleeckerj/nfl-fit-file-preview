@@ -127,18 +127,46 @@ final class RoutePreviewViewTests: XCTestCase {
             let map = try XCTUnwrap(descendants(view).compactMap { $0 as? RouteMapContainer }.first)
             let a = try XCTUnwrap(RouteCoordinate(latitude: 34, longitude: -118))
             let b = try XCTUnwrap(RouteCoordinate(latitude: 34.1, longitude: -118.1))
-            view.display(RouteSummary(filename: "long-route-name-for-the-preview.fit", segments: [[a, b]],
-                date: nil, distanceMeters: 50000, durationSeconds: 10000, durationIsElapsed: false))
+            var route = RouteSummary(filename: "long-route-name-for-the-preview.fit", segments: [[a, b]],
+                date: nil, distanceMeters: 50000, durationSeconds: 10000, durationIsElapsed: false)
+            var samples = RouteProfileBuilder()
+            samples.append(a, date: nil, altitude: 100)
+            samples.append(b, date: nil, altitude: 150)
+            route.profile = samples.samples
+            view.display(route)
             map.select(.relief)
             let bar = map.controls
             let camera = try XCTUnwrap(bar.arrangedSubviews[1] as? NSStackView)
             let height = try XCTUnwrap(descendants(camera).compactMap { $0 as? HeightControl }.first)
             let slider = try XCTUnwrap(descendants(height).compactMap { $0 as? NSSlider }.first)
+            let actionsRow = try XCTUnwrap(camera.arrangedSubviews[1] as? NSStackView)
+            let arrows = try XCTUnwrap(actionsRow.arrangedSubviews.first as? NSSegmentedControl)
+            let orbit = try XCTUnwrap(actionsRow.arrangedSubviews.last as? NSButton)
+            let renderer = try XCTUnwrap(map.subviews.compactMap { $0 as? MapLibreRouteMapView }.first)
+            let plot = try XCTUnwrap(descendants(view).compactMap { $0 as? ActivityChartPlot }.first)
             func frame(_ item: NSView) -> NSRect { item.convert(item.bounds, to: view) }
+            view.layoutSubtreeIfNeeded()
+            XCTAssertTrue(orbit.isHidden)
+            let rotation = frame(arrows)
+            let point = plot.convert(NSPoint(x: plot.bounds.width / 4, y: plot.bounds.midY), to: nil)
+            let click = try XCTUnwrap(NSEvent.mouseEvent(with: .leftMouseDown, location: point, modifierFlags: [],
+                timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1))
+            plot.mouseDown(with: click)
+            view.layoutSubtreeIfNeeded()
+            XCTAssertEqual(frame(arrows).minX, rotation.minX, accuracy: 1)
+            XCTAssertEqual(frame(arrows).midY, rotation.midY, accuracy: 1)
             for editing in [false, true] {
                 if editing { view.toggleFrame() }
                 view.layoutSubtreeIfNeeded()
                 let before = frame(slider)
+                XCTAssertFalse(arrows.isHiddenOrHasHiddenAncestor)
+                XCTAssertFalse(orbit.isHiddenOrHasHiddenAncestor)
+                XCTAssertNil(renderer.orbitPoint)
+                XCTAssertLessThanOrEqual(frame(orbit).maxX, view.bounds.maxX - 19)
+                orbit.performClick(nil)
+                XCTAssertEqual(renderer.orbitPoint, a)
+                map.fitRoute()
+                XCTAssertNil(renderer.orbitPoint)
                 XCTAssertFalse(slider.isHiddenOrHasHiddenAncestor)
                 XCTAssertEqual(frame(bar).minX, 20, accuracy: 1)
                 XCTAssertLessThanOrEqual(frame(bar).maxX, view.bounds.maxX - 19)

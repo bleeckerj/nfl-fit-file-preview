@@ -2,6 +2,16 @@ import AppKit
 import XCTest
 import WebKit
 
+func cameraScroll(_ delta: Int32, flags: CGEventFlags, units: CGScrollEventUnit = .line) throws -> NSEvent {
+    let event = try XCTUnwrap(CGEvent(scrollWheelEvent2Source: nil, units: units, wheelCount: 1,
+                                      wheel1: delta, wheel2: 0, wheel3: 0))
+    event.flags = flags
+    // Both borderless test windows start at the screen origin. Keep the event
+    // inside the map regardless of the actual mouse position.
+    event.location = CGPoint(x: 100, y: CGDisplayBounds(CGMainDisplayID()).height - 100)
+    return try XCTUnwrap(NSEvent(cgEvent: event))
+}
+
 final class MapLibrePayloadTests: XCTestCase {
     func testDateLineSegmentsAndSinglePoints() throws {
         let summary = RouteSummary(filename: "private.fit", segments: [
@@ -29,6 +39,67 @@ final class MapLibrePayloadTests: XCTestCase {
 
 @MainActor
 final class MapLibreWebViewTests: XCTestCase {
+    func testScrollRotatesUnpinnedViewAroundItsCenter() async throws {
+        let view = MapLibreRouteMapView()
+        view.allowsUnconfiguredMap = true
+        view.frame = NSRect(x: 0, y: 0, width: 360, height: 640)
+        let window = NSWindow(contentRect: view.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = view
+        defer { view.reset(); window.contentView = nil }
+        let a = try XCTUnwrap(RouteCoordinate(latitude: 34, longitude: -118))
+        let b = try XCTUnwrap(RouteCoordinate(latitude: 34.02, longitude: -118.01))
+        let rendered = expectation(description: "Portrait route")
+        rendered.assertForOverFulfill = false
+        view.onState = { if $0 == "rendered" { rendered.fulfill() } }
+        view.display(RouteSummary(filename: "route.tcx", segments: [[a, b]], date: nil,
+            distanceMeters: nil, durationSeconds: nil, durationIsElapsed: false))
+        await fulfillment(of: [rendered], timeout: 20)
+        let web = try XCTUnwrap(view.subviews.compactMap { $0 as? WKWebView }.first)
+        func camera() async throws -> [Double] {
+            let result = try await web.evaluateJavaScript("""
+                (() => {
+                  const { bearing, pitch, zoom } = window.routeMap.diagnostics();
+                  const box = document.querySelector('.route-cursor').getBoundingClientRect();
+                  return [bearing, pitch, zoom, box.x + box.width / 2 - innerWidth / 2,
+                    box.y + box.height / 2 - innerHeight / 2];
+                })()
+                """)
+            return try XCTUnwrap(result as? [Double])
+        }
+        view.setCursor(a)
+        let initial = try await camera()
+        web.scrollWheel(with: try cameraScroll(-3, flags: .maskControl))
+        let rotated = try await camera()
+        XCTAssertEqual(rotated[0], 15, accuracy: 0.01)
+        XCTAssertEqual(rotated[2], initial[2], accuracy: 0.001)
+        XCTAssertNil(view.orbitPoint)
+
+        // Move away from the overview, then release the anchor before scrolling.
+        view.setOrbit(a)
+        view.setOrbit(nil)
+        view.setPitch(25)
+        web.scrollWheel(with: try cameraScroll(20, flags: .maskAlternate, units: .pixel))
+        let moved = try await camera()
+        XCTAssertEqual(moved[0], 10, accuracy: 0.01)
+        XCTAssertEqual(moved[1], 25, accuracy: 0.01)
+        XCTAssertEqual(moved[2], initial[2], accuracy: 0.001)
+        XCTAssertEqual(moved[3], 0, accuracy: 1)
+        XCTAssertEqual(moved[4], 0, accuracy: 1)
+        view.fitRoute()
+        let reset = try await camera()
+        XCTAssertEqual(reset[0], 0, accuracy: 0.01)
+        XCTAssertEqual(reset[1], 0, accuracy: 0.01)
+        web.scrollWheel(with: try cameraScroll(3, flags: []))
+        var zoomed = try await camera()
+        for _ in 0..<40 {
+            if abs(zoomed[2] - reset[2]) >= 0.01 { break }
+            try await Task.sleep(for: .milliseconds(50))
+            zoomed = try await camera()
+        }
+        XCTAssertNotEqual(zoomed[2], reset[2], accuracy: 0.01)
+        XCTAssertEqual(zoomed[0], 0, accuracy: 0.01)
+    }
+
     func testBundledWorkerDrawsLocalRouteWithoutProviderToken() async throws {
         let resources = MapLibreResources()
         XCTAssertNotNil(resources.html, "The test bundle must include generated map resources")

@@ -210,7 +210,7 @@ final class FrameViewTests: XCTestCase {
         }
         XCTAssertGreaterThan(changedPixels, 100)
         map.setPlaceNames(true)
-        map.rotate(15)
+        web.scrollWheel(with: try cameraScroll(-3, flags: .maskControl))
         let second = try await map.capture(size: size)
         XCTAssertNotEqual(first.tiffRepresentation, second.tiffRepresentation)
         let bitmap = try XCTUnwrap(NSBitmapImageRep(data: try XCTUnwrap(second.tiffRepresentation)))

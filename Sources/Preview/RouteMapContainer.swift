@@ -92,11 +92,13 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
             button.state = .on
         }
         orbit.target = self; orbit.action = #selector(changeOrbit)
-        orbit.toolTip = "Select a point on the chart, then turn around that point."
+        orbit.toolTip = "Keep the selected chart point centered while you rotate. Turn off to pan."
         rotation.target = self; rotation.action = #selector(rotateMap)
-        rotation.setToolTip("Rotate left 15°", forSegment: 0)
-        rotation.setToolTip("Rotate right 15°", forSegment: 1)
+        let rotationHelp = "Control-scroll or Option-scroll to rotate around the center of the view."
+        rotation.setToolTip("Rotate left 15°. " + rotationHelp, forSegment: 0)
+        rotation.setToolTip("Rotate right 15°. " + rotationHelp, forSegment: 1)
         rotation.setAccessibilityLabel("Map rotation")
+        rotation.setAccessibilityHelp(rotationHelp)
         cameraControls.spacing = 6
         for case let row as NSStackView in cameraControls.arrangedSubviews { row.spacing = 6 }
         cameraControls.isHidden = true
@@ -104,7 +106,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         mode.isHidden = true
         mode.target = self; mode.action = #selector(selectViewMode)
         mode.setAccessibilityLabel("Map or terrain view")
-        mode.setToolTip("Drag to rotate, Shift-drag or right-drag to pan, and scroll or pinch to zoom.", forSegment: 1)
+        mode.setToolTip("Drag to rotate, Shift-drag or right-drag to pan, and scroll or pinch to zoom. " + rotationHelp, forSegment: 1)
         terrainHeight.onChange = { [weak self] in self?.terrain?.setTerrainHeight($0) }
         reliefHeight.onChange = { [weak self] in self?.libre?.reliefHeight = $0 }
         terrainControls.isHidden = true
@@ -192,7 +194,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         return image
     }
 
-    func rotateTerrain(_ degrees: Int) { terrain?.rotate(degrees) }
+    func rotateTerrain(_ degrees: Int) { terrain?.rotate(Double(degrees)) }
     func setExportSize(_ size: CGSize?) { apple.exportSize = size }
     func setCursor(_ coordinate: RouteCoordinate?) {
         cursor = coordinate
@@ -351,7 +353,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         reliefHeight.isHidden = selectedStyle != .relief
         picker.isHidden = showsTerrain
         terrainControls.isHidden = !showsTerrain
-        orbit.isEnabled = pinned != nil
+        orbit.isHidden = pinned == nil
         layoutControls(width: superview?.bounds.width ?? bounds.width)
     }
 }

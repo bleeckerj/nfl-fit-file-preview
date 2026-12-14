@@ -38,14 +38,14 @@ FIT Preview reads route files on your Mac and opens them on Apple Maps in Quick 
 | Feature | Behavior |
 | --- | --- |
 | **Geographic route overview** | Frames the complete recorded route with margin, including routes crossing the international date line. |
-| **Interactive map** | Pan and zoom. In Relief, adjust tilt or rotation, hide place names, and orbit a pinned chart point. **Fit Route** restores the flat, north-up overview. |
+| **Interactive map** | Drag to pan and scroll to zoom. In Relief, Blackbird, or Satellite, Control-scroll or Option-scroll to rotate around the center of the view. **Fit Route** restores the flat, north-up overview. |
 | **Basemap choices** | Apple Maps and public Relief. Verify your own Mapbox public token in Settings to enable Blackbird and Satellite. |
 | **File compatibility** | FIT activities and courses, GPX tracks and routes, TCX v2 recorded activities, and KML lines and named placemarks. |
 | **Start and finish** | Markers identify the first and last valid GPS positions. |
 | **Recorded summary** | Shows available date, distance, and time. GPX distance is approximate and GPX duration is labeled Elapsed. |
 | **Route metadata** | Shows stored route names, ascent/descent, elevation range, activity type, and source/device information when available. |
 | **Interactive chart** | Switch among available elevation, power, and heart-rate samples. Scrub by distance on routes or elapsed time for indoor activities. Click to pin a reading. |
-| **Terrain** | Drag to rotate, Shift-drag or right-drag to pan, and scroll or pinch to zoom. The route and chart marker follow the surface as you adjust height. |
+| **Terrain** | Drag, Control-scroll, or Option-scroll to rotate. Shift-drag or right-drag to pan and scroll or pinch to zoom. The route and chart marker follow the surface as you adjust height. |
 | **Finder thumbnails** | Route outlines are drawn locally, including offline. |
 | **Expandable details** | Select **Show details** for copyable start/finish coordinates, stored descriptions, sensor summaries, and session details. |
 | **GPS gaps and pauses** | Missing positions, FIT timer stops and session boundaries, and GPX track segments remain separate. |
