@@ -120,11 +120,11 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
         let imagery = style.requiresToken && !allowsUnconfiguredMap && resources.credentials.status.enabled
         if rendersTerrain {
             web?.callAsyncJavaScript("""
-                window.routeTerrain.display(route, height, style, imagery, generation, stroke, background, active);
+                window.routeTerrain.display(route, height, style, imagery, generation, stroke, background, active, labels);
                 window.routeTerrain.cursor(cursor, generation);
                 """, arguments: ["route": route, "height": terrainHeight, "style": style.identifier,
                                  "background": terrainBackground.rawValue, "active": terrainActive, "stroke": stroke,
-                                 "imagery": imagery,
+                                 "imagery": imagery, "labels": showsPlaceNames,
                                  "cursor": coordinateArgument(cursor), "generation": generation],
                 in: nil, in: .page) { [weak self, generation] result in
                     if case .failure = result, self?.generation == generation { self?.showFailure() }
@@ -237,7 +237,8 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
 
     private func updateCamera(_ name: String, value: Any) {
         guard ready else { return }
-        web?.callAsyncJavaScript("window.routeMap[name](value)", arguments: ["name": name, "value": value],
+        web?.callAsyncJavaScript("(terrain ? window.routeTerrain : window.routeMap)[name](value)",
+                                arguments: ["terrain": rendersTerrain, "name": name, "value": value],
                                 in: nil, in: .page, completionHandler: nil)
     }
     func setPitch(_ value: Int) {

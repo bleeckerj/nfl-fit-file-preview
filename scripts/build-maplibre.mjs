@@ -26,6 +26,7 @@ html,body,#map{background:#000}
 #terrain{position:relative;overflow:hidden;background:#090b0e} #terrain canvas{display:block}
 #terrain-background{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
 #terrain-surface{position:relative;overflow:hidden}
+.terrain-labels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .terrain-credit{position:absolute;right:8px;bottom:7px;font:11px system-ui;color:#fff;background:#090b0ecc;padding:2px 5px;border-radius:3px;max-width:calc(100% - 122px);text-align:right}
 .terrain-credit a{color:inherit} #terrain-provider-logo{position:absolute;bottom:0;left:0}
 #terrain-notice{position:absolute;top:8px;left:8px;color:#e5ebf0;background:#111820;padding:5px 8px;border-radius:4px;font:12px system-ui}
@@ -35,7 +36,7 @@ html,body,#map{background:#000}
 <div id="terrain-surface"></div><span id="terrain-notice" role="status" hidden></span>
 <a id="terrain-provider-logo" class="mapbox-logo" href="https://www.mapbox.com/" aria-label="Mapbox" hidden></a>
 <div class="terrain-credit"><span id="terrain-imagery-credit" hidden><a href="https://www.mapbox.com/about/maps/">© Mapbox</a> ·
-<a href="https://www.maxar.com/">© Maxar</a> · </span><a href="https://mapterhorn.com/attribution">© Mapterhorn</a></div></div>
+<a href="https://www.maxar.com/">© Maxar</a> · </span><span id="terrain-names-credit" hidden><a href="https://openfreemap.org/">OpenFreeMap</a> © OpenMapTiles Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · </span><a href="https://mapterhorn.com/attribution">© Mapterhorn</a></div></div>
 <template id="mapbox-logo">${logo}</template><script>${script}</script></body></html>`;
 await mkdir(output, { recursive: true });
 // Clean up the former Debug resource in incremental builds.

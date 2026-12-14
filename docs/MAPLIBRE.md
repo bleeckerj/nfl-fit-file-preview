@@ -12,6 +12,8 @@ For files with a route line, select Terrain to see the ground around it. Relief 
 
 Drag to rotate or tilt. Hold Shift and drag, or drag with the right mouse button, to slide the model without changing the viewing angle or zoom. Scroll or pinch to zoom. Height starts at 1.5× and adjusts from 1× to 3×. The chart marker follows the terrain surface, and Reset View fits the whole route.
 
+**Place Names** starts on. Terrain shows nearby towns, neighborhoods, peaks, and bodies of water where OpenFreeMap has labels. The text stays upright as you rotate the model. Map and Terrain share the setting, and saved PNGs follow it.
+
 Use **Background** to switch between **Clouds** (slowly drifting pixel clouds), **Stars** (a twinkling night sky), and **Void** (solid near-black). Terrain starts with Clouds and remembers your choice across previews. Changing the background keeps the current camera position, height, surface, and chart marker. Reset View keeps your background. Turn on Reduce Motion in macOS to hold the clouds and stars still.
 
 | Basemap | Rendering | Configuration |

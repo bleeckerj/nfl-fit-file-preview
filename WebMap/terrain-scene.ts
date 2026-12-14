@@ -7,9 +7,12 @@ import { terrainMeterScale, terrainPoint, triangleHeight, type TerrainGrid } fro
 import { terrainControls, terrainOverview } from './terrain-camera';
 import { createTerrainGround, TERRAIN_BASE, type TerrainSurface } from './terrain-ground';
 import type { TraceStroke } from './route';
+import type { TerrainPlace } from './terrain-places';
+import { TerrainLabels } from './terrain-labels';
 
 export class TerrainScene {
   private readonly renderer: THREE.WebGLRenderer;
+  private readonly labels: TerrainLabels;
   private readonly scene = new THREE.Scene();
   private readonly model: THREE.Group;
   private readonly ground: THREE.ShaderMaterial;
@@ -40,6 +43,7 @@ export class TerrainScene {
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio));
     this.renderer.setClearColor(0x000000, 0);
     host.append(this.renderer.domElement);
+    this.labels = new TerrainLabels(host);
     this.renderer.domElement.setAttribute('aria-label',
       'Terrain model. Drag to rotate, Shift-drag or right-drag to pan, and scroll or pinch to zoom.');
     this.controls = terrainControls(this.camera, this.renderer.domElement);
@@ -68,6 +72,11 @@ export class TerrainScene {
   }
 
   get hasImagery() { return this.imagery !== undefined; }
+
+  setPlaces(places: TerrainPlace[]) {
+    this.labels.setPlaces(places, (x, y) => this.point(x, y, triangleHeight(this.grid, x, y)));
+    this.scheduleDraw();
+  }
 
   setSurface(surface: TerrainSurface, canvas?: HTMLCanvasElement) {
     if (canvas) {
@@ -114,6 +123,7 @@ export class TerrainScene {
       }
       const geometry = new LineGeometry();
       geometry.setPositions(points);
+      this.labels.addRoute(geometry.attributes.instanceStart);
       const outline = new Line2(geometry, this.routeOutline);
       const line = new Line2(geometry, this.routeMaterial);
       outline.renderOrder = 1;
@@ -158,7 +168,12 @@ export class TerrainScene {
     this.scheduleDraw();
   }
 
-  draw() { this.renderer.render(this.scene, this.camera); }
+  draw() {
+    this.renderer.render(this.scene, this.camera);
+    const size = this.renderer.getSize(new THREE.Vector2());
+    this.labels.draw(this.camera, this.model.matrixWorld, this.surface === 'relief', size.x, size.y,
+      this.cursor.visible ? this.cursor.position : undefined);
+  }
 
   rotate(degrees: number) {
     this.overview = false;
@@ -179,8 +194,9 @@ export class TerrainScene {
       this.renderer.setSize(width, height, false);
       this.routeMaterial.linewidth = line * width / size.x;
       this.routeOutline.linewidth = outline * width / size.x;
-      this.draw();
+      this.renderer.render(this.scene, this.camera);
       ctx.drawImage(this.renderer.domElement, 0, 0);
+      this.labels.draw(this.camera, this.model.matrixWorld, this.surface === 'relief', size.x, size.y, undefined, ctx);
     } finally {
       this.cursor.visible = cursor;
       this.renderer.setPixelRatio(ratio);
@@ -195,7 +211,7 @@ export class TerrainScene {
     const { triangles, calls } = this.renderer.info.render;
     return { triangles, calls, height: this.height, cursorVisible: this.cursor.visible,
       relief: this.grid.maximum - this.grid.minimum, width: this.host.clientWidth, viewportHeight: this.host.clientHeight,
-      samples: this.grid.heights.length, surface: this.surface };
+      samples: this.grid.heights.length, surface: this.surface, visibleNames: this.labels.count };
   }
 
   private resize() {
@@ -227,6 +243,7 @@ export class TerrainScene {
     geometries.forEach(geometry => geometry.dispose());
     materials.forEach(material => material.dispose());
     this.imagery?.dispose();
+    this.labels.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

@@ -9,12 +9,12 @@ const built = await build({
     contents: `
       export { terrainControls, terrainOverview } from './WebMap/terrain-camera.ts';
       export { shadeTerrain, contourInterval } from './WebMap/terrain-relief.ts';
-      export { imageryTilePlan } from './WebMap/terrain-imagery.ts';
+      export { surfaceTilePlan } from './WebMap/terrain-data.ts';
     `,
   },
   bundle: true, format: 'esm', write: false,
 });
-const { terrainControls, terrainOverview, shadeTerrain, contourInterval, imageryTilePlan } =
+const { terrainControls, terrainOverview, shadeTerrain, contourInterval, surfaceTilePlan } =
   await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`);
 
 test('the opening view fits square, elongated, and steep blocks in wide and narrow previews', () => {
@@ -97,7 +97,7 @@ test('a high ridge darkens flat ground to its southeast', () => {
 });
 
 test('satellite imagery wraps tile requests while keeping unwrapped positions for the texture', () => {
-  const { zoom, tiles } = imageryTilePlan({ west: 0.997, east: 1.004, north: 0.35, south: 0.36 });
+  const { zoom, tiles } = surfaceTilePlan({ west: 0.997, east: 1.004, north: 0.35, south: 0.36 }, 17);
   const count = 2 ** zoom;
   assert.ok(tiles.length <= 16);
   assert.ok(tiles.some(tile => tile.x === count && tile.wrappedX === 0));

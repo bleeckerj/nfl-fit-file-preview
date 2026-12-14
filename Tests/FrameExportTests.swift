@@ -165,10 +165,19 @@ final class FrameViewTests: XCTestCase {
         c.fillStyle = '#810000';
         c.fillRect(0, 0, 512, 512);
         const bytes = new Promise(resolve => tile.toBlob(resolve, 'image/png'));
-        window.fetch = async () => new Response(await bytes);
+        // One OpenMapTiles place point at the center of this test route.
+        const place = 'Gj94AgoFcGxhY2USDxIEAAABARgBIgUJxB3AJxoEbmFtZRoFY2xhc3MiCwoJVGVzdCBUb3duIgYKBHRvd24ogCA=';
+        window.fetch = async url => {
+          if (url.endsWith('/planet')) return Response.json({
+            tiles: ['https://tiles.openfreemap.org/planet/test/{z}/{x}/{y}.pbf'], maxzoom: 14
+          });
+          if (url.endsWith('.pbf')) return new Response(Uint8Array.from(atob(place), c => c.charCodeAt(0)));
+          return new Response(await bytes);
+        };
         """
         config.userContentController.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         let map = MapLibreRouteMapView(configuration: config, rendersTerrain: true)
+        map.terrainBackground = .void
         map.frame = NSRect(x: 0, y: 0, width: 384, height: 480)
         let window = NSWindow(contentRect: map.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = map
@@ -183,6 +192,24 @@ final class FrameViewTests: XCTestCase {
         await fulfillment(of: [rendered], timeout: 10)
         let size = FrameRatio.portrait.pixels
         let first = try await map.capture(size: size)
+        let web = try XCTUnwrap(map.subviews.compactMap { $0 as? WKWebView }.first)
+        let visible = try await web.evaluateJavaScript("window.routeTerrain.diagnostics().visibleNames")
+        XCTAssertEqual(visible as? Int, 1)
+        map.setPlaceNames(false)
+        let plain = try await map.capture(size: size)
+        let hidden = try await web.evaluateJavaScript("window.routeTerrain.diagnostics().placeNames")
+        XCTAssertEqual(hidden as? Bool, false)
+        // Compare the model's center, excluding the provider credit at the bottom.
+        let labeled = try XCTUnwrap(NSBitmapImageRep(data: try XCTUnwrap(first.tiffRepresentation)))
+        let unlabeled = try XCTUnwrap(NSBitmapImageRep(data: try XCTUnwrap(plain.tiffRepresentation)))
+        var changedPixels = 0
+        for y in stride(from: 850, to: 1500, by: 4) {
+            for x in stride(from: 680, to: 1240, by: 4) {
+                if labeled.colorAt(x: x, y: y) != unlabeled.colorAt(x: x, y: y) { changedPixels += 1 }
+            }
+        }
+        XCTAssertGreaterThan(changedPixels, 100)
+        map.setPlaceNames(true)
         map.rotate(15)
         let second = try await map.capture(size: size)
         XCTAssertNotEqual(first.tiffRepresentation, second.tiffRepresentation)

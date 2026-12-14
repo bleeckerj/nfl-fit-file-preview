@@ -1,11 +1,12 @@
 import type { SymbolLayerSpecification, VectorSourceSpecification } from 'maplibre-gl';
 
 export const SATELLITE_LABEL_SOURCE = 'satellite-labels';
+export const LABEL_TILEJSON = 'https://tiles.openfreemap.org/planet';
 export const SATELLITE_GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
 
 /** Retains OpenFreeMap's TileJSON attribution alongside the imagery credits. */
 export function satelliteLabelSource(): VectorSourceSpecification {
-  return { type: 'vector', url: 'https://tiles.openfreemap.org/planet' };
+  return { type: 'vector', url: LABEL_TILEJSON };
 }
 
 /** Text-only OpenMapTiles labels; no road fills or land colors cover the imagery. */

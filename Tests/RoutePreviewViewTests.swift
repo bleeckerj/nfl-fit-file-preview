@@ -29,27 +29,40 @@ final class RoutePreviewViewTests: XCTestCase {
         let background = try XCTUnwrap(descendants(row).compactMap { $0 as? TerrainBackgroundPicker }.first)
         let surface = try XCTUnwrap(descendants(row).compactMap { $0 as? NSPopUpButton }.first)
         let height = try XCTUnwrap(descendants(row).compactMap { $0 as? NSSlider }.first)
+        let names = try XCTUnwrap(descendants(row).compactMap { $0 as? NSButton }.first { $0.title == "Place Names" })
+        let mapNames = try XCTUnwrap(descendants(controls.arrangedSubviews[1]).compactMap { $0 as? NSButton }
+            .first { $0.title == "Place Names" })
+        XCTAssertEqual(names.state, .on)
+        names.performClick(nil)
+        XCTAssertEqual(mapNames.state, .off)
+        mapNames.performClick(nil)
+        XCTAssertEqual(names.state, .on)
         let heightLabel = try XCTUnwrap(descendants(row).compactMap { $0 as? NSTextField }
             .first { $0.stringValue.hasPrefix("Height") })
         XCTAssertTrue(row.isHidden)
         controls.arrangedSubviews.first?.isHidden = true
         row.isHidden = false
         func box(_ view: NSView) -> NSRect { view.convert(view.bounds, to: row) }
-        for width in [900, 600, 420, 900] {
+        for width in [900, 716, 676, 600, 420, 360, 900] {
             map.setFrameSize(NSSize(width: width, height: 300))
             controls.setFrameSize(controls.fittingSize)
             controls.layoutSubtreeIfNeeded()
             let start = box(height)
             let menu = box(background)
+            let checkbox = box(names)
+            XCTAssertGreaterThan(checkbox.minX, start.maxX)
+            XCTAssertEqual(checkbox.midY, start.midY, accuracy: 1)
             for title in background.itemTitles {
                 background.selectItem(withTitle: title)
+                names.state = names.state == .on ? .off : .on
                 controls.layoutSubtreeIfNeeded()
                 XCTAssertLessThanOrEqual(controls.fittingSize.width, CGFloat(width - 40))
                 XCTAssertEqual(box(background).minX, menu.minX, accuracy: 1)
                 XCTAssertEqual(box(background).width, menu.width, accuracy: 1)
                 XCTAssertEqual(box(height).minX, start.minX, accuracy: 1)
                 XCTAssertEqual(box(surface).midY, box(background).midY, accuracy: 1)
-                if width < 570 {
+                XCTAssertEqual(box(names).minX, checkbox.minX, accuracy: 1)
+                if width < 676 {
                     let textStart = box(heightLabel).minX + heightLabel.alignmentRectInsets.left
                     XCTAssertEqual(box(surface).minX, textStart, accuracy: 1)
                     XCTAssertFalse(box(surface).intersects(box(heightLabel)))

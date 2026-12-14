@@ -60,6 +60,25 @@ export function terrainTilePlan(bounds: TerrainBounds, maxZoom = 15) {
   throw new Error('Terrain extent unavailable.');
 }
 
+export function surfaceTilePlan(bounds: TerrainBounds, maxZoom: number) {
+  const span = Math.max(bounds.east - bounds.west, bounds.south - bounds.north);
+  const preferred = Math.min(maxZoom, Math.max(0, Math.floor(Math.log2(4 / span))));
+  for (let zoom = preferred; zoom >= 0; zoom--) {
+    const count = 2 ** zoom;
+    const west = Math.floor(bounds.west * count);
+    const east = Math.ceil(bounds.east * count);
+    const north = Math.max(0, Math.floor(bounds.north * count));
+    const south = Math.min(count, Math.ceil(bounds.south * count));
+    if ((east - west) * (south - north) > MAX_TILES) continue;
+    const tiles = [];
+    for (let y = north; y < south; y++) {
+      for (let x = west; x < east; x++) tiles.push({ x, y, wrappedX: ((x % count) + count) % count });
+    }
+    return { zoom, tiles };
+  }
+  throw new Error('Surface extent unavailable.');
+}
+
 export function terrariumHeight(r: number, g: number, b: number) {
   return r * 256 + g + b / 256 - 32768;
 }

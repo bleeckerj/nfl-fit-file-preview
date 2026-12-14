@@ -22,6 +22,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     private let tilt = NSSlider(value: 0, minValue: 0, maxValue: 60, target: nil, action: nil)
     private let tiltReadout = NSTextField(labelWithString: "Tilt 0°")
     private let placeNames = NSButton(checkboxWithTitle: "Place Names", target: nil, action: nil)
+    private let terrainNames = NSButton(checkboxWithTitle: "Place Names", target: nil, action: nil)
     private let orbit = NSButton(checkboxWithTitle: "Orbit Point", target: nil, action: nil)
     private let rotation = NSSegmentedControl(labels: ["↶", "↷"], trackingMode: .momentary, target: nil, action: nil)
     private let reliefHeight = HeightControl(name: "Relief height exaggeration", initial: 1, width: 74, fontSize: 11)
@@ -32,7 +33,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     ])
     private lazy var terrainControls = NSStackView(views: [
         NSStackView(views: [surfacePicker, NSTextField(labelWithString: "Background"), backgroundPicker]),
-        terrainHeight
+        NSStackView(views: [terrainHeight, terrainNames])
     ])
     var terrainActive = true {
         didSet { terrain?.terrainActive = terrainActive }
@@ -85,7 +86,11 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         tiltReadout.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
         tilt.widthAnchor.constraint(equalToConstant: 74).isActive = true
         tiltReadout.widthAnchor.constraint(equalToConstant: 42).isActive = true
-        placeNames.target = self; placeNames.action = #selector(changePlaceNames); placeNames.state = .on
+        for button in [placeNames, terrainNames] {
+            button.target = self
+            button.action = #selector(changePlaceNames(_:))
+            button.state = .on
+        }
         orbit.target = self; orbit.action = #selector(changeOrbit)
         orbit.toolTip = "Select a point on the chart, then turn around that point."
         rotation.target = self; rotation.action = #selector(rotateMap)
@@ -133,7 +138,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     }
 
     private func layoutControls(width: CGFloat) {
-        let compact = width < 570
+        let compact = width < 676
         terrainControls.orientation = compact ? .vertical : .horizontal
         terrainControls.alignment = compact ? .leading : .centerY
         let wrap = width < (selectedStyle == .relief ? 716 : 600)
@@ -261,6 +266,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         view.style = style
         view.trace = trace
         view.terrainBackground = backgroundPicker.background
+        view.showsPlaceNames = terrainNames.state == .on
         view.terrainActive = terrainActive
         view.display(summary)
     }
@@ -306,7 +312,12 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         libre?.setPitch(selectedPitch)
     }
 
-    @objc private func changePlaceNames() { libre?.setPlaceNames(placeNames.state == .on) }
+    @objc private func changePlaceNames(_ sender: NSButton) {
+        placeNames.state = sender.state
+        terrainNames.state = sender.state
+        libre?.setPlaceNames(sender.state == .on)
+        terrain?.setPlaceNames(sender.state == .on)
+    }
     @objc private func changeOrbit() { libre?.setOrbit(orbit.state == .on ? pinned : nil) }
     @objc private func rotateMap() { libre?.rotate(rotation.selectedSegment == 0 ? -15 : 15) }
 

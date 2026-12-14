@@ -3,6 +3,7 @@ import { loadTerrainGrid, paddedTerrainBounds, type TerrainBounds } from './terr
 import type { TerrainSurface } from './terrain-ground';
 import { loadTerrainImagery } from './terrain-imagery';
 import { TerrainScene } from './terrain-scene';
+import { loadTerrainPlaces, type TerrainPlace } from './terrain-places';
 import { output, finish } from './export';
 import { TerrainBackdrop, type TerrainBackground } from './terrain-background';
 
@@ -14,6 +15,7 @@ export function installTerrainPreview(
   const sky = document.getElementById('terrain-background') as HTMLCanvasElement;
   const notice = document.getElementById('terrain-notice')!;
   const imageryCredit = document.getElementById('terrain-imagery-credit')!;
+  const namesCredit = document.getElementById('terrain-names-credit')!;
   const logo = document.getElementById('terrain-provider-logo')!;
   logo.append((document.getElementById('mapbox-logo') as HTMLTemplateElement).content.cloneNode(true));
   let scene: TerrainScene | undefined;
@@ -22,6 +24,10 @@ export function installTerrainPreview(
   let active = true;
   let controller: AbortController | undefined;
   let imageryRequest: AbortController | undefined;
+  let namesRequest: AbortController | undefined;
+  let namesReady: Promise<void> | undefined;
+  let places: TerrainPlace[] | undefined;
+  let showNames = true;
   let bounds: TerrainBounds | undefined;
   let selectedSurface: TerrainSurface = 'relief';
   let imageryEnabled = false;
@@ -34,12 +40,39 @@ export function installTerrainPreview(
     backdrop?.dispose();
     backdrop = undefined;
     controller?.abort();
+    namesRequest?.abort();
+    namesRequest = undefined;
+    namesReady = undefined;
+    places = undefined;
+    namesCredit.hidden = true;
     imageryRequest?.abort();
     scene?.dispose();
     scene = undefined;
   };
 
   const showImageryCredit = (visible: boolean) => { imageryCredit.hidden = logo.hidden = !visible; };
+  async function applyNames() {
+    namesRequest?.abort();
+    namesRequest = undefined;
+    if (!scene || !bounds) return;
+    if (showNames && !places) {
+      const task = new AbortController();
+      namesRequest = task;
+      try {
+        const loaded = await loadTerrainPlaces(bounds, load, task.signal);
+        if (task.signal.aborted) return;
+        if (loaded.length) places = loaded;
+      } catch {
+        // Terrain is still usable without the optional vector layer.
+        if (task.signal.aborted) return;
+      } finally {
+        if (namesRequest === task) namesRequest = undefined;
+      }
+    }
+    namesCredit.hidden = !showNames || !places?.length;
+    scene.setPlaces(showNames && places ? places : []);
+  }
+
   const showNotice = (message: string) => {
     notice.textContent = message;
     notice.hidden = !message;
@@ -80,8 +113,10 @@ export function installTerrainPreview(
 
   return {
     async display(route: RoutePayload, initialHeight: number, style: TerrainSurface, enabled: boolean,
-      request: number, initialStroke: TraceStroke, initialBackground: TerrainBackground = 'clouds', isActive = true) {
+      request: number, initialStroke: TraceStroke, initialBackground: TerrainBackground = 'clouds', isActive = true,
+      initialNames = true) {
       dispose();
+      showNames = initialNames;
       stroke = initialStroke;
       background = initialBackground;
       active = isActive;
@@ -117,6 +152,7 @@ export function installTerrainPreview(
         backdrop = new TerrainBackdrop(sky, background, active);
         scene.setCursor(cursor);
         scene.draw();
+        namesReady = applyNames();
         report('rendered', request);
         void applySurface();
       } catch {
@@ -126,6 +162,10 @@ export function installTerrainPreview(
           report('unavailable', request);
         }
       }
+    },
+    placeNames(visible: boolean) {
+      showNames = visible;
+      namesReady = applyNames();
     },
     background(value: TerrainBackground, request: number) {
       if (generation !== request) return;
@@ -158,8 +198,9 @@ export function installTerrainPreview(
     },
     zoom(value: number) { scene?.zoom(value); },
     rotate(degrees: number) { scene?.rotate(degrees); },
-    capture(width: number, height: number, request: number) {
-      if (!scene || generation !== request || imageryRequest || !notice.hidden ||
+    async capture(width: number, height: number, request: number) {
+      await namesReady;
+      if (!scene || generation !== request || imageryRequest || namesRequest || !notice.hidden ||
           scene.diagnostics().surface !== selectedSurface) throw Error('Loading');
       const ctx = output(width, height);
       const background = document.querySelector<HTMLCanvasElement>('#terrain-background');
@@ -169,7 +210,8 @@ export function installTerrainPreview(
     },
     resetView() { scene?.resetView(); },
     diagnostics() {
-      return scene && { ...scene.diagnostics(), background, animating: backdrop?.animating ?? false };
+      return scene && { ...scene.diagnostics(), background, animating: backdrop?.animating ?? false,
+        placeNames: showNames, namesLoading: !!namesRequest };
     },
     dispose,
   };
