@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 final class RoutePreviewView: NSView {
     private let titleLabel = NSTextField(labelWithString: "Route")
@@ -13,6 +14,8 @@ final class RoutePreviewView: NSView {
     private let metadataDetails = MetadataDetailsView()
     private let content: RouteFrameStage
     private let layout = NSStackView()
+    private var wideHeading: [NSLayoutConstraint] = []
+    private var narrowHeading: [NSLayoutConstraint] = []
 
     init(frame: NSRect, resources: MapLibreResources? = nil) {
         content = RouteFrameStage(resources: resources ?? MapLibreResources())
@@ -52,7 +55,12 @@ final class RoutePreviewView: NSView {
         let header = NSView()
         let actions = NSStackView(views: [routeMap.mode, fitButton, frameButton])
         actions.spacing = 8
-        for view in [heading, actions, routeMap.controls] {
+        let tip = NSHostingView(rootView: TipLink())
+        actions.setHuggingPriority(.required, for: .horizontal)
+        for control in actions.arrangedSubviews {
+            control.setContentHuggingPriority(.defaultHigh, for: .horizontal)
+        }
+        for view in [heading, actions, tip, routeMap.controls] {
             view.translatesAutoresizingMaskIntoConstraints = false
             header.addSubview(view)
         }
@@ -70,23 +78,36 @@ final class RoutePreviewView: NSView {
         content.addSubview(messageLabel)
         let mapHeight = content.heightAnchor.constraint(greaterThanOrEqualToConstant: 100)
         mapHeight.priority = .defaultHigh
+        let controlsTop = routeMap.controls.topAnchor.constraint(equalTo: heading.bottomAnchor, constant: 10)
+        controlsTop.priority = .defaultLow
+        wideHeading = [
+            heading.topAnchor.constraint(equalTo: actions.topAnchor),
+            heading.trailingAnchor.constraint(equalTo: actions.leadingAnchor, constant: -16)
+        ]
+        narrowHeading = [
+            heading.topAnchor.constraint(equalTo: tip.bottomAnchor, constant: 8),
+            heading.trailingAnchor.constraint(equalTo: actions.trailingAnchor)
+        ]
+        layoutHeading(width: frame.width)
         NSLayoutConstraint.activate([
             layout.leadingAnchor.constraint(equalTo: leadingAnchor),
             layout.trailingAnchor.constraint(equalTo: trailingAnchor),
             layout.topAnchor.constraint(equalTo: topAnchor),
             layout.bottomAnchor.constraint(equalTo: bottomAnchor),
             heading.leadingAnchor.constraint(equalTo: header.leadingAnchor, constant: 20),
-            heading.topAnchor.constraint(equalTo: header.topAnchor, constant: 16),
-            routeMap.controls.topAnchor.constraint(equalTo: heading.bottomAnchor, constant: 10),
+            actions.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: -20),
+            actions.topAnchor.constraint(equalTo: header.topAnchor, constant: 16),
+            tip.trailingAnchor.constraint(equalTo: actions.trailingAnchor),
+            tip.topAnchor.constraint(equalTo: actions.bottomAnchor, constant: 5),
+            controlsTop,
+            routeMap.controls.topAnchor.constraint(greaterThanOrEqualTo: heading.bottomAnchor, constant: 10),
+            routeMap.controls.topAnchor.constraint(greaterThanOrEqualTo: tip.bottomAnchor, constant: 10),
             routeMap.controls.leadingAnchor.constraint(equalTo: header.leadingAnchor, constant: 20),
             routeMap.controls.trailingAnchor.constraint(lessThanOrEqualTo: header.trailingAnchor, constant: -20),
             routeMap.controls.bottomAnchor.constraint(equalTo: header.bottomAnchor, constant: -12),
-            heading.trailingAnchor.constraint(equalTo: actions.leadingAnchor, constant: -16),
             detailsLabel.widthAnchor.constraint(equalTo: heading.widthAnchor),
             titleLabel.widthAnchor.constraint(equalTo: heading.widthAnchor),
             filenameLabel.widthAnchor.constraint(equalTo: heading.widthAnchor),
-            actions.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: -20),
-            actions.topAnchor.constraint(equalTo: heading.topAnchor),
             messageLabel.centerXAnchor.constraint(equalTo: content.centerXAnchor),
             messageLabel.centerYAnchor.constraint(equalTo: content.centerYAnchor),
             messageLabel.widthAnchor.constraint(lessThanOrEqualTo: content.widthAnchor, multiplier: 0.8),
@@ -98,6 +119,19 @@ final class RoutePreviewView: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        layoutHeading(width: newSize.width)
+    }
+
+    private func layoutHeading(width: CGFloat) {
+        let narrow = width < 540
+        let active = narrow ? narrowHeading : wideHeading
+        guard active.first?.isActive == false else { return }
+        NSLayoutConstraint.deactivate(narrow ? wideHeading : narrowHeading)
+        NSLayoutConstraint.activate(active)
+    }
 
     func setTerrainActive(_ active: Bool) { routeMap.terrainActive = active }
 

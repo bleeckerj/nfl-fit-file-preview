@@ -29,9 +29,74 @@ final class SettingsLayoutTests: XCTestCase {
             try render(SettingsView(model: model), width: width, name: "editing", focus: true)
         }
         try render(SetupView(openRoute: {}, openSettings: {}), width: 480, name: "welcome")
-        XCTAssertEqual(FITPreviewLinks.support.host, "ko-fi.com")
-        XCTAssertEqual(FITPreviewLinks.support.scheme, "https")
-        XCTAssertNil(FITPreviewLinks.support.query)
+    }
+
+    func testTipLinkOpensProfile() throws {
+        var opened: URL?
+        let link = TipLink().environment(\.openURL, OpenURLAction { url in
+            opened = url
+            return .handled
+        })
+        let host = NSHostingView(rootView: link)
+        let window = NSPanel(contentRect: NSRect(origin: NSPoint(x: -20000, y: -20000), size: host.fittingSize),
+                             styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
+        window.contentView = host
+        window.orderFrontRegardless()
+        defer { window.orderOut(nil) }
+        host.layoutSubtreeIfNeeded()
+        window.displayIfNeeded()
+        let center = NSPoint(x: host.bounds.midX, y: host.bounds.midY)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = try XCTUnwrap(NSEvent.mouseEvent(with: type, location: center, modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, eventNumber: 1, clickCount: 1, pressure: 1))
+            NSApp.sendEvent(event)
+        }
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+        XCTAssertEqual(opened?.absoluteString, "https://ko-fi.com/nearfuturelaboratory")
+    }
+
+    func testTipLinkInQuickLookAndFrameEditor() throws {
+        let a = try XCTUnwrap(RouteCoordinate(latitude: 34, longitude: -118))
+        let b = try XCTUnwrap(RouteCoordinate(latitude: 34.1, longitude: -118.1))
+        var route = RouteSummary(filename: "route.gpx", segments: [[a, b]], date: nil,
+                                 distanceMeters: 14500, durationSeconds: 5000, durationIsElapsed: true)
+        route.metadata.name = String(repeating: "Long route name ", count: 10)
+        for (width, height) in [(1080, 740), (900, 620), (600, 480), (420, 560)] {
+            let view = RoutePreviewView(frame: NSRect(x: 0, y: 0, width: width, height: height))
+            let window = NSWindow(contentRect: view.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            window.contentView = view
+            defer { window.contentView = nil }
+            view.display(route)
+            func find<T: NSView>(_ parent: NSView, _ type: T.Type, matching: (T) -> Bool = { _ in true }) -> T? {
+                if let match = parent as? T, matching(match) { return match }
+                for child in parent.subviews {
+                    if let match = find(child, type, matching: matching) { return match }
+                }
+                return nil
+            }
+            let tip = try XCTUnwrap(find(view, NSHostingView<TipLink>.self))
+            let map = try XCTUnwrap(find(view, RouteMapContainer.self))
+            let button = try XCTUnwrap(find(view, NSButton.self) { $0.title == "Frame & Save" })
+            let title = try XCTUnwrap(find(view, NSTextField.self) { $0.stringValue == route.metadata.name })
+            func box(_ item: NSView) -> NSRect { item.convert(item.bounds, to: view) }
+            view.layoutSubtreeIfNeeded()
+            let initial = box(tip)
+            for editing in [false, true] {
+                if editing { view.toggleFrame() }
+                view.layoutSubtreeIfNeeded()
+                XCTAssertFalse(tip.isHiddenOrHasHiddenAncestor)
+                XCTAssertEqual(box(tip), initial)
+                XCTAssertEqual(box(tip).maxX, view.bounds.maxX - 20, accuracy: 1)
+                XCTAssertEqual(box(tip).maxX, button.alignmentRect(forFrame: box(button)).maxX, accuracy: 1)
+                XCTAssertGreaterThanOrEqual(box(title).width, 140)
+                XCTAssertGreaterThanOrEqual(tip.bounds.width, tip.fittingSize.width - 1)
+                XCTAssertGreaterThanOrEqual(box(tip).minY, box(map.controls).maxY)
+                XCTAssertTrue(view.bounds.contains(box(tip)))
+                try capture(view, name: editing ? "frame" : "preview")
+            }
+        }
     }
 
     private func render<Content: View>(_ content: Content, width: CGFloat, name: String, focus: Bool = false) throws {
@@ -64,12 +129,16 @@ final class SettingsLayoutTests: XCTestCase {
             } else { fieldsByWidth[width] = box }
             print("Settings \(name) at \(Int(width)) points, secure field \(box)")
         }
+        try capture(host, name: name)
+    }
+
+    private func capture(_ host: NSView, name: String) throws {
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent(".build/SettingsCheck")
         guard FileManager.default.fileExists(atPath: folder.path) else { return }
         let bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
         host.cacheDisplay(in: host.bounds, to: bitmap)
         let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
-        try png.write(to: folder.appendingPathComponent("\(name)-\(Int(width)).png"))
+        try png.write(to: folder.appendingPathComponent("\(name)-\(Int(host.bounds.width)).png"))
     }
 }

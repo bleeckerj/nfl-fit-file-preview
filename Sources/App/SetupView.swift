@@ -21,9 +21,13 @@ struct SetupView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text("Enable FIT Route Preview and FIT Route Thumbnails under System Settings → General → Login Items & Extensions → Quick Look. Keep this app in your Applications folder.")
                 .fixedSize(horizontal: false, vertical: true)
-            Button("Quick Look Extensions…") {
-                guard let url = URL(string: "x-apple.systempreferences:com.apple.ExtensionsPreferences") else { return }
-                NSWorkspace.shared.open(url)
+            HStack {
+                Button("Quick Look Extensions…") {
+                    guard let url = URL(string: "x-apple.systempreferences:com.apple.ExtensionsPreferences") else { return }
+                    NSWorkspace.shared.open(url)
+                }
+                Spacer()
+                TipLink()
             }
             Text("Files are decoded on your Mac. Apple Maps is the default. Relief and Terrain use open map providers. Optional satellite imagery uses Mapbox. Map services receive requests for the viewed area. Finder thumbnails work offline.")
                 .font(.callout)

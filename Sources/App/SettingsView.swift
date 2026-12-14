@@ -1,11 +1,5 @@
 import SwiftUI
 
-enum FITPreviewLinks {
-    static let account = URL(string: "https://account.mapbox.com/access-tokens/")!
-    static let support = URL(string: "https://ko-fi.com/nearfuturelaboratory")!
-    static let project = URL(string: "https://nearfuturelaboratory.com/projects/2026/10/fit-preview/")!
-}
-
 struct SettingsView: View {
     @ObservedObject var model: MapboxSettingsModel
     @State private var confirmRemoval = false
@@ -56,7 +50,7 @@ struct SettingsView: View {
                 Text("FIT Preview by Julian Bleecker opens route files in Finder and saves maps as PNGs.")
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 18) {
-                    Link("Leave a tip on Ko-fi ↗", destination: FITPreviewLinks.support)
+                    TipLink()
                     Link("FIT Preview project ↗", destination: FITPreviewLinks.project)
                 }
                 let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
