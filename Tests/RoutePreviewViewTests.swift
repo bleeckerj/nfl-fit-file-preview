@@ -60,6 +60,94 @@ final class RoutePreviewViewTests: XCTestCase {
         }
     }
 
+    func testReliefHeightAndCameraLayout() throws {
+        let map = RouteMapContainer()
+        let controls = map.controls
+        let point = try XCTUnwrap(RouteCoordinate(latitude: 34, longitude: -118))
+        map.select(.relief)
+        map.display(RouteSummary(filename: "test.fit", segments: [[point, point]], date: nil,
+                                 distanceMeters: nil, durationSeconds: nil, durationIsElapsed: false))
+        defer { map.reset() }
+        let camera = try XCTUnwrap(controls.arrangedSubviews[1] as? NSStackView)
+        let height = try XCTUnwrap(descendants(camera).compactMap { $0 as? HeightControl }.first)
+        let slider = try XCTUnwrap(descendants(height).compactMap { $0 as? NSSlider }.first)
+        let label = try XCTUnwrap(descendants(height).compactMap { $0 as? NSTextField }.first)
+        let tilt = try XCTUnwrap(descendants(camera).compactMap { $0 as? NSSlider }.first { $0 !== slider })
+        let renderer = try XCTUnwrap(map.subviews.compactMap { $0 as? MapLibreRouteMapView }.first)
+        XCTAssertEqual(slider.doubleValue, 1)
+        XCTAssertFalse(height.isHidden)
+        func box(_ view: NSView) -> NSRect { view.convert(view.bounds, to: controls) }
+        for width in [900, 750, 716, 600, 480, 420, 360, 900] {
+            map.setFrameSize(NSSize(width: width, height: 400))
+            controls.setFrameSize(controls.fittingSize)
+            controls.layoutSubtreeIfNeeded()
+            let start = box(slider)
+            let buttons = box(camera.arrangedSubviews[1])
+            XCTAssertLessThanOrEqual(controls.fittingSize.width, CGFloat(width - 40))
+            XCTAssertEqual(box(tilt).midY, start.midY, accuracy: 1)
+            XCTAssertEqual(box(tilt).width, start.width, accuracy: 1)
+            XCTAssertFalse(start.intersects(buttons))
+            for value in [1.0, 2.36, 3.0] {
+                slider.doubleValue = value
+                XCTAssertTrue(slider.sendAction(slider.action, to: slider.target))
+                controls.layoutSubtreeIfNeeded()
+                let rounded = (value * 10).rounded() / 10
+                XCTAssertEqual(renderer.reliefHeight, rounded)
+                XCTAssertEqual(label.stringValue, String(format: "Height %.1f×", rounded))
+                XCTAssertEqual(box(slider).minX, start.minX, accuracy: 1)
+                XCTAssertEqual(box(camera.arrangedSubviews[1]).minX, buttons.minX, accuracy: 1)
+            }
+        }
+        map.select(.apple)
+        XCTAssertTrue(height.isHidden)
+        map.select(.relief)
+        XCTAssertEqual(renderer.reliefHeight, 3)
+        map.reset()
+        XCTAssertEqual(slider.doubleValue, 1)
+    }
+
+    func testReliefToolbarInPreviewAndFrameEditor() throws {
+        for width in [900, 716, 600, 420] {
+            let view = RoutePreviewView(frame: NSRect(x: 0, y: 0, width: width, height: 700))
+            let window = NSWindow(contentRect: view.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            window.contentView = view
+            let map = try XCTUnwrap(descendants(view).compactMap { $0 as? RouteMapContainer }.first)
+            let a = try XCTUnwrap(RouteCoordinate(latitude: 34, longitude: -118))
+            let b = try XCTUnwrap(RouteCoordinate(latitude: 34.1, longitude: -118.1))
+            view.display(RouteSummary(filename: "long-route-name-for-the-preview.fit", segments: [[a, b]],
+                date: nil, distanceMeters: 50000, durationSeconds: 10000, durationIsElapsed: false))
+            map.select(.relief)
+            let bar = map.controls
+            let camera = try XCTUnwrap(bar.arrangedSubviews[1] as? NSStackView)
+            let height = try XCTUnwrap(descendants(camera).compactMap { $0 as? HeightControl }.first)
+            let slider = try XCTUnwrap(descendants(height).compactMap { $0 as? NSSlider }.first)
+            func frame(_ item: NSView) -> NSRect { item.convert(item.bounds, to: view) }
+            for editing in [false, true] {
+                if editing { view.toggleFrame() }
+                view.layoutSubtreeIfNeeded()
+                let before = frame(slider)
+                XCTAssertFalse(slider.isHiddenOrHasHiddenAncestor)
+                XCTAssertEqual(frame(bar).minX, 20, accuracy: 1)
+                XCTAssertLessThanOrEqual(frame(bar).maxX, view.bounds.maxX - 19)
+                XCTAssertGreaterThanOrEqual(frame(bar).minY, frame(map).maxY)
+                XCTAssertGreaterThanOrEqual(frame(height).width, height.fittingSize.width - 1)
+                window.makeFirstResponder(slider)
+                view.layoutSubtreeIfNeeded()
+                XCTAssertEqual(frame(slider).minX, before.minX, accuracy: 1)
+                XCTAssertEqual(frame(slider).midY, before.midY, accuracy: 1)
+                let actions = frame(camera.arrangedSubviews[1])
+                if width >= 716 {
+                    XCTAssertEqual(actions.midY, before.midY, accuracy: 1)
+                } else {
+                    XCTAssertEqual(actions.minX, frame(camera.arrangedSubviews[0]).minX, accuracy: 1)
+                    XCTAssertLessThan(actions.maxY, before.minY)
+                }
+            }
+            map.reset()
+            window.contentView = nil
+        }
+    }
+
     func testMapChoicesRemainOnAppleWithoutConfiguration() {
         let resources = MapLibreResources(bundle: Bundle(for: NSObject.self))
         let map = RouteMapContainer(resources: resources)

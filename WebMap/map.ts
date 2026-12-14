@@ -22,6 +22,8 @@ let failedSources = new Set<string>();
 let failures: MapFailure[] = [];
 let timeout: ReturnType<typeof setTimeout> | undefined;
 let camera: ReturnType<typeof installRouteCamera> | undefined;
+let reliefHeight: number | undefined;
+let heightFrame: number | undefined;
 let orbitPoint: ml.LngLatLike | null = null;
 let placeNames = true;
 let styleReady = false;
@@ -37,6 +39,9 @@ function recordFailure(failure: MapFailure, request = generation) {
 }
 function clear() {
   styleReady = false;
+  if (heightFrame !== undefined) cancelAnimationFrame(heightFrame);
+  heightFrame = undefined;
+  reliefHeight = undefined;
   clearTimeout(timeout);
   camera?.dispose(); camera = undefined;
   markers.forEach(m => m.remove()); markers = [];
@@ -107,14 +112,21 @@ function overlay() {
     markers.push(marker);
   }
 }
-function display(route: RoutePayload, style: MapStyle, pitch: number, imagery: boolean, request: number, stroke: TraceStroke) {
+function applyHeight() {
+  heightFrame = undefined;
+  if (!map || reliefHeight === undefined || !styleReady) return;
+  const terrain = map.getTerrain();
+  if (terrain && terrain.exaggeration !== reliefHeight) map.setTerrain({ ...terrain, exaggeration: reliefHeight });
+}
+function display(route: RoutePayload, style: MapStyle, pitch: number, imagery: boolean, request: number, stroke: TraceStroke, height = 1) {
   const previous = map ? { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() } : undefined;
   const sameRoute = latest && JSON.stringify(latest.route) === JSON.stringify(route);
   clear(); generation = request; latest = { route, pitch, imagery, stroke }; failedSources.clear(); failures = [];
   try {
     workerURL = URL.createObjectURL(new Blob([MAP_WORKER_CODE], { type: 'text/javascript' }));
     ml.setWorkerUrl(workerURL);
-    map = new ml.Map({ container: 'map', style: mapStyle(style, imagery),
+    if (style === 'relief') reliefHeight = height;
+    map = new ml.Map({ container: 'map', style: mapStyle(style, imagery, height),
       center: route.bounds[0] as [number, number], zoom: 1, pitch, maxPitch: MAX_PITCH,
       attributionControl: { compact: false },
       transformRequest: url => ({ url: resources.address(url), referrerPolicy: 'no-referrer' }),
@@ -150,6 +162,7 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, imagery: b
     map.once('load', () => {
       if (request !== generation) return;
       styleReady = true;
+      applyHeight();
       overlay();
       if (sameRoute && previous && !overview) map!.jumpTo({ ...previous, pitch }); else fit(true);
       setPlaceNames(placeNames);
@@ -176,13 +189,18 @@ function display(route: RoutePayload, style: MapStyle, pitch: number, imagery: b
     map.setPaintProperty('route-line', 'line-color', stroke.color);
   },
   tilt(value: number) { overview = false; camera?.tilt(value); },
+  height(value: number) {
+    if (reliefHeight === undefined || !Number.isFinite(value)) return;
+    reliefHeight = Math.max(1, Math.min(3, value));
+    if (styleReady && heightFrame === undefined) heightFrame = requestAnimationFrame(applyHeight);
+  },
   rotate(delta: number) { overview = false; camera?.rotate(delta); },
   placeNames: setPlaceNames,
   orbit(point: ml.LngLatLike | null) { if (point) overview = false; orbitPoint = point; camera?.orbit(point); },
   reset(request: number) { generation = request; clear(); latest = undefined; orbitPoint = null; },
   diagnostics() { return { generation, pitch: map?.getPitch(), bearing: map?.getBearing(), loaded: map?.loaded() ?? false,
     orbitCentered: !!(map && orbitPoint && map.getCenter().distanceTo(ml.LngLat.convert(orbitPoint)) < 1),
-    placeNames,
+    placeNames, height: map?.getTerrain()?.exaggeration,
     reliefRoads: map?.getLayer('roads') ? map.queryRenderedFeatures({ layers: ['roads'] }).length : 0,
     worker: !!workerURL, points: latest?.route.segments.reduce((n,s) => n + s.length, 0) ?? 0,
     layers: map?.getStyle()?.layers.map(l => l.id) ?? [], failures, visibility: document.visibilityState,

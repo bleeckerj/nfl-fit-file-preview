@@ -32,6 +32,12 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
             in: nil, in: .page, completionHandler: nil)
     }
     var pitch = 0
+    var reliefHeight = 1.0 {
+        didSet {
+            guard style == .relief, !rendersTerrain, oldValue != reliefHeight else { return }
+            updateCamera("height", value: reliefHeight)
+        }
+    }
     var terrainHeight = 1.5
     var terrainBackground = TerrainBackground.clouds {
         didSet {
@@ -126,13 +132,13 @@ final class MapLibreRouteMapView: NSView, RouteMapRenderer, WKNavigationDelegate
             return
         }
         let script = """
-            window.routeMap.display(route, style, pitch, imagery, generation, stroke);
+            window.routeMap.display(route, style, pitch, imagery, generation, stroke, reliefHeight);
             window.routeMap.cursor(cursor, generation);
             window.routeMap.placeNames(labels);
             window.routeMap.orbit(orbit);
             """
         web?.callAsyncJavaScript(script,
-            arguments: ["route": route, "stroke": stroke,
+            arguments: ["route": route, "stroke": stroke, "reliefHeight": reliefHeight,
                         "style": style.identifier, "pitch": pitch, "imagery": imagery,
                         "cursor": coordinateArgument(cursor), "orbit": coordinateArgument(orbitPoint),
                         "labels": showsPlaceNames, "generation": generation], in: nil, in: .page) { [weak self, generation] result in

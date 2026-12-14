@@ -24,12 +24,15 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     private let placeNames = NSButton(checkboxWithTitle: "Place Names", target: nil, action: nil)
     private let orbit = NSButton(checkboxWithTitle: "Orbit Point", target: nil, action: nil)
     private let rotation = NSSegmentedControl(labels: ["↶", "↷"], trackingMode: .momentary, target: nil, action: nil)
-    private lazy var cameraControls = NSStackView(views: [tiltReadout, tilt, rotation, placeNames, orbit])
-    private let heightSlider = NSSlider(value: 1.5, minValue: 1, maxValue: 3, target: nil, action: nil)
-    private let heightLabel = NSTextField(labelWithString: "Height 1.5×")
+    private let reliefHeight = HeightControl(name: "Relief height exaggeration", initial: 1, width: 74, fontSize: 11)
+    private let terrainHeight = HeightControl(name: "Terrain height exaggeration", initial: 1.5, width: 100)
+    private lazy var cameraControls = NSStackView(views: [
+        NSStackView(views: [tiltReadout, tilt, reliefHeight]),
+        NSStackView(views: [rotation, placeNames, orbit])
+    ])
     private lazy var terrainControls = NSStackView(views: [
         NSStackView(views: [surfacePicker, NSTextField(labelWithString: "Background"), backgroundPicker]),
-        NSStackView(views: [heightLabel, heightSlider])
+        terrainHeight
     ])
     var terrainActive = true {
         didSet { terrain?.terrainActive = terrainActive }
@@ -81,6 +84,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         tilt.toolTip = "Adjust tilt from 0° to 60°, or hold ⌘ and drag up or down on the map."
         tiltReadout.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
         tilt.widthAnchor.constraint(equalToConstant: 74).isActive = true
+        tiltReadout.widthAnchor.constraint(equalToConstant: 42).isActive = true
         placeNames.target = self; placeNames.action = #selector(changePlaceNames); placeNames.state = .on
         orbit.target = self; orbit.action = #selector(changeOrbit)
         orbit.toolTip = "Select a point on the chart, then turn around that point."
@@ -89,17 +93,15 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         rotation.setToolTip("Rotate right 15°", forSegment: 1)
         rotation.setAccessibilityLabel("Map rotation")
         cameraControls.spacing = 6
+        for case let row as NSStackView in cameraControls.arrangedSubviews { row.spacing = 6 }
         cameraControls.isHidden = true
         mode.selectedSegment = 0
         mode.isHidden = true
         mode.target = self; mode.action = #selector(selectViewMode)
         mode.setAccessibilityLabel("Map or terrain view")
         mode.setToolTip("Drag to rotate, Shift-drag or right-drag to pan, and scroll or pinch to zoom.", forSegment: 1)
-        heightSlider.isContinuous = true
-        heightSlider.target = self; heightSlider.action = #selector(applyTerrainSlider)
-        heightSlider.setAccessibilityLabel("Terrain height exaggeration")
-        heightSlider.widthAnchor.constraint(equalToConstant: 100).isActive = true
-        heightLabel.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        terrainHeight.onChange = { [weak self] in self?.terrain?.setTerrainHeight($0) }
+        reliefHeight.onChange = { [weak self] in self?.libre?.reliefHeight = $0 }
         terrainControls.isHidden = true
         controls.orientation = .horizontal; controls.spacing = 10
         for view in [picker, cameraControls, terrainControls] { controls.addArrangedSubview(view) }
@@ -127,9 +129,20 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
 
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
-        let compact = newSize.width < 570
+        layoutControls(width: superview?.bounds.width ?? newSize.width)
+    }
+
+    private func layoutControls(width: CGFloat) {
+        let compact = width < 570
         terrainControls.orientation = compact ? .vertical : .horizontal
         terrainControls.alignment = compact ? .leading : .centerY
+        let wrap = width < (selectedStyle == .relief ? 716 : 600)
+        cameraControls.orientation = wrap ? .vertical : .horizontal
+        cameraControls.alignment = wrap ? .leading : .centerY
+        let stack = width < 480 && !cameraControls.isHidden
+        controls.spacing = cameraControls.isHidden ? 10 : 6
+        controls.orientation = stack ? .vertical : .horizontal
+        controls.alignment = stack ? .leading : .centerY
     }
 
     func display(_ summary: RouteSummary) {
@@ -150,7 +163,8 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         showsTerrain = false
         preferredTerrainSurface = nil
         mode.selectedSegment = 0
-        changeHeight(to: 1.5)
+        terrainHeight.reset()
+        reliefHeight.reset()
         apple.reset(); libre?.reset(); terrain?.reset(); terrain?.isHidden = true
         apple.isHidden = selectedStyle != .apple
         libre?.isHidden = selectedStyle == .apple
@@ -218,6 +232,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
             libre = view; addRenderer(view)
         }
         libre!.style = selectedStyle; libre!.pitch = selectedPitch
+        libre!.reliefHeight = reliefHeight.value
         libre!.trace = trace
         libre!.showsPlaceNames = placeNames.state == .on
         libre!.orbitPoint = orbit.state == .on ? pinned : nil
@@ -228,7 +243,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     private func terrainView() -> MapLibreRouteMapView {
         if let terrain { terrain.isHidden = false; return terrain }
         let view = MapLibreRouteMapView(resources: resources, rendersTerrain: true)
-        view.terrainHeight = heightSlider.doubleValue
+        view.terrainHeight = terrainHeight.value
         view.onStatus = { [weak self] message in
             guard let self, self.showsTerrain else { return }
             self.status.stringValue = message
@@ -294,13 +309,6 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     @objc private func changePlaceNames() { libre?.setPlaceNames(placeNames.state == .on) }
     @objc private func changeOrbit() { libre?.setOrbit(orbit.state == .on ? pinned : nil) }
     @objc private func rotateMap() { libre?.rotate(rotation.selectedSegment == 0 ? -15 : 15) }
-    @objc private func applyTerrainSlider() { changeHeight(to: (heightSlider.doubleValue * 10).rounded() / 10) }
-
-    private func changeHeight(to value: Double) {
-        heightSlider.doubleValue = value
-        heightLabel.stringValue = String(format: "Height %.1f×", value)
-        terrain?.setTerrainHeight(value)
-    }
 
     @objc private func selectViewMode() {
         guard let summary, summary.hasRouteLine else { return }
@@ -329,8 +337,10 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         updateTraceControls()
         mode.isHidden = summary?.hasRouteLine != true || !resources.supports(.relief)
         cameraControls.isHidden = showsTerrain || summary == nil || selectedStyle == .apple
+        reliefHeight.isHidden = selectedStyle != .relief
         picker.isHidden = showsTerrain
         terrainControls.isHidden = !showsTerrain
         orbit.isEnabled = pinned != nil
+        layoutControls(width: superview?.bounds.width ?? bounds.width)
     }
 }
