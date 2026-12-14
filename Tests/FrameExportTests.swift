@@ -63,6 +63,79 @@ final class FrameViewTests: XCTestCase {
         XCTAssertGreaterThan(try XCTUnwrap(settings.settings?.outputSize.height), 1920)
     }
 
+    func testQuickLookNameEditor() async throws {
+        let rect = NSRect(x: 0, y: 0, width: 600, height: 480)
+        let window = NSWindow(contentRect: rect, styleMask: .titled, backing: .buffered, defer: false)
+        let settings = FrameSettingsView(frame: NSRect(x: 363, y: 0, width: 221, height: rect.height))
+        window.contentView?.addSubview(settings)
+        window.alphaValue = 0
+        window.orderFront(nil)
+        defer { settings.name.dismissEditor(); window.orderOut(nil); window.contentView = nil }
+        let route = RouteSummary(filename: "3317332103.fit", segments: [], date: nil, distanceMeters: nil,
+                                 durationSeconds: nil, durationIsElapsed: false)
+        settings.display(RouteFrame(route))
+        settings.layoutSubtreeIfNeeded()
+        let name = settings.name
+        name.useQuickLookEditor()
+        XCTAssertFalse(name.acceptsFirstResponder)
+        let original = name.frame
+        for cancel in [true, false] {
+            let shown = expectation(forNotification: NSPopover.didShowNotification, object: nil)
+            XCTAssertTrue(name.accessibilityPerformPress())
+            let popover = try XCTUnwrap(name.popover)
+            await fulfillment(of: [shown], timeout: 2)
+            let view = try XCTUnwrap(popover.contentViewController?.view)
+            let input = try XCTUnwrap(view.subviews.compactMap { $0 as? NSTextField }.first)
+            XCTAssertEqual(input.frame.minX, view.bounds.maxX - input.frame.maxX, accuracy: 1)
+            let editor = try XCTUnwrap(input.currentEditor() as? NSTextView)
+            XCTAssertEqual(editor.selectedRange(), NSRange(location: 0, length: 10))
+            editor.insertText("Coast Ride", replacementRange: editor.selectedRange())
+            XCTAssertEqual(settings.settings?.value(.name), "Coast Ride")
+            XCTAssertEqual(name.frame, original)
+            editor.doCommand(by: cancel ? #selector(NSResponder.cancelOperation(_:)) : #selector(NSResponder.insertNewline(_:)))
+            XCTAssertNil(name.popover)
+            XCTAssertEqual(name.stringValue, cancel ? "3317332103" : "Coast Ride")
+            XCTAssertEqual(settings.settings?.name, name.stringValue)
+        }
+    }
+
+    func testNameEditsUpdateTheImageWithoutMovingControls() throws {
+        let route = RouteSummary(filename: "3317332103.fit", segments: [], date: nil, distanceMeters: 1500,
+                                 durationSeconds: 90, durationIsElapsed: true)
+        for width: CGFloat in [221, 254] {
+            let rect = NSRect(x: 0, y: 0, width: width, height: 490)
+            let window = NSWindow(contentRect: rect, styleMask: .titled, backing: .buffered, defer: false)
+            let settings = FrameSettingsView(frame: rect)
+            window.contentView = settings
+            defer { window.contentView = nil }
+            settings.display(RouteFrame(route))
+            settings.layoutSubtreeIfNeeded()
+            let field = settings.name
+            let original = field.frame
+            let save = settings.save.frame
+            var title: String?
+            settings.onChange = { title = $0.value(.name) }
+            XCTAssertTrue(window.makeFirstResponder(field))
+            let editor = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            XCTAssertEqual(editor.string, "3317332103")
+            editor.selectAll(nil)
+            editor.insertText("Coast", replacementRange: editor.selectedRange())
+            XCTAssertEqual(title, "Coast")
+            editor.insertText(" Ride", replacementRange: editor.selectedRange())
+            XCTAssertEqual(title, "Coast Ride")
+            XCTAssertTrue(window.firstResponder === editor)
+            XCTAssertTrue(window.makeFirstResponder(nil))
+            settings.units.selectedSegment = 1
+            XCTAssertTrue(settings.units.sendAction(settings.units.action, to: settings.units.target))
+            settings.layoutSubtreeIfNeeded()
+            XCTAssertEqual(settings.settings?.name, "Coast Ride")
+            XCTAssertEqual(field.stringValue, "Coast Ride")
+            XCTAssertEqual(field.frame, original)
+            XCTAssertEqual(field.frame.maxX, settings.ratio.frame.maxX, accuracy: 1)
+            XCTAssertEqual(settings.save.frame, save)
+        }
+    }
+
     func testRotatedTerrainCapture() async throws {
         let config = WKWebViewConfiguration()
         let source = """

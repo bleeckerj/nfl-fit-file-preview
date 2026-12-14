@@ -49,6 +49,7 @@ final class RouteFrameStage: NSView {
     }
 
     func setEditing(_ active: Bool) {
+        if !active { settings.name.dismissEditor() }
         revision += 1
         sidebar.isHidden = !active
         footer.isHidden = !active

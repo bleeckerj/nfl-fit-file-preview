@@ -5,7 +5,7 @@ final class FrameSettingsView: NSView, NSTextFieldDelegate {
                                    target: nil, action: nil)
     let sizing = NSSegmentedControl(labels: ["View", "Whole image"], trackingMode: .selectOne, target: nil, action: nil)
     let units = NSSegmentedControl(labels: ["Miles / feet", "km / meters"], trackingMode: .selectOne, target: nil, action: nil)
-    let name = NSTextField(string: "")
+    let name = FrameNameField(string: "")
     let trace = TraceControls()
     let save = NSButton(title: "Save PNG…", target: nil, action: nil)
     let status = NSTextField(labelWithString: "")
@@ -33,9 +33,11 @@ final class FrameSettingsView: NSView, NSTextFieldDelegate {
         sizing.setToolTip("Keep the view ratio and add the selected details below.", forSegment: 0)
         sizing.setToolTip("Fit the view and details within the selected ratio.", forSegment: 1)
         name.delegate = self
+        name.onEdit = { [weak self] in self?.updateName($0) }
         name.setAccessibilityLabel("Route name")
         name.cell?.isScrollable = true
         name.lineBreakMode = .byTruncatingTail
+        if Bundle.main.bundleURL.pathExtension == "appex" { name.useQuickLookEditor() }
         heading.font = .systemFont(ofSize: 12, weight: .semibold)
         clear.target = self
         clear.action = #selector(toggleAll)
@@ -102,6 +104,7 @@ final class FrameSettingsView: NSView, NSTextFieldDelegate {
     func showTerrain(_ active: Bool) { rotation.isHidden = !active }
 
     func display(_ frame: RouteFrame?) {
+        name.dismissEditor()
         settings = frame
         trace.well.deactivate()
         trace.isHidden = frame?.summary.hasRouteLine != true
@@ -126,7 +129,17 @@ final class FrameSettingsView: NSView, NSTextFieldDelegate {
         updateSettings()
     }
 
-    func controlTextDidChange(_ obj: Notification) { updateSettings() }
+    func controlTextDidChange(_ obj: Notification) {
+        updateName(name.currentEditor()?.string ?? name.stringValue)
+    }
+
+    private func updateName(_ value: String) {
+        guard var frame = settings, frame.name != value else { return }
+        frame.name = value
+        settings = frame
+        status.stringValue = ""
+        onChange?(frame)
+    }
 
     @objc private func updateSettings() {
         guard var frame = settings, FrameRatio.allCases.indices.contains(ratio.selectedSegment) else { return }
@@ -136,8 +149,8 @@ final class FrameSettingsView: NSView, NSTextFieldDelegate {
         frame.ratio = selected
         frame.lockView = sizing.selectedSegment == 0
         frame.metric = units.selectedSegment == 1
-        frame.name = name.stringValue
         frame.fields = Set(checks.compactMap { field, button in button.state == .on ? field : nil })
+        if !frame.fields.contains(.name) { name.dismissEditor() }
         name.isEnabled = frame.fields.contains(.name)
         for (field, label) in values {
             label.stringValue = frame.value(field) ?? "Unavailable"
