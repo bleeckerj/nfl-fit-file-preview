@@ -24,14 +24,16 @@ struct RouteThumbnailOutline {
         self.bounds = bounds
     }
 
-    func draw(in context: CGContext, size: CGSize) -> Bool {
-        let side = min(size.width, size.height)
-        guard side > 0 else { return false }
-        let rect = CGRect(origin: .zero, size: size)
+    func draw(in context: CGContext) -> Bool {
+        // Quick Look requests points and supplies a bitmap at the display scale.
+        let pixels = CGRect(x: 0, y: 0, width: context.width, height: context.height)
+        let rect = context.convertToUserSpace(pixels)
+        let side = min(rect.width, rect.height)
+        guard side.isFinite, side > 0 else { return false }
         context.setFillColor(red: 0.06, green: 0.12, blue: 0.20, alpha: 1)
         context.addPath(CGPath(roundedRect: rect, cornerWidth: side * 0.14, cornerHeight: side * 0.14, transform: nil))
         context.fillPath()
-        let scale = side * 0.72 / max(bounds.width, bounds.height)
+        let scale = side * 0.80 / max(bounds.width, bounds.height)
         var transform = CGAffineTransform(translationX: rect.midX, y: rect.midY)
             .scaledBy(x: scale, y: scale).translatedBy(x: -bounds.midX, y: -bounds.midY)
         guard let fitted = path.copy(using: &transform) else { return false }

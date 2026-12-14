@@ -1,12 +1,13 @@
 import Foundation
 
 enum FrameRatio: String, CaseIterable {
-    case wide = "16:9", landscape = "5:4", portrait = "4:5"
+    case wide = "16:9", landscape = "5:4", portrait = "4:5", story = "9:16"
     var pixels: CGSize {
         switch self {
         case .wide: return CGSize(width: 2400, height: 1350)
         case .landscape: return CGSize(width: 2400, height: 1920)
         case .portrait: return CGSize(width: 1920, height: 2400)
+        case .story: return CGSize(width: 1080, height: 1920)
         }
     }
 }

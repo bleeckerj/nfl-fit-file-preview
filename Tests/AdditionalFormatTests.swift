@@ -2,6 +2,29 @@ import CoreGraphics
 import XCTest
 
 final class AdditionalFormatTests: XCTestCase {
+    func testThumbnailFillsRetinaBitmapWithOrWithoutScaledCoordinates() throws {
+        let outline = try XCTUnwrap(RouteThumbnailOutline(segments: [[
+            RouteCoordinate(latitude: 34, longitude: -118)!,
+            RouteCoordinate(latitude: 34.05, longitude: -118.03)!,
+            RouteCoordinate(latitude: 34.1, longitude: -118)!
+        ]]))
+        for size in [16, 32, 128] {
+            for scale: CGFloat in [1, 2] {
+                let context = try XCTUnwrap(CGContext(data: nil, width: size, height: size, bitsPerComponent: 8,
+                    bytesPerRow: size * 4, space: CGColorSpaceCreateDeviceRGB(),
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+                context.scaleBy(x: scale, y: scale)
+                XCTAssertTrue(outline.draw(in: context))
+                let bytes = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+                let pixels = stride(from: 0, to: size * size * 4, by: 4)
+                XCTAssertGreaterThan(pixels.count { bytes[$0 + 3] > 127 }, size * size * 9 / 10)
+                let rows = pixels.filter { bytes[$0 + 1] > 120 }.map { $0 / context.bytesPerRow }
+                XCTAssertLessThan(try XCTUnwrap(rows.min()), size / 5)
+                XCTAssertGreaterThanOrEqual(try XCTUnwrap(rows.max()), size * 4 / 5)
+            }
+        }
+    }
+
     func testThumbnailDrawsRoutePixelsWithoutAProvider() throws {
         let summary = try GPXRouteDecoder.decode(data: Data("""
             <gpx><trk><trkseg><trkpt lat="34" lon="-118"/><trkpt lat="34.01" lon="-118.02"/>
@@ -12,7 +35,7 @@ final class AdditionalFormatTests: XCTestCase {
         let context = try XCTUnwrap(CGContext(data: nil, width: size, height: size, bitsPerComponent: 8,
             bytesPerRow: size * 4, space: CGColorSpaceCreateDeviceRGB(),
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
-        XCTAssertTrue(outline.draw(in: context, size: CGSize(width: size, height: size)))
+        XCTAssertTrue(outline.draw(in: context))
         let data = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
         let cyanPixels = stride(from: 0, to: context.bytesPerRow * size, by: 4).count {
             data[$0] < 142 && data[$0 + 1] > 175 && data[$0 + 2] > 192

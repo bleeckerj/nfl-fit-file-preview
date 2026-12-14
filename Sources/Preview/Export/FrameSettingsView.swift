@@ -27,6 +27,9 @@ final class FrameSettingsView: NSView, NSTextFieldDelegate {
             control.target = self
             control.action = #selector(updateSettings)
         }
+        if let story = FrameRatio.allCases.firstIndex(of: .story) {
+            ratio.setToolTip("Instagram Stories · 1080 × 1920 px with Whole image", forSegment: story)
+        }
         sizing.setToolTip("Keep the view ratio and add the selected details below.", forSegment: 0)
         sizing.setToolTip("Fit the view and details within the selected ratio.", forSegment: 1)
         name.delegate = self
@@ -127,7 +130,10 @@ final class FrameSettingsView: NSView, NSTextFieldDelegate {
 
     @objc private func updateSettings() {
         guard var frame = settings, FrameRatio.allCases.indices.contains(ratio.selectedSegment) else { return }
-        frame.ratio = FrameRatio.allCases[ratio.selectedSegment]
+        let selected = FrameRatio.allCases[ratio.selectedSegment]
+        // Include the footer in a Story by default. An explicit View choice still works.
+        if selected == .story && frame.ratio != .story { sizing.selectedSegment = 1 }
+        frame.ratio = selected
         frame.lockView = sizing.selectedSegment == 0
         frame.metric = units.selectedSegment == 1
         frame.name = name.stringValue

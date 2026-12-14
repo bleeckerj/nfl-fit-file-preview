@@ -37,6 +37,32 @@ final class FrameModelTests: XCTestCase {
 
 @MainActor
 final class FrameViewTests: XCTestCase {
+    func testStoryIncludesSelectedDetailsInsideThePNG() throws {
+        let route = RouteSummary(filename: "example.fit", segments: [], date: nil, distanceMeters: 1500,
+                                 durationSeconds: 90, durationIsElapsed: true)
+        let settings = FrameSettingsView(frame: NSRect(x: 0, y: 0, width: 221, height: 450))
+        settings.display(RouteFrame(route))
+        settings.ratio.selectedSegment = try XCTUnwrap(FrameRatio.allCases.firstIndex(of: .story))
+        XCTAssertTrue(settings.ratio.sendAction(settings.ratio.action, to: settings.ratio.target))
+        let story = try XCTUnwrap(settings.settings)
+        XCTAssertFalse(story.lockView)
+        XCTAssertEqual(settings.sizing.selectedSegment, 1)
+        XCTAssertTrue(settings.save.title.contains("1080 × 1920 px"))
+        XCTAssertGreaterThan(story.footerHeight, 0)
+        let image = NSImage(size: story.viewSize, flipped: false) { rect in
+            NSColor.white.setFill()
+            rect.fill()
+            return true
+        }
+        let png = try XCTUnwrap(NSBitmapImageRep(data: FrameDrawing.png(story, map: image)))
+        XCTAssertEqual(png.pixelsWide, 1080)
+        XCTAssertEqual(png.pixelsHigh, 1920)
+        settings.sizing.selectedSegment = 0
+        XCTAssertTrue(settings.sizing.sendAction(settings.sizing.action, to: settings.sizing.target))
+        XCTAssertEqual(settings.settings?.viewSize, CGSize(width: 1080, height: 1920))
+        XCTAssertGreaterThan(try XCTUnwrap(settings.settings?.outputSize.height), 1920)
+    }
+
     func testRotatedTerrainCapture() async throws {
         let config = WKWebViewConfiguration()
         let source = """
@@ -141,6 +167,12 @@ final class FrameViewTests: XCTestCase {
                 settings.ratio.sendAction(settings.ratio.action, to: settings.ratio.target)
                 preview.layoutSubtreeIfNeeded()
                 let model = try XCTUnwrap(settings.settings)
+                if model.ratio == .story {
+                    XCTAssertFalse(model.lockView)
+                    XCTAssertEqual(model.outputSize, CGSize(width: 1080, height: 1920))
+                    XCTAssertEqual(settings.ratio.frame.minX, settings.sizing.frame.minX, accuracy: 1)
+                    XCTAssertEqual(settings.ratio.frame.maxX, settings.sizing.frame.maxX, accuracy: 1)
+                }
                 XCTAssertEqual(stage.map.frame.width, stage.map.frame.height * model.viewSize.width / model.viewSize.height, accuracy: 1)
                 XCTAssertGreaterThan(stage.map.frame.width, 120)
                 XCTAssertEqual(settings.save.frame, original)

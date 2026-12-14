@@ -95,7 +95,7 @@ Open **FIT Preview → Settings…** (⌘,) or choose **Mapbox Settings…** fro
 In Finder, press Space on a route file and select **Frame & Save**. You can also choose **Open With → FIT Preview** or launch FIT Preview and press **Command-O**. Opening a file in the app takes you directly to the editor.
 
 1. Choose **Map** or **Terrain** and set the camera. Use **Fit Route** or **Reset View** to restore the overview.
-2. Choose **16:9**, **5:4** or **4:5**. **View** keeps the map or terrain at that ratio and adds the selected details below it. **Whole image** keeps the complete PNG at that ratio and fits the view above the details.
+2. Choose **16:9**, **5:4**, **4:5** or **9:16**. For Instagram Stories, **9:16** selects **Whole image** automatically. The PNG stays at **1080 × 1920 px** with any combination of details. Choose **View** if you want the ratio to apply to the map or terrain alone, with the details added below.
 3. Select the route name, date, distance, elapsed time, ascent, descent and elevation graph you want. You can edit the name and change units. Missing values are disabled. An ≈ marks an estimate. FIT elapsed time includes pauses when the file supplies a complete elapsed total.
 4. Drag the **Trace** slider to adjust the route width from 0.5 to 12 points. Click the color swatch to change the line color. Your changes apply to the preview and the PNG for the current file.
 5. Check the dimensions on **Save PNG**, then choose a destination. The image contains the selected details as visible text and graphics. The original route file stays unchanged. Choose **Preview** to return to the interactive chart.

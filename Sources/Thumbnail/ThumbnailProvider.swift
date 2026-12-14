@@ -11,9 +11,8 @@ final class ThumbnailProvider: QLThumbnailProvider {
                 handler(nil, CocoaError(.featureUnsupported))
                 return
             }
-            let size = request.maximumSize
-            handler(QLThumbnailReply(contextSize: size, drawing: { context in
-                outline.draw(in: context, size: size)
+            handler(QLThumbnailReply(contextSize: request.maximumSize, drawing: { context in
+                outline.draw(in: context)
             }), nil)
         } catch { handler(nil, error) }
     }

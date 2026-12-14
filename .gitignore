@@ -1,4 +1,5 @@
 .build/
+/Exports/*.png
 .swiftpm/
 DerivedData/
 build/
