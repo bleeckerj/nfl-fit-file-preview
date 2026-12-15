@@ -126,7 +126,25 @@ final class RoutePreviewViewTests: XCTestCase {
         map.select(.apple)
         XCTAssertFalse(slider.isHiddenOrHasHiddenAncestor)
         XCTAssertFalse(slider.isEnabled)
-        XCTAssertTrue(tilt.isHidden)
+        XCTAssertFalse(tilt.isHiddenOrHasHiddenAncestor)
+        let apple = try XCTUnwrap(map.subviews.compactMap { $0 as? RouteMapView }.first)
+        let rotation = try XCTUnwrap(descendants(camera).compactMap { $0 as? NSSegmentedControl }.first)
+        XCTAssertFalse(rotation.isHiddenOrHasHiddenAncestor)
+        tilt.integerValue = 40
+        XCTAssertTrue(tilt.sendAction(tilt.action, to: tilt.target))
+        XCTAssertEqual(apple.pitch, 40)
+        // A momentary segment is selected only during an actual click.
+        rotation.trackingMode = .selectOne
+        for (segment, heading) in [(0, 345.0), (1, 0.0), (1, 15.0)] {
+            rotation.selectedSegment = segment
+            XCTAssertTrue(rotation.sendAction(rotation.action, to: rotation.target))
+            XCTAssertEqual(apple.heading, heading)
+        }
+        rotation.trackingMode = .momentary
+        map.fitRoute()
+        XCTAssertEqual(apple.heading, 0)
+        XCTAssertEqual(apple.pitch, 0)
+        XCTAssertEqual(tilt.integerValue, 0)
         XCTAssertEqual(slider.doubleValue, 1)
         map.select(.blackbird)
         XCTAssertTrue(slider.isEnabled)

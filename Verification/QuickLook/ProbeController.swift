@@ -16,7 +16,8 @@ final class ProbeController: NSViewController, @preconcurrency QLPreviewingContr
     ]], date: nil, distanceMeters: nil, durationSeconds: nil, durationIsElapsed: false)
 
     override func loadView() {
-        view = RoutePreviewView(frame: NSRect(x: 0, y: 0, width: 900, height: 620))
+        view = RoutePreviewView(frame: NSRect(x: 0, y: 0, width: 900, height: 620),
+                                openRoute: MapResourceConnection.openRoute)
         view.appearance = NSAppearance(named: .aqua)
         preferredContentSize = NSSize(width: 900, height: 620)
     }
@@ -27,7 +28,11 @@ final class ProbeController: NSViewController, @preconcurrency QLPreviewingContr
             handler(NSError(domain: "MapVerification", code: 1)); return
         }
         runID = String(identifier)
-        (view as! RoutePreviewView).display(summary)
+        (view as! RoutePreviewView).display(summary, url: url)
+        if options?.dropFirst().first == "--public" {
+            let button = descendants(view).compactMap { $0 as? RouteOpenButton }.first
+            button?.performClick(nil)
+        }
         if options?.dropFirst().first == "--live-providers" {
             cases += [(.blackbird, 0), (.blackbird, 45), (.satellite, 0), (.satellite, 45)]
             let store = MapboxStore.shared
@@ -53,7 +58,17 @@ final class ProbeController: NSViewController, @preconcurrency QLPreviewingContr
                 if let apple {
                     let frame = RouteFrame(self.summary)
                     let data = try? FrameDrawing.png(frame, map: apple.capture(size: frame.viewSize))
+                    if apple.pitch == 45, let model = apple.snapshot?.projection {
+                        let tilted = model.depth != .zero && abs(model.cross.width) > abs(model.scale.width)
+                        self.report(tilted && data != nil ? "apple-camera-export PASS" : "apple-camera-export FAIL")
+                        container.fitRoute()
+                        self.beginMaps(container)
+                        return
+                    }
                     self.report(data != nil ? "export-apple PASS" : "export-apple FAIL")
+                    apple.setPitch(45)
+                    apple.rotate(90)
+                    return
                 }
                 self.beginMaps(container)
             } else if status.contains("unavailable") {

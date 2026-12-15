@@ -1,7 +1,9 @@
 import Foundation
+import OSLog
 
 @objc(FITMapResourceProtocol)
 protocol MapResourceProtocol {
+    func openRoute(_ bookmark: Data, reply: @escaping (Bool) -> Void)
     func fetch(_ address: String, requestID: String, reply: @escaping (Data?, Int, Int) -> Void)
     func cancel(_ requestID: String)
     func snapshot(_ request: Data, requestID: String, reply: @escaping (Data?) -> Void)
@@ -9,6 +11,26 @@ protocol MapResourceProtocol {
 }
 
 final class MapResourceConnection {
+    static func openRoute(_ file: URL, completion: @escaping (Bool) -> Void) {
+        let logger = Logger(subsystem: "com.nearfuturelaboratory.fitpreview", category: "RouteOpen")
+        guard file.isFileURL, let connection = connect(from: .main) else {
+            logger.error("No connection"); completion(false); return
+        }
+        let bookmark: Data
+        do { bookmark = try file.bookmarkData() }
+        catch {
+            logger.error("Bookmark creation failed: \((error as NSError).code, privacy: .public)")
+            connection.invalidate(); completion(false); return
+        }
+        let finish: (Bool) -> Void = { success in
+            connection.invalidate()
+            DispatchQueue.main.async { completion(success) }
+        }
+        guard let proxy = connection.remoteObjectProxyWithErrorHandler({ _ in finish(false) })
+            as? MapResourceProtocol else { finish(false); return }
+        proxy.openRoute(bookmark, reply: finish)
+    }
+
     #if FIT_APP
     private let service = MapResourceService()
     static func connect(from bundle: Bundle) -> MapResourceConnection? { MapResourceConnection() }

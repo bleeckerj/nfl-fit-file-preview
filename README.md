@@ -31,14 +31,14 @@ TCX and KML support, Relief, Terrain, interactive charts, Finder thumbnails, and
   <img alt="Release status: development build" src="https://img.shields.io/badge/status-development%20build-ff675c?style=flat-square" />
 </p>
 
-FIT Preview reads route files on your Mac and opens them on Apple Maps in Quick Look. Switch to Relief for map camera controls or Terrain for a rotatable model of the ground around a route. Finder can also show offline route thumbnails. [Map and terrain setup](docs/MAPLIBRE.md)
+FIT Preview reads route files on your Mac and opens them on Apple Maps in Quick Look. Tilt and rotate the map or switch to Terrain for a 3D model of the ground around a route. Finder can also show offline route thumbnails. [Map and terrain setup](docs/MAPLIBRE.md)
 
 ## What appears in the preview
 
 | Feature | Behavior |
 | --- | --- |
 | **Geographic route overview** | Frames the complete recorded route with margin, including routes crossing the international date line. |
-| **Interactive map** | Drag to pan and scroll to zoom. In Relief, Blackbird, or Satellite, Control-scroll or Option-scroll to rotate around the center of the view. **Fit Route** restores the flat, north-up overview. |
+| **Interactive map** | Drag to pan and scroll to zoom. Use **Tilt** or ⌘-drag up and down to tilt. Rotate with the arrows, Control-scroll, or Option-scroll. **Fit Route** restores the flat, north-up overview. |
 | **Basemap choices** | Apple Maps and public Relief. Verify your own Mapbox public token in Settings to enable Blackbird and Satellite. |
 | **File compatibility** | FIT activities and courses, GPX tracks and routes, TCX v2 recorded activities, and KML lines and named placemarks. |
 | **Start and finish** | Markers identify the first and last valid GPS positions. |
@@ -96,7 +96,7 @@ Open **FIT Preview → Settings…** (⌘,) or choose **Mapbox Settings…** fro
 
 ### Frame a map or terrain model and save a PNG
 
-In Finder, press Space on a route file and select **Frame & Save**. You can also choose **Open With → FIT Preview** or launch FIT Preview and press **Command-O**. Opening a file in the app takes you directly to the editor.
+In Finder, press Space on a route file. Choose **Frame & Save** to keep working in Quick Look. To open the original file in the standalone editor, click **Open with FIT Preview** below **Frame & Save**. This button works even when Finder lists a different app in its toolbar. The editor starts with a fresh view of the route.
 
 1. Choose **Map** or **Terrain** and set the camera. Use **Fit Route** or **Reset View** to restore the overview.
 2. Choose **16:9**, **5:4**, **4:5** or **9:16**. For Instagram Stories, **9:16** selects **Whole image** automatically. The PNG stays at **1080 × 1920 px** with any combination of details. Choose **View** if you want the ratio to apply to the map or terrain alone, with the details added below.

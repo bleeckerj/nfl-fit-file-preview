@@ -27,18 +27,20 @@ final class RouteSnapshotCanvas: CALayer {
 enum RouteSnapshotDrawing {
     static func draw(_ summary: RouteSummary, projection: AppleMapProjection, viewport: MKMapRect, in bounds: NSRect,
                      trace: TraceStroke, cursor: RouteCoordinate? = nil) {
-        func position(_ coordinate: RouteCoordinate) -> NSPoint {
-            let point = projection.point(for: CLLocationCoordinate2D(latitude: coordinate.latitude,
-                                                                    longitude: coordinate.longitude), viewport: viewport)
+        func position(_ coordinate: RouteCoordinate) -> NSPoint? {
+            let location = CLLocationCoordinate2D(latitude: coordinate.latitude, longitude: coordinate.longitude)
+            guard let point = projection.point(for: location, viewport: viewport) else { return nil }
             return NSPoint(x: bounds.minX + point.x * bounds.width, y: bounds.minY + point.y * bounds.height)
         }
         for segment in summary.segments where segment.count > 1 {
             let path = NSBezierPath()
             path.lineCapStyle = .round
             path.lineJoinStyle = .round
-            for (index, coordinate) in segment.enumerated() {
-                let point = position(coordinate)
-                if index == 0 { path.move(to: point) } else { path.line(to: point) }
+            var connected = false
+            for coordinate in segment {
+                guard let point = position(coordinate) else { connected = false; continue }
+                if connected { path.line(to: point) } else { path.move(to: point) }
+                connected = true
             }
             NSColor.white.setStroke()
             path.lineWidth = trace.outline
@@ -47,15 +49,16 @@ enum RouteSnapshotDrawing {
             path.lineWidth = trace.width
             path.stroke()
         }
-        if let start = summary.start { marker(at: position(start), title: "S", color: .systemGreen) }
-        if let end = summary.end, summary.pointCount > 1 { marker(at: position(end), title: "F", color: .systemRed) }
+        if let point = summary.start.flatMap(position) { marker(at: point, title: "S", color: .systemGreen) }
+        if summary.pointCount > 1, let point = summary.end.flatMap(position) {
+            marker(at: point, title: "F", color: .systemRed)
+        }
         for placemark in summary.placemarks {
-            let point = position(placemark.coordinate)
+            guard let point = position(placemark.coordinate) else { continue }
             guard bounds.insetBy(dx: -8, dy: -8).contains(point) else { continue }
             placemarkLabel(placemark.name, at: point)
         }
-        if let cursor {
-            let point = position(cursor)
+        if let point = cursor.flatMap(position) {
             let dot = NSBezierPath(ovalIn: NSRect(x: point.x - 5, y: point.y - 5, width: 10, height: 10))
             NSColor.systemOrange.setFill()
             dot.fill()

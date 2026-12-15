@@ -1,7 +1,7 @@
 import AppKit
 import OSLog
 
-// Only the signed live test asks this hidden host to accept a settings link.
+// The offscreen preview sends its test document or a settings link to this hidden host.
 @main
 @MainActor
 final class VerificationHost: NSObject, NSApplicationDelegate {
@@ -15,9 +15,16 @@ final class VerificationHost: NSObject, NSApplicationDelegate {
     }
 
     func application(_ sender: NSApplication, open urls: [URL]) {
-        guard let url = urls.first, url.scheme == "fitpreview-mapcheck", url.host == "settings",
-              let run = UUID(uuidString: url.lastPathComponent) else { return }
+        guard let url = urls.first else { return }
         let logger = Logger(subsystem: "com.nearfuturelaboratory.fitpreview", category: "QuickLookVerification")
+        if url.isFileURL, url.lastPathComponent == "central.fitmapcheck",
+           let contents = try? String(contentsOf: url, encoding: .utf8),
+           let run = UUID(uuidString: String(contents.prefix(36))) {
+            logger.notice("run=\(run.uuidString, privacy: .public) route-handoff PASS")
+            return
+        }
+        guard url.scheme == "fitpreview-mapcheck", url.host == "settings",
+              let run = UUID(uuidString: url.lastPathComponent) else { return }
         logger.notice("run=\(run.uuidString, privacy: .public) settings-handoff PASS")
         sender.terminate(nil)
     }

@@ -2,6 +2,10 @@ import Foundation
 import OSLog
 
 final class MapResourceService: NSObject, MapResourceProtocol {
+    func openRoute(_ bookmark: Data, reply: @escaping (Bool) -> Void) {
+        DispatchQueue.main.async { RouteOpener.open(bookmark, reply: reply) }
+    }
+
     private var downloads: [String: MapResourceDownload] = [:]
     private let snapshots = AppleMapSnapshotService()
 

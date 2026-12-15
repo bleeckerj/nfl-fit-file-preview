@@ -2,13 +2,13 @@
 
 Choose Apple Maps or Relief in the Quick Look header. Relief works in Release builds using OpenFreeMap and Mapterhorn.
 
-In Relief, Blackbird, or Satellite, drag to pan and scroll to zoom. Hold Control or Option and scroll to rotate around the center of the view. The arrows turn the map 15° at a time. These controls work in Preview and Frame & Save.
+On every map, drag to pan and scroll to zoom. Hold Control or Option and scroll to rotate around the center of the view. The arrows turn the map 15° at a time. These controls work in Preview and Frame & Save.
 
-Hold ⌘ and drag up to increase tilt or down to flatten the view. The Tilt slider follows the gesture. Use Place Names to show or hide labels.
+Hold ⌘ and drag up to increase tilt or down to flatten the view. The Tilt slider follows the gesture from 0° to 60°. Apple Maps refreshes the image as MapKit supplies each view.
 
-Use **Height** beside **Tilt** to scale elevation from 1× to 3× in steps of 0.1×. Relief and Blackbird start at 1× and Satellite starts at 1.15×. Once you adjust Height, the three maps share your setting for that route. Terrain has its own setting. Apple Maps uses a flat snapshot, so its Height slider is disabled.
+Use **Height** beside **Tilt** to scale elevation from 1× to 3× in steps of 0.1×. Relief and Blackbird start at 1× and Satellite starts at 1.15×. Once you adjust Height, the three maps share your setting for that route. Terrain has its own setting. Apple Maps supports camera tilt and rotation with a fixed elevation scale. Its Height slider stays disabled.
 
-To keep a specific location centered, click a point on the interactive chart in Preview. **Orbit Point** appears when the point has GPS coordinates. Turn it on to rotate and tilt by dragging. ⌘-drag still changes only the tilt. Turn off Orbit Point to pan again. Fit Route restores the full route with a flat, north-up view.
+In Relief, Blackbird, and Satellite, use **Place Names** to show or hide labels. To keep a specific location centered, click a point on the interactive chart in Preview. **Orbit Point** appears when the point has GPS coordinates. Turn it on to rotate and tilt by dragging. ⌘-drag still changes only the tilt. Turn off Orbit Point to pan again. Fit Route restores the full route with a flat, north-up view.
 
 For files with a route line, select Terrain to see the ground around it. Relief uses elevation tints, contour lines, and low-angle shading. Blackbird and Satellite drape monochrome or color imagery over the same model when a public Mapbox token is configured. Terrain opens with Relief or the selected satellite basemap.
 
@@ -20,7 +20,7 @@ Use **Background** to switch between **Clouds** (slowly drifting pixel clouds), 
 
 | Basemap | Rendering | Configuration |
 | --- | --- | --- |
-| Apple Maps | Native MapKit snapshot with locally drawn route and markers; drag, scroll/pinch, zoom buttons, and Fit Route. | No token. Flat overview. |
+| Apple Maps | MapKit snapshots with tilt, rotation, pan, and zoom. FIT Preview draws the route and markers locally. | No token. |
 | Relief | OpenFreeMap vectors, geographic labels, and Mapterhorn hillshade and terrain. | Public providers. |
 | Blackbird | Monochrome satellite imagery, white labels, building volumes, and a lime route. | Verified public Mapbox token. |
 | Satellite | Color satellite imagery, geographic labels, and a yellow route. | Verified public Mapbox token. |
@@ -66,9 +66,18 @@ Quick Look can deny outbound networking even with the extension's network-client
 
 The extension pins the helper's code-signing hash. The helper requires the same user and the expected extension identifier through [Foundation's peer requirement API](https://developer.apple.com/documentation/foundation/nsxpcconnection/setcodesigningrequirement(_:)); certificate-signed builds also require the same Apple signing team. Local ad hoc builds have no signing team.
 
-HTTPS GET requests are restricted to the configured Mapbox satellite, OpenFreeMap label/font, and Mapterhorn terrain endpoints. Redirects use the same restrictions. Each resource is limited to 12 MiB, with up to 128 requests per connection, a 20-second request timeout, and a 30-second resource timeout. Replaced maps cancel outstanding requests. The helper never receives the FIT/GPX file, filename, statistics, or full route geometry. No sandbox exceptions or local HTTP service are required.
+HTTPS GET requests are restricted to the configured Mapbox satellite, OpenFreeMap label/font, and Mapterhorn terrain endpoints. Redirects use the same restrictions. Each resource is limited to 12 MiB, with up to 128 requests per connection, a 20-second request timeout, and a 30-second resource timeout. Replaced maps cancel outstanding requests.
+
+Map requests omit the source file, filename, statistics, and route geometry. Clicking **Open with FIT Preview** sends a temporary file bookmark to the local helper on a separate connection. The helper asks macOS to open the original file in FIT Preview without storing the bookmark or uploading the file.
 
 ## Acceptance checks
+
+Run the camera comparison with a network connection. It checks route positions against MapKit at two scales and five camera settings over Central Park.
+
+```sh
+xcrun swiftc Sources/MapNetworking/AppleMapSnapshot.swift Sources/MapNetworking/AppleMapProjection.swift Verification/AppleCamera.swift -o .build/apple-camera-check
+.build/apple-camera-check
+```
 
 Run `npm test`, `bash scripts/test.sh`, and `bash scripts/build.sh`. On November 1, 16 JavaScript and 69 native tests passed. Native coverage includes bundled-worker startup, route serialization, date-line geometry, empty routes, 25,000 points, provider URL policy, peer-signing requirements, and preferred FIT/GPX identifiers. JavaScript coverage includes style validation, credential-free style URLs, the hidden-view clock, resource decoding/cancellation, and diagnostic redaction.
 

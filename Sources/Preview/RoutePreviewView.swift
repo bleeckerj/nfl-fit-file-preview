@@ -8,6 +8,7 @@ final class RoutePreviewView: NSView {
     private let messageLabel = NSTextField(wrappingLabelWithString: "")
     private let fitButton = NSButton(title: "Fit Route", target: nil, action: nil)
     private let frameButton = NSButton(title: "Frame & Save", target: nil, action: nil)
+    private let openButton: RouteOpenButton?
     private var routeMap: RouteMapContainer { content.map }
     private var inspectionVisibility = [Bool]()
     private let chart = ActivityChartView()
@@ -17,7 +18,8 @@ final class RoutePreviewView: NSView {
     private var wideHeading: [NSLayoutConstraint] = []
     private var narrowHeading: [NSLayoutConstraint] = []
 
-    init(frame: NSRect, resources: MapLibreResources? = nil) {
+    init(frame: NSRect, resources: MapLibreResources? = nil, openRoute: RouteOpenButton.Open? = nil) {
+        openButton = openRoute.map { RouteOpenButton(open: $0) }
         content = RouteFrameStage(resources: resources ?? MapLibreResources())
         super.init(frame: frame)
         wantsLayer = true
@@ -55,12 +57,16 @@ final class RoutePreviewView: NSView {
         let header = NSView()
         let actions = NSStackView(views: [routeMap.mode, fitButton, frameButton])
         actions.spacing = 8
-        let tip = NSHostingView(rootView: TipLink())
+        let links = NSStackView()
+        links.spacing = 10
+        links.alignment = .centerY
+        if let openButton { links.addArrangedSubview(openButton) }
+        links.addArrangedSubview(NSHostingView(rootView: TipLink()))
         actions.setHuggingPriority(.required, for: .horizontal)
         for control in actions.arrangedSubviews {
             control.setContentHuggingPriority(.defaultHigh, for: .horizontal)
         }
-        for view in [heading, actions, tip, routeMap.controls] {
+        for view in [heading, actions, links, routeMap.controls] {
             view.translatesAutoresizingMaskIntoConstraints = false
             header.addSubview(view)
         }
@@ -74,6 +80,11 @@ final class RoutePreviewView: NSView {
             layout.addArrangedSubview(view)
             view.widthAnchor.constraint(equalTo: layout.widthAnchor).isActive = true
         }
+        if let failure = openButton?.failure {
+            failure.translatesAutoresizingMaskIntoConstraints = false
+            layout.insertArrangedSubview(failure, at: 1)
+            failure.widthAnchor.constraint(equalTo: layout.widthAnchor).isActive = true
+        }
         messageLabel.translatesAutoresizingMaskIntoConstraints = false
         content.addSubview(messageLabel)
         let mapHeight = content.heightAnchor.constraint(greaterThanOrEqualToConstant: 100)
@@ -85,7 +96,7 @@ final class RoutePreviewView: NSView {
             heading.trailingAnchor.constraint(equalTo: actions.leadingAnchor, constant: -16)
         ]
         narrowHeading = [
-            heading.topAnchor.constraint(equalTo: tip.bottomAnchor, constant: 8),
+            heading.topAnchor.constraint(equalTo: links.bottomAnchor, constant: 8),
             heading.trailingAnchor.constraint(equalTo: actions.trailingAnchor)
         ]
         layoutHeading(width: frame.width)
@@ -97,11 +108,11 @@ final class RoutePreviewView: NSView {
             heading.leadingAnchor.constraint(equalTo: header.leadingAnchor, constant: 20),
             actions.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: -20),
             actions.topAnchor.constraint(equalTo: header.topAnchor, constant: 16),
-            tip.trailingAnchor.constraint(equalTo: actions.trailingAnchor),
-            tip.topAnchor.constraint(equalTo: actions.bottomAnchor, constant: 5),
+            links.trailingAnchor.constraint(equalTo: actions.trailingAnchor),
+            links.topAnchor.constraint(equalTo: actions.bottomAnchor, constant: 5),
             controlsTop,
             routeMap.controls.topAnchor.constraint(greaterThanOrEqualTo: heading.bottomAnchor, constant: 10),
-            routeMap.controls.topAnchor.constraint(greaterThanOrEqualTo: tip.bottomAnchor, constant: 10),
+            routeMap.controls.topAnchor.constraint(greaterThanOrEqualTo: links.bottomAnchor, constant: 10),
             routeMap.controls.leadingAnchor.constraint(equalTo: header.leadingAnchor, constant: 20),
             routeMap.controls.trailingAnchor.constraint(lessThanOrEqualTo: header.trailingAnchor, constant: -20),
             routeMap.controls.bottomAnchor.constraint(equalTo: header.bottomAnchor, constant: -12),
@@ -140,6 +151,7 @@ final class RoutePreviewView: NSView {
     }
 
     func loading(filename: String) {
+        openButton?.setFile(nil)
         if content.editing { toggleFrame() }
         content.prepare(nil, url: nil)
         titleLabel.stringValue = filename
@@ -152,6 +164,7 @@ final class RoutePreviewView: NSView {
     }
 
     func display(_ summary: RouteSummary, url: URL? = nil, editing: Bool = false) {
+        openButton?.setFile(url)
         if content.editing { toggleFrame() }
         titleLabel.stringValue = summary.metadata.name ?? summary.filename
         titleLabel.toolTip = titleLabel.stringValue
@@ -175,6 +188,7 @@ final class RoutePreviewView: NSView {
     }
 
     func showError(_ error: Error) {
+        openButton?.setFile(nil)
         detailsLabel.stringValue = ""
         resetMetadata()
         showMessage(error.localizedDescription)

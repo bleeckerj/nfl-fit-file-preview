@@ -135,6 +135,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
             self.status.stringValue = message
             self.status.isHidden = message.isEmpty
         }
+        apple.onPitchChange = { [weak self] pitch in self?.updatePitch(pitch) }
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
@@ -150,7 +151,7 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         let wrap = width < 716
         cameraControls.orientation = wrap ? .vertical : .horizontal
         cameraControls.alignment = wrap ? .leading : .centerY
-        let stack = width < 480 && selectedStyle != .apple && !cameraControls.isHidden
+        let stack = width < 480 && !cameraControls.isHidden
         controls.spacing = cameraControls.isHidden ? 10 : 6
         controls.orientation = stack ? .vertical : .horizontal
         controls.alignment = stack ? .leading : .centerY
@@ -162,7 +163,10 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         picker.isEnabled = summary.hasMapContent
         updateControls()
         if showsTerrain { displayTerrain(summary) }
-        else if selectedStyle == .apple { apple.display(summary) }
+        else if selectedStyle == .apple {
+            apple.display(summary)
+            apple.setPitch(selectedPitch)
+        }
         else { mapLibre().display(summary) }
     }
     func reset() {
@@ -302,7 +306,8 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
                 selectedStyle = .apple
                 picker.display(.apple)
                 libre?.reset()
-                if let summary { apple.display(summary) }
+                if let summary { apple.display(summary); apple.setPitch(selectedPitch) }
+                updateControls()
             } else { select(.apple) }
         }
     }
@@ -315,7 +320,8 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
     }
     @objc private func changeTilt() {
         updatePitch(tilt.integerValue)
-        libre?.setPitch(selectedPitch)
+        if selectedStyle == .apple { apple.setPitch(selectedPitch) }
+        else { libre?.setPitch(selectedPitch) }
     }
 
     @objc private func changePlaceNames(_ sender: NSButton) {
@@ -325,7 +331,12 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         terrain?.setPlaceNames(sender.state == .on)
     }
     @objc private func changeOrbit() { libre?.setOrbit(orbit.state == .on ? pinned : nil) }
-    @objc private func rotateMap() { libre?.rotate(rotation.selectedSegment == 0 ? -15 : 15) }
+    @objc private func rotateMap() {
+        guard rotation.selectedSegment >= 0 else { return }
+        let degrees = rotation.selectedSegment == 0 ? -15.0 : 15.0
+        if selectedStyle == .apple { apple.rotate(degrees) }
+        else { libre?.rotate(degrees) }
+    }
 
     @objc private func selectViewMode() {
         guard let summary, summary.hasRouteLine else { return }
@@ -354,16 +365,14 @@ final class RouteMapContainer: NSView, RouteMapRenderer {
         updateTraceControls()
         mode.isHidden = summary?.hasRouteLine != true || !resources.supports(.relief)
         cameraControls.isHidden = showsTerrain || summary == nil
-        let flat = selectedStyle == .apple
-        tiltReadout.isHidden = flat
-        tilt.isHidden = flat
-        cameraActions.isHidden = flat
+        let usesApple = selectedStyle == .apple
+        placeNames.isHidden = usesApple
         let height = chosenMapHeight ?? (selectedStyle == .satellite ? 1.15 : 1)
-        mapHeight.display(flat ? 1 : height, unavailableReason: flat
-            ? "Apple Maps uses a flat image. Choose Relief, Blackbird, or Satellite to adjust height." : nil)
+        mapHeight.display(usesApple ? 1 : height, unavailableReason: usesApple
+            ? "Choose Relief, Blackbird, or Satellite to adjust terrain height." : nil)
         picker.isHidden = showsTerrain
         terrainControls.isHidden = !showsTerrain
-        orbit.isHidden = pinned == nil
+        orbit.isHidden = usesApple || pinned == nil
         layoutControls(width: superview?.bounds.width ?? bounds.width)
     }
 }

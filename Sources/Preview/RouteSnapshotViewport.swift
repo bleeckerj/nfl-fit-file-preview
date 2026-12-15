@@ -35,23 +35,22 @@ enum RouteSnapshotViewport {
     static func pan(_ rect: MKMapRect, delta: NSPoint, size: NSSize,
                     projection: AppleMapProjection? = nil) -> MKMapRect {
         guard size.width > 0, size.height > 0 else { return rect }
-        let scale = (projection ?? .fitted(to: rect)).scale
-        guard scale.width > 0, scale.height < 0 else { return rect }
-        return constrained(MKMapRect(x: rect.origin.x - delta.x / (scale.width * size.width),
-                                     y: rect.origin.y - delta.y / (scale.height * size.height),
+        let movement = CGPoint(x: delta.x / size.width, y: delta.y / size.height)
+        let offset = (projection ?? .fitted(to: rect)).mapDelta(movement)
+        return constrained(MKMapRect(x: rect.origin.x - offset.x,
+                                     y: rect.origin.y - offset.y,
                                      width: rect.width, height: rect.height))
     }
 
     static func imageFrame(_ source: MKMapRect, projection: AppleMapProjection,
                            showing target: MKMapRect, in bounds: NSRect) -> NSRect {
-        let world = MKMapSize.world.width
-        let dx = target.midX - source.midX
-        let wrappedX = dx - (dx / world).rounded() * world
+        let center = MKMapPoint(x: target.midX, y: target.midY)
+        let shift = projection.displacement(projection.offset(of: center, from: source))
         // Limit backing storage while a rapid zoom is waiting for a replacement image.
         let width = bounds.width * min(2, source.width / target.width)
         let height = bounds.height * min(2, source.height / target.height)
-        return NSRect(x: bounds.midX - width * (0.5 + wrappedX * projection.scale.width),
-                      y: bounds.midY - height * (0.5 + (target.midY - source.midY) * projection.scale.height),
+        return NSRect(x: bounds.midX - width * (0.5 + shift.x),
+                      y: bounds.midY - height * (0.5 + shift.y),
                       width: width, height: height)
     }
 

@@ -27,6 +27,66 @@ private final class HeldSnapshots: AppleMapSnapshotLoading {
 
 final class RouteSnapshotViewportTests: XCTestCase {
     @MainActor
+    func testTiltDragKeepsCenterAndLatestCameraWins() async throws {
+        let client = HeldSnapshots()
+        let view = RouteMapView(frame: NSRect(x: 0, y: 0, width: 900, height: 500), client: client)
+        let window = NSPanel(contentRect: view.frame, styleMask: [.borderless, .nonactivatingPanel],
+                             backing: .buffered, defer: false)
+        window.contentView = view
+        defer { view.reset(); window.contentView = nil }
+        let point = try XCTUnwrap(RouteCoordinate(latitude: 40.78, longitude: -73.97))
+        let initial = expectation(description: "First request")
+        client.onRequest = { initial.fulfill() }
+        view.display(RouteSummary(filename: "park.gpx", segments: [[point, point]], date: nil,
+                                  distanceMeters: nil, durationSeconds: nil, durationIsElapsed: false))
+        view.layoutSubtreeIfNeeded()
+        await fulfillment(of: [initial], timeout: 2)
+        client.onRequest = nil
+        let before = try XCTUnwrap(view.viewport)
+        func drag(_ type: NSEvent.EventType, _ y: Double) throws -> NSEvent {
+            try XCTUnwrap(NSEvent.mouseEvent(with: type, location: NSPoint(x: 250, y: y), modifierFlags: .command,
+                timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1))
+        }
+        view.mouseDown(with: try drag(.leftMouseDown, 100))
+        view.mouseDragged(with: try drag(.leftMouseDragged, 280))
+        view.mouseUp(with: try drag(.leftMouseUp, 280))
+        for modifier in [CGEventFlags.maskAlternate, .maskControl] {
+            let scroll = try cameraScroll(1, flags: modifier)
+            let previous = view.heading
+            view.scrollWheel(with: scroll)
+            XCTAssertNotEqual(view.heading, previous)
+            XCTAssertEqual(view.viewport?.width, before.width)
+            XCTAssertEqual(view.viewport?.midX, before.midX)
+            XCTAssertEqual(view.viewport?.midY, before.midY)
+        }
+        view.rotate(270 - view.heading)
+        try client.complete()
+        XCTAssertThrowsError(try view.capture(size: view.bounds.size))
+        XCTAssertEqual(client.requests.last?.pitch, 45)
+        XCTAssertEqual(client.requests.last?.heading, 270)
+        XCTAssertEqual(view.viewport?.midX, before.midX)
+        XCTAssertEqual(view.viewport?.midY, before.midY)
+        try client.complete()
+        XCTAssertNoThrow(try view.capture(size: view.bounds.size))
+        view.setPitch(90)
+        XCTAssertEqual(view.pitch, 60)
+        view.fitRoute()
+        XCTAssertEqual(view.pitch, 0)
+        XCTAssertEqual(view.heading, 0)
+    }
+
+    func testPanAtQuarterTurn() {
+        let source = MKMapRect(x: 5000, y: 7000, width: 800, height: 500)
+        let size = NSSize(width: 800, height: 500)
+        let model = AppleMapProjection.calibrated(viewport: source) { p in
+            CGPoint(x: 0.5 + (p.y - source.midY) / 800, y: 0.5 + (p.x - source.midX) / 500)
+        }
+        let moved = RouteSnapshotViewport.pan(source, delta: NSPoint(x: 30, y: -40), size: size, projection: model)
+        XCTAssertEqual(moved.midY, source.midY - 30, accuracy: 0.001)
+        XCTAssertEqual(moved.midX, source.midX + 40, accuracy: 0.001)
+    }
+
+    @MainActor
     func testDragMovesLoadedMapBeforeRefreshAndProtectsExport() async throws {
         let size = CGSize(width: 2400, height: 1920)
         let client = HeldSnapshots()
@@ -176,8 +236,8 @@ final class RouteSnapshotViewportTests: XCTestCase {
         let bounds = try XCTUnwrap(RouteBounds(segments: [[west, east]]))
         let rect = RouteSnapshotViewport.fit(bounds, size: NSSize(width: 800, height: 500))
         let projection = AppleMapProjection.fitted(to: rect)
-        let westPoint = projection.point(for: CLLocationCoordinate2D(latitude: west.latitude, longitude: west.longitude), viewport: rect)
-        let eastPoint = projection.point(for: CLLocationCoordinate2D(latitude: east.latitude, longitude: east.longitude), viewport: rect)
+        let westPoint = try XCTUnwrap(projection.point(for: CLLocationCoordinate2D(latitude: west.latitude, longitude: west.longitude), viewport: rect))
+        let eastPoint = try XCTUnwrap(projection.point(for: CLLocationCoordinate2D(latitude: east.latitude, longitude: east.longitude), viewport: rect))
         XCTAssertTrue((0...1).contains(westPoint.x))
         XCTAssertTrue((0...1).contains(eastPoint.x))
         XCTAssertLessThan(westPoint.x, eastPoint.x)

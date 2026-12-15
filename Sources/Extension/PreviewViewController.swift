@@ -10,7 +10,8 @@ final class PreviewViewController: NSViewController, @preconcurrency QLPreviewin
     private var preview: RoutePreviewView { view as! RoutePreviewView }
 
     override func loadView() {
-        view = RoutePreviewView(frame: NSRect(x: 0, y: 0, width: 900, height: 620))
+        view = RoutePreviewView(frame: NSRect(x: 0, y: 0, width: 900, height: 620),
+                                openRoute: MapResourceConnection.openRoute)
         preferredContentSize = NSSize(width: 900, height: 620)
     }
 
