@@ -1,16 +1,20 @@
 import AppKit
 import MapKit
 
-/// The map helper loads imagery outside Quick Look's tile-resource sandbox.
+/// The app loads MapKit images locally. Quick Look delegates them to the map helper.
 final class RouteMapView: NSView, RouteMapRenderer {
     var trace = RouteTrace() {
-        didSet { if trace != oldValue { needsDisplay = true } }
+        didSet { if trace != oldValue { canvas.setNeedsDisplay() } }
     }
     private var summary: RouteSummary?
     private(set) var snapshot: AppleMapImage?
-    private var snapshotViewport: MKMapRect?
+    private var canvasViewport: MKMapRect?
+    private var canvasProjection: AppleMapProjection? {
+        snapshot?.projection ?? canvasViewport.map { .fitted(to: $0) }
+    }
     private var cursor: RouteCoordinate?
-    private let client = AppleMapSnapshotClient()
+    private let client: AppleMapSnapshotLoading
+    private let canvas = RouteSnapshotCanvas()
     private(set) var viewport: MKMapRect?
     private var isOverview = true
     var exportSize: CGSize? {
@@ -21,12 +25,24 @@ final class RouteMapView: NSView, RouteMapRenderer {
     private var loadTimeout: DispatchWorkItem?
     private var lastSize = NSSize.zero
     private var dragPoint: NSPoint?
+    private var didPan = false
     private let unavailableMessage = "Apple Maps is unavailable. Try Fit Route to reload the map."
     var onStatus: ((String) -> Void)?
 
-    override init(frame: NSRect) {
+    override convenience init(frame: NSRect) {
+        self.init(frame: frame, client: AppleMapSnapshotClient())
+    }
+
+    init(frame: NSRect, client: AppleMapSnapshotLoading) {
+        self.client = client
         super.init(frame: frame)
+        wantsLayer = true
         clipsToBounds = true
+        canvas.needsDisplayOnBoundsChange = true
+        canvas.drawMap = { [weak self] rect in
+            self?.effectiveAppearance.performAsCurrentDrawingAppearance { self?.drawMap(in: rect) }
+        }
+        layer?.addSublayer(canvas)
         setAccessibilityLabel("Apple Maps recorded route map. Drag to pan, scroll to zoom.")
         let zoomIn = NSButton(title: "+", target: self, action: #selector(increaseZoom))
         let zoomOut = NSButton(title: "−", target: self, action: #selector(decreaseZoom))
@@ -47,25 +63,29 @@ final class RouteMapView: NSView, RouteMapRenderer {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
     override var acceptsFirstResponder: Bool { true }
 
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        canvas.contentsScale = window?.backingScaleFactor ?? 1
+        canvas.setNeedsDisplay()
+    }
+
     func display(_ summary: RouteSummary) {
         reset()
         self.summary = summary
         fitRoute()
     }
     func reset() {
-        pendingRender?.cancel()
-        pendingRender = nil
-        loadTimeout?.cancel()
-        loadTimeout = nil
-        client.cancel()
+        cancelRender()
         snapshot = nil
-        snapshotViewport = nil
+        canvasViewport = nil
         cursor = nil
         summary = nil
         viewport = nil
         isOverview = true
         dragPoint = nil
-        needsDisplay = true
+        didPan = false
+        canvas.frame = .zero
+        canvas.contents = nil
     }
     func fitRoute() {
         guard let routeBounds = summary?.mapBounds else { return }
@@ -77,7 +97,7 @@ final class RouteMapView: NSView, RouteMapRenderer {
     func setCursor(_ coordinate: RouteCoordinate?) {
         guard coordinate != cursor else { return }
         cursor = coordinate
-        needsDisplay = true
+        canvas.setNeedsDisplay()
     }
     override func layout() {
         super.layout()
@@ -90,51 +110,68 @@ final class RouteMapView: NSView, RouteMapRenderer {
         } else { fitRoute() }
     }
     override func draw(_ dirtyRect: NSRect) {
-        NSGraphicsContext.saveGraphicsState()
-        defer { NSGraphicsContext.restoreGraphicsState() }
-        NSBezierPath(rect: bounds).addClip()
         NSColor.textBackgroundColor.setFill()
         bounds.fill()
-        guard let summary, let viewport = snapshotViewport ?? viewport else { return }
+    }
+    private func positionCanvas() {
+        guard let viewport, viewport.width > 0, viewport.height > 0 else { return }
+        if snapshot == nil, !didPan || canvasViewport == nil {
+            canvasViewport = RouteSnapshotViewport.padded(viewport, size: bounds.size).viewport
+            canvas.setNeedsDisplay()
+        }
+        guard let canvasViewport, let canvasProjection else { return }
+        canvas.frame = RouteSnapshotViewport.imageFrame(canvasViewport, projection: canvasProjection,
+                                                       showing: viewport, in: bounds)
+    }
+    private func drawMap(in bounds: NSRect) {
+        guard let summary, let canvasViewport, let canvasProjection else { return }
         snapshot?.image.draw(in: bounds)
-        let projection = snapshot?.projection ?? .fitted(to: viewport)
-        RouteSnapshotDrawing.draw(summary, projection: projection, viewport: viewport, in: bounds,
+        RouteSnapshotDrawing.draw(summary, projection: canvasProjection, viewport: canvasViewport, in: bounds,
                                   trace: trace.stroke(for: .apple), cursor: cursor)
     }
     func capture(size: CGSize) throws -> NSImage {
-        guard snapshotReady, let summary, let snapshot, let snapshotViewport,
+        guard snapshotReady, let summary, let snapshot, let canvasViewport,
               bounds.width > 1, bounds.height > 1 else { throw FrameError.loading }
-        let rect = NSRect(origin: .zero, size: bounds.size)
+        let rect = canvas.frame
+        let viewSize = bounds.size
         let stroke = trace.stroke(for: .apple)
         return NSImage(size: size, flipped: false) { output in
             let transform = NSAffineTransform()
-            transform.scaleX(by: output.width / rect.width, yBy: output.height / rect.height)
+            transform.scaleX(by: output.width / viewSize.width, yBy: output.height / viewSize.height)
             transform.concat()
             snapshot.image.draw(in: rect)
-            RouteSnapshotDrawing.draw(summary, projection: snapshot.projection, viewport: snapshotViewport, in: rect, trace: stroke)
+            RouteSnapshotDrawing.draw(summary, projection: snapshot.projection, viewport: canvasViewport, in: rect, trace: stroke)
             return true
         }
     }
-    private func scheduleRender() {
+    private func cancelRender() {
         snapshotReady = false
         pendingRender?.cancel()
+        pendingRender = nil
         loadTimeout?.cancel()
+        loadTimeout = nil
         client.cancel()
+    }
+    private func scheduleRender() {
+        cancelRender()
         guard summary != nil, viewport != nil, bounds.width > 1, bounds.height > 1 else { return }
-        if snapshot == nil { needsDisplay = true }
+        positionCanvas()
         let work = DispatchWorkItem { [weak self] in self?.render() }
         pendingRender = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: work)
     }
     private func render() {
-        guard let viewport, summary != nil else { return }
+        guard let viewport, summary != nil, bounds.width > 1, bounds.height > 1 else { return }
+        pendingRender = nil
         let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         let size = exportSize.map { CGSize(width: $0.width / 2, height: $0.height / 2) } ?? bounds.size
-        let request = AppleMapSnapshotRequest(viewport: viewport, size: size, dark: dark)
+        let source = RouteSnapshotViewport.padded(viewport, size: size)
+        let request = AppleMapSnapshotRequest(viewport: source.viewport, size: source.size, dark: dark)
         if snapshot == nil { onStatus?("Loading Apple Maps…") }
         let timeout = DispatchWorkItem { [weak self] in
             guard let self else { return }
             self.client.cancel()
+            self.loadTimeout = nil
             self.onStatus?(self.unavailableMessage)
         }
         loadTimeout = timeout
@@ -142,11 +179,18 @@ final class RouteMapView: NSView, RouteMapRenderer {
         client.load(request) { [weak self] result in
             guard let self else { return }
             self.loadTimeout?.cancel()
+            self.loadTimeout = nil
             if let result {
-                self.snapshotReady = true
+                if self.didPan, self.snapshot != nil, let current = self.viewport {
+                    let next = RouteSnapshotViewport.imageFrame(source.viewport, projection: result.projection,
+                                                                showing: current, in: self.bounds)
+                    guard self.canvas.canReplace(with: next, in: self.bounds) else { return }
+                }
+                self.snapshotReady = !self.didPan
                 self.snapshot = result
-                self.snapshotViewport = viewport
-                self.needsDisplay = true
+                self.canvasViewport = source.viewport
+                self.positionCanvas()
+                self.canvas.setNeedsDisplay()
             }
             self.onStatus?(result == nil ? self.unavailableMessage : "")
         }
@@ -161,17 +205,34 @@ final class RouteMapView: NSView, RouteMapRenderer {
     @objc private func decreaseZoom() { zoom(2) }
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
+        didPan = false
         dragPoint = convert(event.locationInWindow, from: nil)
     }
     override func mouseDragged(with event: NSEvent) {
         guard let previous = dragPoint, let viewport else { return }
-        isOverview = false
         let point = convert(event.locationInWindow, from: nil)
-        self.viewport = RouteSnapshotViewport.pan(viewport, delta: NSPoint(x: point.x - previous.x, y: point.y - previous.y), size: bounds.size)
+        guard previous != point else { return }
+        if !didPan, snapshot != nil { cancelRender() }
+        didPan = true
+        isOverview = false
+        let delta = NSPoint(x: point.x - previous.x, y: point.y - previous.y)
+        self.viewport = RouteSnapshotViewport.pan(viewport, delta: delta, size: canvas.frame.size,
+                                                  projection: canvasProjection)
         dragPoint = point
-        scheduleRender()
+        positionCanvas()
+        // Refill near the edge without restarting an in-flight request on every event.
+        if loadTimeout == nil, pendingRender == nil,
+           !canvas.frame.contains(bounds.insetBy(dx: -bounds.width * 0.05, dy: -bounds.height * 0.05)) {
+            render()
+        }
     }
-    override func mouseUp(with event: NSEvent) { dragPoint = nil }
+    override func mouseUp(with event: NSEvent) {
+        dragPoint = nil
+        guard didPan else { return }
+        didPan = false
+        cancelRender()
+        render()
+    }
     override func scrollWheel(with event: NSEvent) { zoom(pow(2, -max(-1, min(1, event.scrollingDeltaY * 0.02)))) }
     override func magnify(with event: NSEvent) { zoom(pow(2, -event.magnification)) }
     override func keyDown(with event: NSEvent) {

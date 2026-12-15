@@ -1,6 +1,29 @@
 import AppKit
 import MapKit
 
+/// Keep the map and its overlays in one backing layer. Panning changes only its origin.
+final class RouteSnapshotCanvas: CALayer {
+    var drawMap: ((NSRect) -> Void)?
+
+    override func action(forKey event: String) -> CAAction? { nil }
+
+    /// An earlier request may now expose more empty space if the drag reversed direction.
+    func canReplace(with next: NSRect, in visibleBounds: NSRect) -> Bool {
+        func coverage(_ rect: NSRect) -> CGFloat {
+            let visible = rect.intersection(visibleBounds)
+            return visible.width * visible.height
+        }
+        return coverage(next) >= coverage(frame)
+    }
+
+    override func draw(in context: CGContext) {
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+        drawMap?(bounds)
+    }
+}
+
 enum RouteSnapshotDrawing {
     static func draw(_ summary: RouteSummary, projection: AppleMapProjection, viewport: MKMapRect, in bounds: NSRect,
                      trace: TraceStroke, cursor: RouteCoordinate? = nil) {

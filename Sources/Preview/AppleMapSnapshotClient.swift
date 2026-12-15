@@ -1,11 +1,47 @@
 import AppKit
+import MapKit
 
 struct AppleMapImage {
     let image: NSImage
     let projection: AppleMapProjection
 }
 
-final class AppleMapSnapshotClient {
+protocol AppleMapSnapshotLoading: AnyObject {
+    func load(_ request: AppleMapSnapshotRequest, completion: @escaping (AppleMapImage?) -> Void)
+    func cancel()
+}
+
+/// The app can display MapKit's image directly, without a PNG round trip on the main thread.
+final class LocalAppleMapSnapshotClient: AppleMapSnapshotLoading {
+    private var active: MKMapSnapshotter?
+
+    func load(_ request: AppleMapSnapshotRequest, completion: @escaping (AppleMapImage?) -> Void) {
+        cancel()
+        guard let viewport = request.viewport, let loader = request.snapshotter() else {
+            completion(nil)
+            return
+        }
+        active = loader
+        loader.start(with: .main) { [weak self, weak loader] snapshot, _ in
+            guard let self, let loader, self.active === loader else { return }
+            self.active = nil
+            completion(snapshot.map { AppleMapImage(image: $0.image, projection: .calibrated($0, viewport: viewport)) })
+        }
+    }
+
+    func cancel() {
+        let loader = active
+        active = nil
+        loader?.cancel()
+    }
+
+    deinit { cancel() }
+}
+
+#if FIT_APP
+typealias AppleMapSnapshotClient = LocalAppleMapSnapshotClient
+#else
+final class AppleMapSnapshotClient: AppleMapSnapshotLoading {
     private var connection: MapResourceConnection?
     private var activeID: String?
 
@@ -43,3 +79,4 @@ final class AppleMapSnapshotClient {
 
     deinit { cancel(); connection?.invalidate() }
 }
+#endif

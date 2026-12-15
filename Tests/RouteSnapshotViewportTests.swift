@@ -2,7 +2,135 @@ import AppKit
 import MapKit
 import XCTest
 
+private final class HeldSnapshots: AppleMapSnapshotLoading {
+    var requests = [AppleMapSnapshotRequest]()
+    var onRequest: (() -> Void)?
+    private var reply: ((AppleMapImage?) -> Void)?
+    func load(_ request: AppleMapSnapshotRequest, completion: @escaping (AppleMapImage?) -> Void) {
+        requests.append(request)
+        reply = completion
+        onRequest?()
+    }
+    func cancel() { reply = nil }
+    func complete() throws {
+        let request = try XCTUnwrap(requests.last)
+        let image = NSImage(size: request.size, flipped: false) { rect in
+            NSColor.systemTeal.setFill()
+            rect.fill()
+            return true
+        }
+        let completion = try XCTUnwrap(reply)
+        reply = nil
+        completion(AppleMapImage(image: image, projection: .fitted(to: try XCTUnwrap(request.viewport))))
+    }
+}
+
 final class RouteSnapshotViewportTests: XCTestCase {
+    @MainActor
+    func testDragMovesLoadedMapBeforeRefreshAndProtectsExport() async throws {
+        let size = CGSize(width: 2400, height: 1920)
+        let client = HeldSnapshots()
+        let view = RouteMapView(frame: NSRect(x: 0, y: 0, width: 600, height: 480), client: client)
+        let panel = NSPanel(contentRect: view.frame, styleMask: [.borderless, .nonactivatingPanel],
+                            backing: .buffered, defer: false)
+        panel.contentView = view
+        defer { view.reset(); panel.contentView = nil }
+        let loaded = expectation(description: "Initial map requested")
+        client.onRequest = { loaded.fulfill() }
+        view.exportSize = size
+        let points = [RouteCoordinate(latitude: 40.77, longitude: -73.97)!,
+                      RouteCoordinate(latitude: 40.79, longitude: -73.96)!]
+        view.display(RouteSummary(filename: "park.gpx", segments: [points], date: nil,
+                                  distanceMeters: nil, durationSeconds: nil, durationIsElapsed: false))
+        view.layoutSubtreeIfNeeded()
+        await fulfillment(of: [loaded], timeout: 2)
+        client.onRequest = nil
+        let canvas = try XCTUnwrap(view.layer?.sublayers?.compactMap { $0 as? RouteSnapshotCanvas }.first)
+        let buttons = try XCTUnwrap(view.subviews.compactMap { $0 as? NSStackView }.first)
+        let buttonFrame = buttons.frame
+        let initial = try XCTUnwrap(view.viewport)
+
+        func mouse(_ type: NSEvent.EventType, _ dx: CGFloat, _ dy: CGFloat) throws -> NSEvent {
+            let point = view.convert(NSPoint(x: 300 + dx, y: 240 + dy), to: nil)
+            return try XCTUnwrap(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+                                                    timestamp: 0, windowNumber: panel.windowNumber,
+                                                    context: nil, eventNumber: 1, clickCount: 1, pressure: 1))
+        }
+        let placeholder = canvas.frame
+        canvas.displayIfNeeded()
+        view.mouseDown(with: try mouse(.leftMouseDown, 0, 0))
+        view.mouseDragged(with: try mouse(.leftMouseDragged, 25, 10))
+        XCTAssertEqual(canvas.frame.minX - placeholder.minX, 25, accuracy: 0.01)
+        XCTAssertFalse(canvas.needsDisplay())
+        try client.complete()
+        XCTAssertEqual(canvas.frame.midX - view.bounds.midX, 25, accuracy: 0.01)
+        XCTAssertEqual(canvas.frame.midY - view.bounds.midY, 10, accuracy: 0.01)
+        view.mouseDragged(with: try mouse(.leftMouseDragged, 0, 0))
+        let original = canvas.frame
+        XCTAssertTrue(original.contains(view.bounds))
+        canvas.displayIfNeeded()
+        XCTAssertNotNil(canvas.contents)
+        for (x, y) in [(48.25, -20.75), (-14, 35), (32, 18)] {
+            view.mouseDragged(with: try mouse(.leftMouseDragged, x, y))
+            XCTAssertFalse(canvas.needsDisplay(), "Moving a loaded map should reuse the rendered route")
+            XCTAssertTrue(canvas.animationKeys()?.isEmpty ?? true)
+            XCTAssertEqual(canvas.frame.minX - original.minX, x, accuracy: 0.01)
+            XCTAssertEqual(canvas.frame.minY - original.minY, y, accuracy: 0.01)
+            XCTAssertEqual(buttons.frame, buttonFrame)
+            XCTAssertTrue(canvas.frame.contains(view.bounds))
+            XCTAssertEqual(client.requests.count, 1)
+            XCTAssertThrowsError(try view.capture(size: size))
+        }
+        let moved = canvas.frame
+        view.mouseUp(with: try mouse(.leftMouseUp, 32, 18))
+        XCTAssertEqual(client.requests.count, 2)
+        XCTAssertEqual(canvas.frame, moved)
+        XCTAssertThrowsError(try view.capture(size: size))
+        try client.complete()
+        let refreshed = try XCTUnwrap(client.requests.last?.viewport)
+        XCTAssertEqual(refreshed.midX, initial.midX - 32 * initial.width / 600, accuracy: 0.001)
+        XCTAssertEqual(refreshed.midY, initial.midY + 18 * initial.height / 480, accuracy: 0.001)
+        XCTAssertEqual(try view.capture(size: size).size, size)
+
+        view.mouseDown(with: try mouse(.leftMouseDown, 0, 0))
+        view.mouseDragged(with: try mouse(.leftMouseDragged, 140, 0))
+        view.mouseDragged(with: try mouse(.leftMouseDragged, 170, 0))
+        XCTAssertEqual(client.requests.count, 3)
+        view.mouseDragged(with: try mouse(.leftMouseDragged, -10, 0))
+        let reversed = canvas.frame
+        try client.complete()
+        XCTAssertEqual(canvas.frame, reversed)
+        view.mouseDragged(with: try mouse(.leftMouseDragged, -140, 0))
+        view.mouseDragged(with: try mouse(.leftMouseDragged, -155, 0))
+        try client.complete()
+        XCTAssertEqual(canvas.frame.minX - original.minX, -15, accuracy: 0.01)
+        XCTAssertThrowsError(try view.capture(size: size))
+        view.mouseUp(with: try mouse(.leftMouseUp, -155, 0))
+        try client.complete()
+        XCTAssertEqual(try view.capture(size: size).size, size)
+    }
+
+    func testPaddedMapRetainsExportDensityAndWrapsWhileDragging() throws {
+        let visible = MKMapRect(x: -390, y: 3000, width: 800, height: 640)
+        let bounds = NSRect(x: 0, y: 0, width: 600, height: 480)
+        let source = RouteSnapshotViewport.padded(visible, size: CGSize(width: 1200, height: 960))
+        XCTAssertEqual(source.size.width, 1600, accuracy: 0.01)
+        XCTAssertEqual(source.size.width / source.viewport.width, 1.5, accuracy: 0.001)
+        XCTAssertNotNil(AppleMapSnapshotRequest(viewport: source.viewport, size: source.size, dark: false).viewport)
+        let projection = AppleMapProjection(center: CGPoint(x: 0.5, y: 0.5),
+                                            scale: CGSize(width: 0.96 / source.viewport.width,
+                                                          height: -0.96 / source.viewport.height))
+        let before = RouteSnapshotViewport.imageFrame(source.viewport, projection: projection,
+                                                     showing: visible, in: bounds)
+        let delta = NSPoint(x: 80, y: -35)
+        let target = RouteSnapshotViewport.pan(visible, delta: delta, size: before.size, projection: projection)
+        let after = RouteSnapshotViewport.imageFrame(source.viewport, projection: projection,
+                                                    showing: target, in: bounds)
+        XCTAssertTrue(after.contains(bounds))
+        XCTAssertEqual(after.minX - before.minX, delta.x, accuracy: 0.001)
+        XCTAssertEqual(after.minY - before.minY, delta.y, accuracy: 0.001)
+    }
+
     @MainActor
     func testResizingOverviewKeepsBothEndpointsInsideMap() throws {
         let points = [RouteCoordinate(latitude: 40.77, longitude: -73.97)!, RouteCoordinate(latitude: 40.79, longitude: -73.96)!]
