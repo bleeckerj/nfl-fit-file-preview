@@ -31,6 +31,7 @@ struct FITPreviewApp: App {
         .commands {
             CommandGroup(replacing: .appSettings) {
                 Button("Settings…", action: delegate.showSettings).keyboardShortcut(",", modifiers: .command)
+                Button("Quick Look Settings…", action: QuickLookSettings.show)
             }
             CommandGroup(replacing: .newItem) {
                 Button("Open…", action: delegate.chooseRoute).keyboardShortcut("o")

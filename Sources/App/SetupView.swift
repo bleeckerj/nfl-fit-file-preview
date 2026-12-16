@@ -1,12 +1,11 @@
 import SwiftUI
-import AppKit
 
 struct SetupView: View {
     let openRoute: () -> Void
     let openSettings: () -> Void
     @Environment(\.dismiss) private var dismiss
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
                 Image(systemName: "map")
                     .font(.system(size: 34))
@@ -17,15 +16,11 @@ struct SetupView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Text("Open a FIT, GPX, TCX, or KML file to frame a map or terrain model and save a PNG. In Finder, press Space to inspect the route, then choose Frame & Save.")
-                .fixedSize(horizontal: false, vertical: true)
-            Text("Enable FIT Route Preview and FIT Route Thumbnails under System Settings → General → Login Items & Extensions → Quick Look. Keep this app in your Applications folder.")
+            QuickLookSetupView()
+            Text("Select a FIT, GPX, TCX, or KML file in Finder and press Space. Choose **Frame & Save** to save a map or terrain model as a PNG.")
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
-                Button("Quick Look Extensions…") {
-                    guard let url = URL(string: "x-apple.systempreferences:com.apple.ExtensionsPreferences") else { return }
-                    NSWorkspace.shared.open(url)
-                }
+                Text("Keep FIT Preview in Applications.").font(.callout)
                 Spacer()
                 TipLink()
             }

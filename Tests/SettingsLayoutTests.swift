@@ -31,13 +31,39 @@ final class SettingsLayoutTests: XCTestCase {
         try render(SetupView(openRoute: {}, openSettings: {}), width: 480, name: "welcome")
     }
 
+    func testGuideKeepsBothNamesVisibleWithoutTakingFocus() throws {
+        let panel = QuickLookGuidePanel.shared
+        XCTAssertTrue(panel.styleMask.contains([.nonactivatingPanel, .closable]))
+        XCTAssertFalse(panel.hidesOnDeactivate)
+        XCTAssertTrue(panel.isMovableByWindowBackground)
+        XCTAssertEqual(panel.level, .floating)
+        let guide = try XCTUnwrap(panel.contentView)
+        XCTAssertEqual(guide.bounds.width, 256, accuracy: 1)
+        XCTAssertEqual(guide.bounds.height, guide.fittingSize.height, accuracy: 1)
+        XCTAssertLessThanOrEqual(guide.bounds.height, 200)
+        guide.layoutSubtreeIfNeeded()
+        try capture(guide, name: "quick-look-guide")
+    }
+
     func testTipLinkOpensProfile() throws {
         var opened: URL?
         let link = TipLink().environment(\.openURL, OpenURLAction { url in
             opened = url
             return .handled
         })
-        let host = NSHostingView(rootView: link)
+        try click(link) { NSPoint(x: $0.midX, y: $0.midY) }
+        XCTAssertEqual(opened?.absoluteString, "https://ko-fi.com/nearfuturelaboratory")
+    }
+
+    func testQuickLookSetupButton() throws {
+        var requests = 0
+        let view = QuickLookSetupView { requests += 1 }.frame(width: 424)
+        try click(view) { NSPoint(x: $0.minX + 85, y: $0.minY + 26) }
+        XCTAssertEqual(requests, 1)
+    }
+
+    private func click<Content: View>(_ view: Content, at point: (NSRect) -> NSPoint) throws {
+        let host = NSHostingView(rootView: view)
         let window = NSPanel(contentRect: NSRect(origin: NSPoint(x: -20000, y: -20000), size: host.fittingSize),
                              styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
         window.contentView = host
@@ -45,7 +71,7 @@ final class SettingsLayoutTests: XCTestCase {
         defer { window.orderOut(nil) }
         host.layoutSubtreeIfNeeded()
         window.displayIfNeeded()
-        let center = NSPoint(x: host.bounds.midX, y: host.bounds.midY)
+        let center = point(window.contentLayoutRect)
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
             let event = try XCTUnwrap(NSEvent.mouseEvent(with: type, location: center, modifierFlags: [],
@@ -54,7 +80,6 @@ final class SettingsLayoutTests: XCTestCase {
             NSApp.sendEvent(event)
         }
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
-        XCTAssertEqual(opened?.absoluteString, "https://ko-fi.com/nearfuturelaboratory")
     }
 
     func testTipLinkInQuickLookAndFrameEditor() throws {

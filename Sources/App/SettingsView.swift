@@ -6,7 +6,7 @@ struct SettingsView: View {
     private var status: MapboxStatus { model.store.status }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Mapbox").font(.title2.bold())
                 Text("Blackbird and Satellite use your Mapbox account for imagery. Usage counts toward your account’s limits. Apple Maps, Relief and basic Terrain work without a token.")
@@ -43,6 +43,16 @@ struct SettingsView: View {
                 Text(model.feedback)
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: 36, alignment: .topLeading)
+            }
+            Divider()
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Finder").font(.title2.bold())
+                    Text("Route previews and thumbnails")
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("Quick Look Settings…", action: QuickLookSettings.show)
             }
             Divider()
             VStack(alignment: .leading, spacing: 10) {

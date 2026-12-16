@@ -76,7 +76,7 @@ Run these commands from the repository root. If FIT Preview is already installed
 
 ### Preview a recording
 
-1. Keep **FIT Preview.app** in `/Applications` or `~/Applications`; it contains the extension Finder uses.
+1. Open **FIT Preview.app** from Applications. Click **Open Quick Look Settings…** and turn on **FIT Route Preview** and **FIT Route Thumbnails**. You can quit the app. Keep it in Applications.
 2. Select a FIT, GPX, TCX, or KML file in Finder.
 3. Press **space** to open Quick Look.
 4. Scrub the chart or explore the map and Terrain. Press **space** again to close the preview.
@@ -221,7 +221,7 @@ This finite fixture uses a fixed Central Park route and a separate test-only doc
 
 1. Install a build containing the November 1 fixes. The older prerelease advertises Garmin FIT and GPX types; the current source also supports OMATA's FIT type.
 2. Rebuild and run `bash scripts/install.sh --update` from the same checkout. The final app registration must follow removal of stale build copies.
-3. If the extension is disabled, enable **FIT Route Preview** in **System Settings → General → Login Items & Extensions → Quick Look**.
+3. Choose **FIT Preview → Quick Look Settings…**. If you see a list of extensions, click the info button next to **Quick Look**. Turn on **FIT Route Preview** for the Space bar and **FIT Route Thumbnails** for file icons. You can also reach Quick Look through **System Settings → General → Login Items & Extensions**.
 4. Close and reopen Quick Look.
 
 Inspect the active registration and the file's cached metadata:
