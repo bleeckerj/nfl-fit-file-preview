@@ -32,6 +32,9 @@ final class ProbeController: NSViewController, @preconcurrency QLPreviewingContr
         if options?.dropFirst().first == "--public" {
             let button = descendants(view).compactMap { $0 as? RouteOpenButton }.first
             button?.performClick(nil)
+            MapResourceConnection.openFileAccessSettings { [weak self] opened in
+                if !opened { self?.report("file-access-handoff FAIL") }
+            }
         }
         if options?.dropFirst().first == "--live-providers" {
             cases += [(.blackbird, 0), (.blackbird, 45), (.satellite, 0), (.satellite, 45)]

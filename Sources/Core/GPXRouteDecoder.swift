@@ -16,19 +16,8 @@ enum GPXRouteDecoder {
     static let maximumFileSize = 100 * 1024 * 1024
 
     static func decode(url: URL, includesProfile: Bool = true) throws -> RouteSummary {
-        try Task.checkCancellation()
-        let access = url.startAccessingSecurityScopedResource()
-        defer { if access { url.stopAccessingSecurityScopedResource() } }
-        let data: Data
-        do {
-            let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-            guard size <= maximumFileSize else { throw GPXPreviewError.tooLarge }
-            data = try Data(contentsOf: url)
-        } catch let error as GPXPreviewError {
-            throw error
-        } catch {
-            throw GPXPreviewError.unreadable
-        }
+        let data = try RouteFileReader.read(url, limit: maximumFileSize,
+            tooLarge: GPXPreviewError.tooLarge, unreadable: GPXPreviewError.unreadable)
         return try decode(data: data, filename: url.lastPathComponent, includesProfile: includesProfile)
     }
 

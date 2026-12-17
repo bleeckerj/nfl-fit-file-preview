@@ -103,7 +103,7 @@ expected = ['apple PASS', 'relief-0 PASS', 'relief-camera PASS', 'terrain-steep 
 expected.append('backgrounds-relief PASS')
 expected.append('apple-camera-export PASS')
 if sys.argv[3] == '--public':
-    expected.append('route-handoff PASS')
+    expected.extend(['route-handoff PASS', 'file-access-handoff PASS'])
 if sys.argv[3] == '--live-providers':
     expected.extend(['shared-keychain-and-preferences PASS'])
     blocked = any('settings-handoff blocked' in message for message in messages)

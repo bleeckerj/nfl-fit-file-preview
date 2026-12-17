@@ -164,6 +164,7 @@ final class RoutePreviewView: NSView {
     }
 
     func display(_ summary: RouteSummary, url: URL? = nil, editing: Bool = false) {
+        content.fileAccess.dismiss()
         openButton?.setFile(url)
         if content.editing { toggleFrame() }
         titleLabel.stringValue = summary.metadata.name ?? summary.filename
@@ -187,11 +188,15 @@ final class RoutePreviewView: NSView {
         routeMap.display(summary)
     }
 
-    func showError(_ error: Error) {
+    func showError(_ error: Error, retry: (() -> Void)? = nil) {
         openButton?.setFile(nil)
         detailsLabel.stringValue = ""
         resetMetadata()
         showMessage(error.localizedDescription)
+        if let issue = error as? RouteFileAccess, let retry {
+            messageLabel.isHidden = true
+            content.fileAccess.present(issue, in: content, retry: retry)
+        }
     }
 
     private func resetMetadata() {
@@ -200,6 +205,7 @@ final class RoutePreviewView: NSView {
     }
 
     private func showMessage(_ message: String) {
+        content.fileAccess.dismiss()
         routeMap.reset()
         routeMap.isHidden = true
         fitButton.isEnabled = false

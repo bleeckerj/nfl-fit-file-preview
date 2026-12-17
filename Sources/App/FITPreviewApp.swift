@@ -84,6 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls {
             if url == MapboxSettingsLink.url { showSettings() }
+            else if url == MapResourceConnection.fileAccessLink { FileAccessSettings.show() }
             else if url.isFileURL { show(url) }
         }
     }
@@ -99,16 +100,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.representedURL = url
         window.contentView = preview
         window.center()
-        preview.loading(filename: url.lastPathComponent)
         window.makeKeyAndOrderFront(nil)
+        read(url, in: window, preview: preview)
+    }
+
+    private func read(_ url: URL, in window: NSWindow, preview: RoutePreviewView) {
+        windows[window]?.cancel()
+        preview.loading(filename: url.lastPathComponent)
         let decode = Task.detached(priority: .userInitiated) { try RouteFileDecoder.decode(url: url) }
-        windows[window] = Task {
-            await withTaskCancellationHandler {
+        windows[window] = Task { [weak self, weak window] in
+            await withTaskCancellationHandler { [weak self, weak window, preview] in
                 do {
                     let summary = try await decode.value
                     if !Task.isCancelled { preview.display(summary, url: url, editing: true) }
                 } catch {
-                    if !Task.isCancelled { preview.showError(error) }
+                    guard !Task.isCancelled else { return }
+                    preview.showError(error) { [weak self, weak window, weak preview] in
+                        guard let window, let preview else { return }
+                        self?.read(url, in: window, preview: preview)
+                    }
                 }
             } onCancel: { decode.cancel() }
         }

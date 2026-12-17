@@ -8,6 +8,7 @@ final class RouteFrameStage: NSView {
     private let footer = FrameFooter()
     private var revision = 0
     private var source: URL?
+    let fileAccess = FileAccessOverlay()
     var editing: Bool { !sidebar.isHidden }
 
     init(resources: MapLibreResources) {
@@ -50,6 +51,7 @@ final class RouteFrameStage: NSView {
     }
 
     func setEditing(_ active: Bool) {
+        fileAccess.dismiss()
         if !active { settings.name.dismissEditor() }
         revision += 1
         sidebar.isHidden = !active
@@ -89,12 +91,14 @@ final class RouteFrameStage: NSView {
         return try FrameDrawing.png(frame, map: snapshot)
     }
 
-    @objc private func save() {
+    @objc private func save() { savePNG() }
+
+    private func savePNG(suggestedName: String? = nil) {
         guard editing, let frame = settings.settings, settings.save.isEnabled else { return }
         let request = revision
         settings.save.isEnabled = false
         report("Preparing PNG…")
-        Task { @MainActor in
+        Task { @MainActor [self] in
             defer { settings.save.isEnabled = true }
             do {
                 let data = try await image()
@@ -102,8 +106,8 @@ final class RouteFrameStage: NSView {
                 let panel = NSSavePanel()
                 panel.allowedContentTypes = [.png]
                 panel.canCreateDirectories = true
-                panel.nameFieldStringValue = (frame.summary.filename as NSString).deletingPathExtension + "-" +
-                    frame.ratio.rawValue.replacingOccurrences(of: ":", with: "x") + ".png"
+                panel.nameFieldStringValue = suggestedName ?? ((frame.summary.filename as NSString).deletingPathExtension + "-" +
+                    frame.ratio.rawValue.replacingOccurrences(of: ":", with: "x") + ".png")
                 let answer: NSApplication.ModalResponse
                 if Bundle.main.bundleURL.pathExtension == "appex" {
                     answer = await panel.begin()
@@ -114,6 +118,12 @@ final class RouteFrameStage: NSView {
                 guard answer == .OK, let url = panel.url else { report(""); return }
                 try Self.write(data, to: url, source: source)
                 report("Saved " + url.lastPathComponent)
+            } catch let issue as RouteFileAccess {
+                guard revision == request else { return }
+                report("")
+                fileAccess.present(issue, in: self) { [weak self] in
+                    self?.savePNG(suggestedName: issue.file.lastPathComponent)
+                }
             } catch {
                 if revision == request { report(error.localizedDescription) }
             }
@@ -123,7 +133,8 @@ final class RouteFrameStage: NSView {
     static func write(_ data: Data, to url: URL, source: URL?) throws {
         guard url.pathExtension.lowercased() == "png",
               url.resolvingSymlinksInPath() != source?.resolvingSymlinksInPath() else { throw FrameError.invalidDestination }
-        try data.write(to: url, options: .atomic)
+        do { try data.write(to: url, options: .atomic) }
+        catch { throw RouteFileAccess(error, at: url, operation: .save) ?? error }
     }
 
     private func report(_ text: String) {

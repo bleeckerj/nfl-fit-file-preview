@@ -37,15 +37,8 @@ final class LocalRouteXML: NSObject, XMLParserDelegate {
     }
 
     static func read(_ url: URL, format: String) throws -> Data {
-        try Task.checkCancellation()
-        let access = url.startAccessingSecurityScopedResource()
-        defer { if access { url.stopAccessingSecurityScopedResource() } }
-        do {
-            let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-            guard size <= maximumBytes else { throw RouteXMLFileError.tooLarge(format) }
-            return try Data(contentsOf: url, options: .mappedIfSafe)
-        } catch let error as RouteXMLFileError { throw error }
-        catch { throw RouteXMLFileError.unreadable(format) }
+        try RouteFileReader.read(url, limit: maximumBytes, tooLarge: RouteXMLFileError.tooLarge(format),
+                                 unreadable: RouteXMLFileError.unreadable(format), options: .mappedIfSafe)
     }
 
     func parse(_ data: Data, format: String, allowIndentedDeclaration: Bool = false) throws {

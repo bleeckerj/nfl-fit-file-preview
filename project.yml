@@ -12,7 +12,7 @@ settings:
     CODE_SIGN_STYLE: Manual
     ENABLE_HARDENED_RUNTIME: YES
     MARKETING_VERSION: '1.1'
-    CURRENT_PROJECT_VERSION: '8'
+    CURRENT_PROJECT_VERSION: '9'
 packages:
   GarminFIT:
     url: https://github.com/garmin/fit-swift-sdk.git
@@ -197,7 +197,7 @@ targets:
   FITPreviewTests:
     type: bundle.unit-test
     platform: macOS
-    sources: [Tests, Sources/Core, Sources/Preview, Sources/MapNetworking, Sources/App/MapboxValidator.swift, Sources/App/MapboxSettingsModel.swift, Sources/App/SettingsView.swift, Sources/App/SetupView.swift, Sources/App/QuickLook, Sources/MapService/MapResourceDownload.swift]
+    sources: [Tests, Sources/Core, Sources/Preview, Sources/MapNetworking, Sources/App/MapboxValidator.swift, Sources/App/MapboxSettingsModel.swift, Sources/App/SettingsView.swift, Sources/App/SetupView.swift, Sources/App/QuickLook, Sources/App/Guides, Sources/MapService/MapResourceDownload.swift]
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.nearfuturelaboratory.fitpreview.tests
       GENERATE_INFOPLIST_FILE: YES

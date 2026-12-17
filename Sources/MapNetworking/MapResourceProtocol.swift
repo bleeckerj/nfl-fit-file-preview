@@ -4,6 +4,7 @@ import OSLog
 @objc(FITMapResourceProtocol)
 protocol MapResourceProtocol {
     func openRoute(_ bookmark: Data, reply: @escaping (Bool) -> Void)
+    func openFileAccessSettings(reply: @escaping (Bool) -> Void)
     func fetch(_ address: String, requestID: String, reply: @escaping (Data?, Int, Int) -> Void)
     func cancel(_ requestID: String)
     func snapshot(_ request: Data, requestID: String, reply: @escaping (Data?) -> Void)
@@ -11,24 +12,38 @@ protocol MapResourceProtocol {
 }
 
 final class MapResourceConnection {
+    static let fileAccessLink = URL(string: "fitpreview://settings/files-and-folders")!
+
+    static func openFileAccessSettings(completion: @escaping (Bool) -> Void) {
+        requestHostAction(completion: completion) { service, finish in
+            service.openFileAccessSettings(reply: finish)
+        }
+    }
+
     static func openRoute(_ file: URL, completion: @escaping (Bool) -> Void) {
         let logger = Logger(subsystem: "com.nearfuturelaboratory.fitpreview", category: "RouteOpen")
-        guard file.isFileURL, let connection = connect(from: .main) else {
-            logger.error("No connection"); completion(false); return
-        }
+        guard file.isFileURL else { completion(false); return }
         let bookmark: Data
         do { bookmark = try file.bookmarkData() }
         catch {
             logger.error("Bookmark creation failed: \((error as NSError).code, privacy: .public)")
-            connection.invalidate(); completion(false); return
+            completion(false); return
         }
+        requestHostAction(completion: completion) { service, finish in
+            service.openRoute(bookmark, reply: finish)
+        }
+    }
+
+    private static func requestHostAction(completion: @escaping (Bool) -> Void,
+                                          send: (MapResourceProtocol, @escaping (Bool) -> Void) -> Void) {
+        guard let connection = connect(from: .main) else { completion(false); return }
         let finish: (Bool) -> Void = { success in
             connection.invalidate()
             DispatchQueue.main.async { completion(success) }
         }
         guard let proxy = connection.remoteObjectProxyWithErrorHandler({ _ in finish(false) })
             as? MapResourceProtocol else { finish(false); return }
-        proxy.openRoute(bookmark, reply: finish)
+        send(proxy, finish)
     }
 
     #if FIT_APP

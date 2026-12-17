@@ -83,6 +83,14 @@ Run these commands from the repository root. If FIT Preview is already installed
 
 If Finder shows a generic file icon, use [the troubleshooting steps below](#troubleshooting). The current extension recognizes both Garmin and OMATA FIT identifiers.
 
+### If macOS denies access to a route or PNG
+
+You can start using FIT Preview without granting access to entire folders. If a route won’t open or a PNG won’t save because of a permission error, FIT Preview shows the filename and folder.
+
+If you see **Open Files & Folders Settings…**, click it. Under **Privacy & Security → Files & Folders**, allow FIT Preview to use just the folder or drive you need, if listed. Return to the preview and click **Try Again**.
+
+If there’s no switch for that location, choose **File → Open** in FIT Preview and select the route again. For a PNG, **Try Again** reopens the save dialog with your filename so you can choose another folder. For ordinary file permissions, check **File → Get Info → Sharing & Permissions** in Finder.
+
 ### Enable Blackbird and Satellite
 
 Open **FIT Preview → Settings…** (⌘,) or choose **Mapbox Settings…** from the Map or Terrain menu. If Finder blocks the shortcut, open FIT Preview from Applications. macOS System Settings controls whether Quick Look extensions are enabled.

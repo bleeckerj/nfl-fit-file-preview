@@ -5,18 +5,8 @@ enum FITRouteDecoder {
     static let maximumFileSize = 100 * 1024 * 1024
 
     static func decode(url: URL, includesProfile: Bool = true) throws -> RouteSummary {
-        let access = url.startAccessingSecurityScopedResource()
-        defer { if access { url.stopAccessingSecurityScopedResource() } }
-        let data: Data
-        do {
-            let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-            guard size <= maximumFileSize else { throw FITPreviewError.tooLarge }
-            data = try Data(contentsOf: url)
-        } catch let error as FITPreviewError {
-            throw error
-        } catch {
-            throw FITPreviewError.unreadable
-        }
+        let data = try RouteFileReader.read(url, limit: maximumFileSize,
+            tooLarge: FITPreviewError.tooLarge, unreadable: FITPreviewError.unreadable)
         return try decode(data: data, filename: url.lastPathComponent, includesProfile: includesProfile)
     }
 

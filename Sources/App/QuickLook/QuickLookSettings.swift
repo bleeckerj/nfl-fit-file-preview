@@ -18,7 +18,7 @@ enum QuickLookSettings {
 
     @MainActor static func show() {
         if open(using: NSWorkspace.shared.open) {
-            QuickLookGuidePanel.shared.showBesideSettings()
+            SettingsGuidePanel.quickLook.showBesideSettings()
             return
         }
         let alert = NSAlert()

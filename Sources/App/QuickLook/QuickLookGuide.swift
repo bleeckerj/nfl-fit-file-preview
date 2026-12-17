@@ -16,33 +16,3 @@ struct QuickLookGuide: View {
         .background(Color(nsColor: .windowBackgroundColor))
     }
 }
-
-/// Keep the switch names in view without reading or controlling System Settings.
-@MainActor
-final class QuickLookGuidePanel: NSPanel {
-    static let shared = QuickLookGuidePanel()
-
-    private init() {
-        let content = NSHostingView(rootView: QuickLookGuide())
-        super.init(contentRect: NSRect(origin: .zero, size: content.fittingSize),
-                   styleMask: [.titled, .closable, .nonactivatingPanel], backing: .buffered, defer: false)
-        title = "FIT Preview · Quick Look"
-        contentView = content
-        isReleasedWhenClosed = false
-        hidesOnDeactivate = false
-        isMovableByWindowBackground = true
-        level = .floating
-        collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .transient]
-        NotificationCenter.default.addObserver(self, selector: #selector(dismissGuide),
-            name: NSApplication.didBecomeActiveNotification, object: NSApp)
-    }
-
-    func showBesideSettings() {
-        guard let screen = NSScreen.main else { return }
-        let area = screen.visibleFrame.insetBy(dx: 16, dy: 16)
-        setFrameTopLeftPoint(NSPoint(x: area.maxX - frame.width, y: area.maxY))
-        orderFrontRegardless()
-    }
-
-    @objc private func dismissGuide() { orderOut(nil) }
-}

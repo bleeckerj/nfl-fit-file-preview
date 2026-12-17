@@ -32,7 +32,7 @@ final class SettingsLayoutTests: XCTestCase {
     }
 
     func testGuideKeepsBothNamesVisibleWithoutTakingFocus() throws {
-        let panel = QuickLookGuidePanel.shared
+        let panel = SettingsGuidePanel.quickLook
         XCTAssertTrue(panel.styleMask.contains([.nonactivatingPanel, .closable]))
         XCTAssertFalse(panel.hidesOnDeactivate)
         XCTAssertTrue(panel.isMovableByWindowBackground)
@@ -43,6 +43,56 @@ final class SettingsLayoutTests: XCTestCase {
         XCTAssertLessThanOrEqual(guide.bounds.height, 200)
         guide.layoutSubtreeIfNeeded()
         try capture(guide, name: "quick-look-guide")
+    }
+
+    func testFileAccessGuideAndRetryLifecycle() throws {
+        let guide = try XCTUnwrap(SettingsGuidePanel.fileAccess.contentView)
+        XCTAssertEqual(guide.bounds.width, 268, accuracy: 1)
+        XCTAssertEqual(guide.bounds.height, guide.fittingSize.height, accuracy: 1)
+        guide.layoutSubtreeIfNeeded()
+        try capture(guide, name: "folder-guide")
+        let path = "/Users/test/Downloads/" + String(repeating: "Long directory/", count: 8)
+        let file = URL(fileURLWithPath: path + String(repeating: "Long ride ", count: 13) + ".fit")
+        let blocked = try XCTUnwrap(RouteFileAccess(POSIXError(.EPERM), at: file, operation: .read))
+        let save = try XCTUnwrap(RouteFileAccess(POSIXError(.EACCES), at: URL(fileURLWithPath: "/Volumes/OMATA/ride.png"), operation: .save))
+        for size in [NSSize(width: 900, height: 620), NSSize(width: 420, height: 480)] {
+            let rect = NSRect(origin: .zero, size: size)
+            let view = RoutePreviewView(frame: rect, openRoute: { _, done in done(false) })
+            let panel = NSPanel(contentRect: rect, styleMask: [.borderless, .nonactivatingPanel],
+                                backing: .buffered, defer: false)
+            panel.appearance = NSAppearance(named: .aqua)
+            panel.contentView = view
+            defer { panel.contentView = nil }
+            let stack = try XCTUnwrap(view.subviews.compactMap { $0 as? NSStackView }.first)
+            let stage = try XCTUnwrap(stack.arrangedSubviews.compactMap { $0 as? RouteFrameStage }.first)
+            func help() -> NSHostingView<FileAccessHelp>? {
+                stage.subviews.compactMap { $0 as? NSHostingView<FileAccessHelp> }.first
+            }
+            var attempts = 0
+            view.loading(filename: file.lastPathComponent)
+            view.showError(blocked) { attempts += 1 }
+            view.layoutSubtreeIfNeeded()
+            let first = try XCTUnwrap(help())
+            XCTAssertEqual(first.frame, stage.bounds)
+            try capture(view, name: "permission-read")
+            view.loading(filename: "second.gpx")
+            XCTAssertNil(help())
+            view.showError(blocked) { attempts += 1 }
+            first.rootView.retry()
+            XCTAssertEqual(attempts, 0)
+            let second = try XCTUnwrap(help())
+            second.rootView.retry()
+            second.rootView.retry()
+            XCTAssertEqual(attempts, 1)
+            XCTAssertNil(help())
+            view.showError(FITPreviewError.malformed) { XCTFail("Unexpected retry") }
+            XCTAssertNil(help())
+            stage.fileAccess.present(save, in: stage) { XCTFail("Canceled export retried") }
+            view.layoutSubtreeIfNeeded()
+            try capture(view, name: "permission-save")
+            try XCTUnwrap(help()).rootView.cancel()
+            XCTAssertNil(help())
+        }
     }
 
     func testTipLinkOpensProfile() throws {
@@ -62,7 +112,25 @@ final class SettingsLayoutTests: XCTestCase {
         XCTAssertEqual(requests, 1)
     }
 
-    private func click<Content: View>(_ view: Content, at point: (NSRect) -> NSPoint) throws {
+    func testFileAccessButtonsWhenSettingsIsUnavailable() throws {
+        let url = URL(fileURLWithPath: "/Users/test/Documents/Ride.fit")
+        let issue = try XCTUnwrap(RouteFileAccess(POSIXError(.EPERM), at: url, operation: .read))
+        var requests = 0
+        var attempts = 0
+        let view = FileAccessHelp(issue: issue, retry: { attempts += 1 }, cancel: {},
+                                  openSettings: { reply in requests += 1; reply(false) })
+            .frame(width: 420, height: 320)
+        try click(view, after: { host in
+            XCTAssertEqual(requests, 1)
+            XCTAssertEqual(attempts, 0)
+            try self.capture(host, name: "permission-fallback")
+            try self.sendClick(to: XCTUnwrap(host.window), at: NSPoint(x: 360, y: 55))
+        }) { NSPoint(x: $0.minX + 100, y: $0.midY - 55) }
+        XCTAssertEqual(attempts, 1)
+    }
+
+    private func click<Content: View>(_ view: Content, after: ((NSView) throws -> Void)? = nil,
+                                      at point: (NSRect) -> NSPoint) throws {
         let host = NSHostingView(rootView: view)
         let window = NSPanel(contentRect: NSRect(origin: NSPoint(x: -20000, y: -20000), size: host.fittingSize),
                              styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
@@ -71,7 +139,11 @@ final class SettingsLayoutTests: XCTestCase {
         defer { window.orderOut(nil) }
         host.layoutSubtreeIfNeeded()
         window.displayIfNeeded()
-        let center = point(window.contentLayoutRect)
+        try sendClick(to: window, at: point(window.contentLayoutRect))
+        try after?(host)
+    }
+
+    private func sendClick(to window: NSWindow, at center: NSPoint) throws {
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
             let event = try XCTUnwrap(NSEvent.mouseEvent(with: type, location: center, modifierFlags: [],

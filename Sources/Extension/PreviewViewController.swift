@@ -61,7 +61,10 @@ final class PreviewViewController: NSViewController, @preconcurrency QLPreviewin
                     let failure = error as NSError
                     self.logger.error("Preview decode failed: \(failure.domain, privacy: .public), code \(failure.code, privacy: .public)")
                     // A successful completion lets Quick Look display our readable error state.
-                    self.preview.showError(error)
+                    self.preview.showError(error) { [weak self] in
+                        guard let self, requestGeneration == self.generation else { return }
+                        self.preparePreviewOfFile(at: url) { _ in }
+                    }
                     handler(nil)
                 }
             }
