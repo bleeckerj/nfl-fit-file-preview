@@ -1,15 +1,20 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-version="${1:-1.0.0-preview.1}"
+version="${1:?Supply the current release version}"
 source_ref="${2:-HEAD}"
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9.]+)?$ ]]; then
-  printf 'Use a semantic release version, for example 1.0.0-preview.1.\n' >&2
+  printf 'Use a semantic release version, for example 1.1.0-preview.4.\n' >&2
   exit 2
 fi
 release_dir="$PWD/releases/$version"
 artifact="FIT-Preview-$version-universal.dmg"
 source_commit=$(git rev-parse --verify "$source_ref^{commit}")
+bash scripts/check-download-source.sh "$source_commit"
+if [[ -e "$release_dir/SHA256SUMS.txt" || -e "$release_dir/SourceRevision.txt" ]]; then
+  printf 'Release metadata already exists in %s. Use a new release version.\n' "$release_dir" >&2
+  exit 1
+fi
 source_root="$PWD/.build/DistributionSources/$source_commit"
 if [[ ! -d "$source_root" ]]; then
   mkdir -p "$PWD/.build/DistributionSources"

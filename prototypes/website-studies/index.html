@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Press Space in Finder to see a ride on a map. Explore FIT, GPX, TCX and KML files on your Mac with FIT Preview.">
+  <title>FIT Preview for Mac · Near Future Laboratory</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://imagedelivery.net">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Caprasimo&amp;display=swap">
+  <link rel="stylesheet" href="./site.css">
+  <script type="module" src="./review.js"></script>
+</head>
+<body data-style="solar">
+  <a class="skip" href="#main">Skip to content</a>
+  <nav class="switcher" aria-label="Website designs">
+    <button type="button" id="previous" aria-label="Previous design">←</button>
+    <div id="studies"></div>
+    <select aria-label="Website design" id="design"></select>
+    <button type="button" id="next" aria-label="Next design">→</button>
+    <label class="jump"><span>Jump to</span><select id="jump" aria-label="Jump to a section"></select></label>
+    <button type="button" id="edit" aria-expanded="false" aria-controls="editor">Edit text</button>
+  </nav>
+  <div id="product">
+    <noscript>FIT Preview for Mac lets you see a route in Finder by pressing Space. Enable JavaScript to explore the four designs.</noscript>
+  </div>
+  <aside id="editor" aria-label="Edit text" hidden>
+    <div class="edit-bar">
+      <select id="field" aria-label="Text to edit"></select>
+      <select id="scope" aria-label="Use this text in"></select>
+      <button type="button" id="done">Done</button>
+    </div>
+    <textarea id="wording" rows="3" aria-label="Selected text" maxlength="5000"></textarea>
+    <div class="edit-actions">
+      <button type="button" id="restore">Restore</button>
+      <button type="button" id="copy">Copy</button>
+      <button type="button" id="save">Save file</button>
+      <button type="button" id="load">Load file</button>
+      <input type="file" id="import" accept=".json,application/json" hidden>
+    </div>
+    <output id="feedback" aria-live="polite"></output>
+  </aside>
+  <dialog id="viewer" aria-label="Screenshot viewer">
+    <div class="viewer-bar">
+      <button type="button" id="back" aria-label="Previous image">←</button>
+      <button type="button" id="forward" aria-label="Next image">→</button>
+      <span id="position" aria-live="polite"></span>
+      <a id="original" href="#viewer" target="_blank" rel="noopener">Full size ↗</a>
+      <button type="button" id="close" autofocus>Close</button>
+    </div>
+    <figure><div id="photo"></div><figcaption id="legend"></figcaption></figure>
+  </dialog>
+</body>
+</html>

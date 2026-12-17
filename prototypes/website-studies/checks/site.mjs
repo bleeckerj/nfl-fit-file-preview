@@ -1,0 +1,129 @@
+// Run from the repository root after npm ci.
+// npm install --prefix .build/SiteChecks --ignore-scripts html-validate@9 jsdom@26
+// node prototypes/website-studies/checks/site.mjs
+import '../build.mjs'
+import { readFile, writeFile } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { file, download, title, version } from '../release.js'
+import { verifyChecksum } from '../package.mjs'
+import { ids } from '../editions.js'
+import { sections } from '../content.js'
+import { photos } from '../media.js'
+import { createDraft } from '../drafts.js'
+
+const base = new URL('../../../.build/',import.meta.url)
+const local = createRequire(new URL('SiteChecks/package.json',base))
+const { HtmlValidate } = local('html-validate')
+const { JSDOM } = local('jsdom')
+const validate = new HtmlValidate({extends:['html-validate:standard']})
+async function check(name, html) {
+  const report = await validate.validateString(html)
+  if (!report.valid) {
+    for (const problem of report.results.flatMap(r=>r.messages).slice(0,8)) {
+      console.error(name,problem.line,problem.ruleId,problem.message)
+    }
+    process.exitCode = 1
+  } else console.log(name, 'valid HTML')
+}
+const read = name => readFile(new URL(name,base),'utf8')
+const html = await read('FITWebsite/index.html')
+const script = await read('FITWebsite/review.js')
+await check('Source', await readFile(new URL('../index.html',import.meta.url),'utf8'))
+await check('Preview',html)
+assert.throws(()=>verifyChecksum(Buffer.from('bad zip'),''),/checksum/)
+const prose = new Set()
+const served = await readFile(new URL('FITWebsite/' + download,base))
+verifyChecksum(served,await readFile(new URL('../../../releases/' + version + '/SHA256SUMS.txt',import.meta.url),'utf8'))
+function mount(url) {
+  const dom = new JSDOM(html,{url,runScripts:'outside-only'})
+  const win = dom.window
+  win.HTMLElement.prototype.scrollIntoView = win.scrollTo = () => {}
+  win.ResizeObserver = class { observe() {} }
+  win.HTMLDialogElement.prototype.showModal = function () { this.open = true }
+  win.HTMLDialogElement.prototype.close = function () { this.open = false }
+  win.eval(script)
+  return dom
+}
+
+for (const id of ids) {
+  const hosted = mount('https://preview.example.org/#'+id)
+  assert.equal(hosted.window.document.querySelectorAll('a[download]').length,0)
+  assert.match(hosted.window.document.querySelector('.panel-title').textContent,/LAN preview/)
+  await check(id+' remote', hosted.serialize())
+  hosted.window.close()
+  const dom = mount('http://localhost/#'+id)
+  const win = dom.window
+  const doc = win.document
+  const get = selector => doc.querySelector(selector)
+  const all = selector => [...doc.querySelectorAll(selector)]
+  assert.equal(doc.body.dataset.style,id)
+  assert.equal(all('h1').length,1)
+  assert.equal(all('a[download]').length,2)
+  for (const anchor of all('a[download]')) {
+    assert.equal(anchor.getAttribute('href'),download)
+    assert.equal(anchor.download,file)
+  }
+  assert(get('.panel-title').textContent.includes(title))
+  assert.equal(all('[data-place]').length,Object.keys(sections).length)
+  assert.equal(all('[data-field]').length,new Set(all('[data-field]').map(el=>el.dataset.field)).size)
+  for (const a of all('#product a[href^="#"]')) {
+    const [design,section] = a.hash.slice(1).split('/')
+    assert.equal(design,id)
+    assert(doc.getElementById(section),'Missing '+a.hash)
+  }
+  await check(id, dom.serialize())
+  for (const node of all('#product [data-field], #product img')) prose.add(node.alt || node.textContent)
+  for (const button of all('[data-view]')) {
+    button.click()
+    const figure = button.closest('figure')
+    const key = button.dataset.view
+    assert.equal(button.getAttribute('aria-pressed'),'true')
+    assert(figure.querySelector('.screen img').src.includes(photos[key].id))
+    assert.equal(figure.querySelector('[data-caption]:not([hidden])').dataset.caption,key)
+  }
+
+  get('.lead button').click()
+  assert(get('#viewer').open)
+  const seen = new Set()
+  for (let i=0;i<Object.keys(photos).length;i++) {
+    seen.add(get('#photo img').src)
+    get('#forward').click()
+  }
+  assert.equal(seen.size,Object.keys(photos).length)
+  get('#close').click()
+  assert(!get('#viewer').open)
+  get('#edit').click()
+  function choose(key) {
+    get('#field').value = key
+    get('#field').onchange()
+  }
+  choose('chart.power')
+  assert(!get('[data-caption="power"]').hidden)
+  choose('cover.title')
+  const headline = get('h1').textContent
+  const text = '<strong>My title</strong>'
+  get('#wording').value = text
+  get('#wording').oninput()
+  assert.equal(get('h1').textContent,text)
+  assert(!get('h1 strong'))
+  get('#restore').click()
+  assert.equal(get('h1').textContent,headline)
+  get('#done').click()
+  assert(get('#editor').hidden)
+  win.close()
+}
+// Exercise the draft fallback when the browser blocks access to storage.
+Object.defineProperty(globalThis, 'localStorage', {value:undefined, configurable:true})
+const draft = createDraft(new Set(['title']))
+draft.update('all','title','Shared')
+draft.update('six','title','Specific')
+const saved = draft.serialize()
+draft.update('all','title','New')
+draft.replace(saved)()
+assert.equal(draft.read('solar','title'),'Shared')
+assert.equal(draft.read('six','title'),'Specific')
+assert.throws(()=>draft.replace(saved.replace('all:title','all:bad')))
+assert.equal(draft.serialize(),saved)
+await writeFile(new URL('SiteChecks/text.txt',base),[...prose].join('\n\n'))
+console.log('Passed section links, galleries, full-screen viewer, editor and JSON checks.')

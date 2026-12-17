@@ -1,0 +1,30 @@
+[data-style=biscayne] {
+  --paper:#160d37; --ink:white; --aqua:#5dffef; --pink:#ff328b;
+  --button:var(--aqua); --on-button:var(--paper); --display:var(--poster); --tracking:.005em;
+}
+[data-style=biscayne] #product { overflow:clip }
+[data-style=biscayne] .product-nav { border-bottom:1px solid var(--aqua) }
+[data-style=biscayne] .cover {
+  background:radial-gradient(#fff2 1.1px,transparent 1.3px) 0 0/7px 7px,linear-gradient(154deg,#160d37 20%,#45145a 59%,#a91568);
+}
+[data-style=biscayne] #product :is(h1,h2,.products h3) {
+  color:var(--aqua); text-transform:uppercase; transform:skewX(-7deg); transform-origin:left bottom;
+  text-shadow:.038em .038em #d10a77; max-width:94%;
+}
+[data-style=biscayne] #product h1 { font-size:clamp(44px,4.8vw,80px); line-height:1.04; text-wrap:balance }
+[data-style=biscayne] .eyebrow,[data-style=biscayne] .folio { color:var(--aqua); font-weight:700 }
+[data-style=biscayne] .folio b { color:white; border-bottom:4px solid var(--pink) }
+[data-style=biscayne] #product .tour { background:var(--aqua); box-shadow:5px 5px var(--pink); text-transform:uppercase; font-weight:800 }
+[data-style=biscayne] .lead .enlarge { outline:3px solid var(--aqua); box-shadow:9px 9px #181042,14px 14px var(--pink) }
+[data-style=biscayne] #product .directory { background:#ff49a4; color:#160d37; text-transform:uppercase; border-color:var(--paper) }
+[data-style=biscayne] :is(.story,.panel,.products) { background:linear-gradient(125deg,#160d37,#311046) }
+[data-style=biscayne] .story:nth-of-type(odd) { background:var(--paper) }
+[data-style=biscayne] #product .products > h2 { transform:none; max-width:100% }
+[data-style=biscayne] .choices button { border-color:var(--aqua) }
+[data-style=biscayne] .choices button:hover { box-shadow:3px 3px var(--pink) }
+[data-style=biscayne] :is(summary,.origin a, #video a) { color:var(--aqua) }
+[data-style=biscayne] .story { border-color:#694082 }
+@media(max-width:800px) {
+  [data-style=biscayne] .lead .enlarge { box-shadow:4px 4px #181042,8px 8px var(--pink) }
+  [data-style=biscayne] #product h1 { font-size:clamp(44px,11vw,78px) }
+}

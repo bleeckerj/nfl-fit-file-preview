@@ -1,0 +1,43 @@
+@font-face {
+  font-family:"Apple Garamond";
+  src:url("https://nearfuturelaboratory.com/fonts/apple-garamond/AppleGaramond.woff2") format("woff2");
+  font-weight:400;
+  font-display:swap;
+}
+@font-face {
+  font-family:"Apple Garamond";
+  src:url("https://nearfuturelaboratory.com/fonts/apple-garamond/AppleGaramond-Bold.woff2") format("woff2");
+  font-weight:700;
+  font-display:swap;
+}
+[data-style=six] {
+  --paper:white; --ink:#080808; --body:"Apple Garamond","Times New Roman",serif;
+  --display:var(--body); --weight:700; --tracking:-.028em;
+  --rainbow:linear-gradient(90deg,#60b448 0 16.666%,#ffbe24 16.666% 33.333%,#fb8023 33.333% 50%,#ec323a 50% 66.666%,#934099 66.666% 83.333%,#139bda 83.333%);
+  --gutter:max(5vw,(100vw - 1120px)/2);
+}
+[data-style=six] #product { font-size:clamp(21px,1.63vw,25px); line-height:1.15 }
+[data-style=six] #product :is(.product-nav,footer) { font:700 21px/1 var(--body) }
+[data-style=six] .product-nav .home { font-size:28px; letter-spacing:-.02em }
+[data-style=six] #top::after,[data-style=six] .products::before { display:block; height:6px; margin-inline:var(--gutter); content:""; background:var(--rainbow) }
+[data-style=six] #product .cover { grid-template-columns:1fr; gap:32px; padding-block:36px }
+[data-style=six] .cover .words { align-items:center; text-align:center; gap:12px }
+[data-style=six] #product h1 { font-size:clamp(55px,7.3vw,110px); letter-spacing:-.048em }
+[data-style=six] #product .cover .intro { font-size:clamp(24px,2.15vw,34px); max-width:52ch; text-wrap:balance; line-height:1.1 }
+[data-style=six] .eyebrow { display:none }
+[data-style=six] #product .tour { font:700 23px/1 var(--body); min-height:38px; color:#111; padding:0; text-decoration:underline; gap:.5em; background:white }
+[data-style=six] .lead { max-width:970px; margin:auto }
+[data-style=six] .lead button { outline:1px solid #aaa; box-shadow:0 10px 24px #0002 }
+[data-style=six] #product .directory { border-width:1px; font:700 20px/1 var(--body) }
+[data-style=six] .folio,[data-style=six] .directory b { font:700 16px/1 var(--body); letter-spacing:.015em }
+[data-style=six] #product .choices button { font:700 20px/1 var(--body); border-radius:5px }
+[data-style=six] #product .words:not(.cover .words) { gap:16px }
+[data-style=six] #product .products > h2 { text-align:center; border:0 }
+[data-style=six] .instructions { max-width:58ch }
+[data-style=six] #product figcaption { font:400 19px/1.1 var(--body) }
+@media(max-width:800px) {
+  [data-style=six] #product :is(.product-nav,footer,.directory) { font-size:18px }
+  [data-style=six] #product .cover { padding-block:28px }
+  [data-style=six] #product .choices button { font-size:17px }
+  [data-style=six] #product .cover .words { gap:10px }
+}

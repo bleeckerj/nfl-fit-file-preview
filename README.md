@@ -1,20 +1,16 @@
 # FIT Preview
 
-**[Download FIT Preview for Mac (.dmg)](https://github.com/bleeckerj/nfl-fit-file-preview/releases/download/v1.0.0-preview.2/FIT-Preview-1.0.0-preview.2-universal.dmg)** · [Release notes and checksums](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.0.0-preview.2)
+FIT Preview shows FIT, GPX, TCX and KML routes in Finder on Apple silicon and Intel Macs running macOS 15 or later. Press Space to explore maps, terrain and ride data. Use Frame & Save to export a PNG.
 
-Preview 2 shows **FIT and GPX** routes on a map in Finder. It runs on Apple silicon and Intel Macs with macOS 15 or later. You can install it without Xcode or Terminal.
+## Test the current version
 
-1. Double-click the downloaded **.dmg** and drag **FIT Preview** into **Applications**.
-2. Open **FIT Preview** from **Applications** once. You can quit the app afterward. Keep it in Applications so Finder can use its Quick Look extension.
-3. In Finder, select a `.fit` or `.gpx` file and press **Space**. Press **Space** again to close the preview.
+The [private test website](prototypes/website-studies/index.html) uses the full 1.1 Preview 4 build 9 ZIP. The package is signed with Developer ID and has not been notarized by Apple. See [download checks](docs/DISTRIBUTION.md#current-downloads) or [build from source](#build-from-source).
 
-**If Finder shows only a file icon**, open **System Settings → General → Login Items & Extensions → Quick Look**, turn on **FIT Route Preview**, then try Space again.
+1. Choose **Download for Mac** in the local or LAN preview. Double-click the ZIP and drag **FIT Preview** into **Applications**.
+2. Open FIT Preview and click **Open Quick Look Settings**. Enable **FIT Route Preview** and **FIT Route Thumbnails**. You can quit the app. Leave it in Applications.
+3. In Finder, select a FIT, GPX, TCX or KML file and press **Space**. Press **Space** again to close the preview.
 
-**If macOS blocks the app**, see [Apple’s guide to opening downloaded apps](https://support.apple.com/en-us/102445). Preview 2 is signed with Developer ID and has **not been notarized by Apple**.
-
-## What’s in the 1.1 source
-
-TCX and KML support, Relief, Terrain, interactive charts, Finder thumbnails, and PNG export require [building from source](#build-from-source).
+If Finder shows a generic icon, open **System Settings → General → Login Items & Extensions → Quick Look** and check both extensions. If macOS blocks the app, see [Apple’s guide to opening downloaded apps](https://support.apple.com/en-us/102445).
 
 ### Gravel Mob GPX route in Finder
 

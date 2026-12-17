@@ -1,0 +1,30 @@
+[data-style=solar] {
+  --ink:#24130c; --paper:#ffbd03; --button:var(--ink); --on-button:var(--paper);
+  --display:Caprasimo,Georgia,serif;
+  --stripes:linear-gradient(to bottom,#ffed3c 0 20%,#ff9333 20% 40%,#f54b19 40% 60%,#ab2017 60% 80%,var(--ink) 80%);
+}
+[data-style=solar] .product-nav { border-bottom:2px solid }
+[data-style=solar] #product .cover { position:relative; padding-block:clamp(38px,4vw,72px) }
+[data-style=solar] #product .cover::before {
+  content:""; position:absolute; bottom:0; right:11%; height:100%; width:31%;
+  transform:skew(-22deg); background:linear-gradient(90deg,white 0 15%,#ff9333 15% 31%,#f54b19 31% 51%,#ab2017 51% 73%,#24130c 73%);
+}
+[data-style=solar] .cover > * { position:relative }
+[data-style=solar] #product { overflow:clip }
+[data-style=solar] #product h1 { line-height:.94; font-size:clamp(52px,5.8vw,97px) }
+[data-style=solar] #product .tour,[data-style=solar] #product .choices button { border-radius:40px; border:2px solid var(--ink) }
+[data-style=solar] .tour:hover { background:white; color:var(--ink) }
+[data-style=solar] :is(.lead,.screen) .enlarge { outline:2px solid var(--ink); border-radius:10px; box-shadow:7px 8px var(--ink) }
+[data-style=solar] :is(#browse,#export,#fargo) .screen .enlarge { outline:0; box-shadow:none; border-radius:0 }
+[data-style=solar] #product .directory { color:var(--paper); background:var(--ink); border-color:var(--ink) }
+[data-style=solar] .directory b { color:white }
+[data-style=solar] .folio b { padding:.45em .8em; color:#fff; background:var(--ink); border-radius:28px }
+[data-style=solar] .story:nth-of-type(even),[data-style=solar] .setup { background:white }
+[data-style=solar] .story#browse { background:var(--paper) }
+[data-style=solar] #product .products { background:white }
+[data-style=solar] .products::before { content:""; display:block; height:32px; background:var(--stripes) }
+@media(max-width:800px) {
+  [data-style=solar] #product .cover::before { height:35%; width:56%; right:20% }
+  [data-style=solar] #product h1 { font-size:clamp(48px,11vw,80px) }
+  [data-style=solar] :is(.lead,.screen) .enlarge { box-shadow:4px 5px var(--ink) }
+}

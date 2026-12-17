@@ -1,5 +1,13 @@
 # Downloadable builds
 
+## Current downloads
+
+Include all current app features in every test and release download unless Julian explicitly requests an exclusion. The public prereleases below are historical.
+
+The website uses the private, signed ZIP in `releases/1.1.0-preview.4/`. Apple has not notarized this build. For a new build, verify its signatures, architectures and bundled resources, then update `prototypes/website-studies/release.js` with the version, build and verified SHA-256. Keep the ZIP, `SourceRevision.txt` and `SHA256SUMS.txt` together in the ignored release folder.
+
+Run `node prototypes/website-studies/build.mjs` from the repository root. The build verifies the source revision, package checksum and app version before it copies the ZIP into `.build/FITWebsite/` for local and LAN testing. Server Control excludes ZIPs from remote previews. Test both download links against the release checksum.
+
 ## Current source and existing downloads
 
 The current source is version 1.1, build 9. When macOS denies access to a route or PNG destination, the app and Quick Look show recovery steps and offer a retry. The build includes a Quick Look settings shortcut to the welcome window, the FIT Preview menu, and Settings. It includes 9:16 PNG export for Stories, Retina route thumbnails, the interactive chart, both Quick Look extensions, Relief, TCX and KML support, and Terrain with shaded relief and optional satellite imagery. The November 1 development source was version 1.0, build 2.
@@ -37,7 +45,7 @@ fi
   npm ci
 )
 
-bash scripts/package-dmg.sh 1.0.0-preview.3 "$distribution_source_commit"
+bash scripts/package-dmg.sh "${new_release_version:?Set an unused release version}" "$distribution_source_commit"
 ```
 
 The immutable snapshot needs its own Node dependencies because the map-resource build phase runs there. The packager can create the Git archive, but it currently does not run `npm ci`; prepare that snapshot first as shown above. Garmin dependencies are resolved through Swift Package Manager. Do not add local Debug token configuration to a release snapshot.

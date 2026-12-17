@@ -1,0 +1,34 @@
+[data-style=copy] {
+  --paper:white; --ink:#080808; --acid:#d8ff00; --button:var(--ink);
+  --on-button:var(--acid); --display:var(--poster); --tracking:-.01em;
+}
+[data-style=copy] #product { overflow:clip }
+[data-style=copy] .product-nav { background:#080808; color:white }
+[data-style=copy] #product :is(h1,h2,h3) { text-transform:uppercase; line-height:1.04 }
+[data-style=copy] .cover { background:var(--acid) }
+[data-style=copy] #product h1 {
+  font-size:clamp(55px,7vw,125px); width:fit-content;
+  transform:rotate(-3deg); margin-block:.08em; text-wrap:balance;
+}
+[data-style=copy] .cover .eyebrow,[data-style=copy] .folio {
+  background:#080808; color:white; font:bold 14px/1 var(--mono); padding:8px 10px;
+}
+[data-style=copy] .lead {
+  padding:clamp(8px,1.5vw,24px); outline:3px solid;
+  background:radial-gradient(#fff 1px,#111 1px) 0 0/5px 5px;
+  box-shadow:7px 7px #fff,10px 10px #111;
+}
+[data-style=copy] #product .tour { color:var(--acid); text-transform:uppercase }
+[data-style=copy] #product .directory { border-block:4px solid; column-gap:16px }
+[data-style=copy] .directory a { text-transform:uppercase; font:400 18px/1.1 var(--poster) }
+[data-style=copy] .directory b { padding:4px; background:var(--acid); color:black }
+[data-style=copy] #product .story { border-width:3px }
+[data-style=copy] :is(#export,#terrain,#browse,.origin,footer) { background:var(--ink); color:white; --button:var(--acid); --on-button:black }
+[data-style=copy] :is(#export,#terrain,#browse) .folio { background:var(--acid); color:black }
+[data-style=copy] #product .choices button { font:700 14px/1 var(--mono); border-width:2px }
+[data-style=copy] .setup { background:var(--acid) }
+[data-style=copy] .products > h2 { max-width:22em }
+@media(max-width:800px) {
+  [data-style=copy] #product h1 { font-size:clamp(52px,14vw,98px) }
+  [data-style=copy] .directory a { font-size:15px }
+}
