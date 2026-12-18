@@ -3,12 +3,14 @@ import XCTest
 
 final class AdditionalFormatTests: XCTestCase {
     func testThumbnailFillsRetinaBitmapWithOrWithoutScaledCoordinates() throws {
-        let outline = try XCTUnwrap(RouteThumbnailOutline(segments: [[
-            RouteCoordinate(latitude: 34, longitude: -118)!,
-            RouteCoordinate(latitude: 34.05, longitude: -118.03)!,
-            RouteCoordinate(latitude: 34.1, longitude: -118)!
-        ]]))
-        for size in [16, 32, 128] {
+        let fit = try FITFixture.file([
+            FITFixture.record(latitude: 34, longitude: -118),
+            FITFixture.record(latitude: 34.05, longitude: -118.03, seconds: 1),
+            FITFixture.record(latitude: 34.1, longitude: -118, seconds: 2)
+        ])
+        let route = try FITRouteDecoder.decode(data: fit, filename: "ride.fit", includesProfile: false)
+        let outline = try XCTUnwrap(RouteThumbnailOutline(segments: route.segments))
+        for size in [16, 28, 32, 128, 342] {
             for scale: CGFloat in [1, 2] {
                 let context = try XCTUnwrap(CGContext(data: nil, width: size, height: size, bitsPerComponent: 8,
                     bytesPerRow: size * 4, space: CGColorSpaceCreateDeviceRGB(),
@@ -17,8 +19,16 @@ final class AdditionalFormatTests: XCTestCase {
                 XCTAssertTrue(outline.draw(in: context))
                 let bytes = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
                 let pixels = stride(from: 0, to: size * size * 4, by: 4)
-                XCTAssertGreaterThan(pixels.count { bytes[$0 + 3] > 127 }, size * size * 9 / 10)
-                let rows = pixels.filter { bytes[$0 + 1] > 120 }.map { $0 / context.bytesPerRow }
+                XCTAssertTrue(pixels.allSatisfy { bytes[$0 + 3] == 255 && bytes[$0] < 142 },
+                              "The full \(size) px canvas must be opaque, including the corners at \(scale)×.")
+                let routePixels = pixels.filter { bytes[$0 + 1] > 120 }
+                let rows = routePixels.map { $0 / context.bytesPerRow }
+                let columns = routePixels.map { ($0 % context.bytesPerRow) / 4 }
+                for axis in [rows, columns] {
+                    let leading = try XCTUnwrap(axis.min())
+                    let trailing = size - 1 - (try XCTUnwrap(axis.max()))
+                    XCTAssertEqual(leading, trailing, accuracy: 1)
+                }
                 XCTAssertLessThan(try XCTUnwrap(rows.min()), size / 5)
                 XCTAssertGreaterThanOrEqual(try XCTUnwrap(rows.max()), size * 4 / 5)
             }

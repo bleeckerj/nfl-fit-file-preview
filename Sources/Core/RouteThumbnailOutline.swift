@@ -31,8 +31,8 @@ struct RouteThumbnailOutline {
         let side = min(rect.width, rect.height)
         guard side.isFinite, side > 0 else { return false }
         context.setFillColor(red: 0.06, green: 0.12, blue: 0.20, alpha: 1)
-        context.addPath(CGPath(roundedRect: rect, cornerWidth: side * 0.14, cornerHeight: side * 0.14, transform: nil))
-        context.fillPath()
+        // Finder masks the completed thumbnail. Transparent corners expose its white backing.
+        context.fill(rect)
         let scale = side * 0.80 / max(bounds.width, bounds.height)
         var transform = CGAffineTransform(translationX: rect.midX, y: rect.midY)
             .scaledBy(x: scale, y: scale).translatedBy(x: -bounds.midX, y: -bounds.midY)
