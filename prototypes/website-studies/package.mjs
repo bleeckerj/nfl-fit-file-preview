@@ -21,6 +21,12 @@ export async function currentArchive() {
   execFileSync('bash',['scripts/check-download-source.sh',revision],{cwd:root,stdio:'inherit'})
   const data = await read(file)
   verifyChecksum(data, (await read('SHA256SUMS.txt')).toString())
+  if (file.endsWith('.dmg')) {
+    execFileSync('bash', ['scripts/verify-dmg.sh', fileURLToPath(new URL(file, directory)),
+      release.version, String(release.build)], { cwd: root, stdio: 'inherit' })
+    console.log('Verified', file, 'from', revision)
+    return data
+  }
   const plist = execFileSync('unzip',['-p',fileURLToPath(new URL(file,directory)),'FIT Preview.app/Contents/Info.plist'])
   const info = key => execFileSync('plutil',['-extract',key,'raw','-o','-','-'],{input:plist,encoding:'utf8'}).trim()
   if (info('CFBundleVersion') !== String(release.build) || info('CFBundleShortVersionString') !== release.version) {

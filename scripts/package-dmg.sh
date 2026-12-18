@@ -16,18 +16,14 @@ if [[ -e "$release_dir/SHA256SUMS.txt" || -e "$release_dir/SourceRevision.txt" ]
   exit 1
 fi
 source_root="$PWD/.build/DistributionSources/$source_commit"
-if [[ ! -d "$source_root" ]]; then
-  mkdir -p "$PWD/.build/DistributionSources"
-  source_staging=$(mktemp -d "$PWD/.build/dist-source.XXXXXX")
-  git archive "$source_commit" | tar -x -C "$source_staging"
-  mv "$source_staging" "$source_root"
-fi
+test -d "$source_root" || { echo 'Missing distribution source snapshot.' >&2; exit 1; }
 mkdir -p "$release_dir"
 if [[ -e "$release_dir/$artifact" ]]; then
   printf 'Release artifact already exists: %s\n' "$release_dir/$artifact" >&2
   exit 1
 fi
-printf '[%s] Building universal Release app\n' "$(date '+%H:%M:%S')"
+dmgbuild="${3:-dmgbuild}"
+command -v "$dmgbuild" >/dev/null || { echo 'Install dmgbuild 2.0.0 or pass its path as argument 3.' >&2; exit 1; }
 signing_config="$source_root/Configuration/Distribution.xcconfig"
 identity=$(sed -n 's/^CODE_SIGN_IDENTITY = //p' "$signing_config")
 team=$(sed -n 's/^DEVELOPMENT_TEAM = //p' "$signing_config")
@@ -35,14 +31,30 @@ if [[ -z "$identity" || -z "$team" ]]; then
   printf 'Distribution signing identity or team is missing.\n' >&2
   exit 1
 fi
-bash "$source_root/scripts/build-signed.sh" Release "$PWD/.build/DistributionDerivedData" "$PWD/.build/SourcePackages"
-source_app="$PWD/.build/DistributionDerivedData/current/FIT Preview.app"
+notary_root="$PWD/.build/Notarization/$version"
+source_app="$notary_root/notarized/FIT Preview.app"
+if [[ ! -d "$source_app" || "$(cat "$notary_root/SourceRevision.txt")" != "$source_commit" ]]; then
+  echo "Export the notarized app for $source_commit before packaging." >&2
+  exit 1
+fi
+xcrun stapler validate "$source_app"
+spctl --assess --type execute --verbose=4 "$source_app"
+cmp "$source_root/Sources/App/AppIcon.icns" "$source_app/Contents/Resources/AppIcon.icns"
+python3 scripts/check-mapbox-bundle.py "$source_app" --release
 extension="$source_app/Contents/PlugIns/FITQuickLook.appex"
 thumbnails="$source_app/Contents/PlugIns/FITThumbnails.appex"
 helper="$extension/Contents/XPCServices/FITMapResources.xpc"
-codesign --verify --deep --strict "$source_app"
+codesign --verify --deep --strict --all-architectures "$source_app"
+for component in "$source_app" "$extension"; do
+  test -f "$component/Contents/embedded.provisionprofile"
+  entitlements=$(codesign -d --entitlements - "$component" 2>/dev/null)
+  grep -Fq "$team.com.nearfuturelaboratory.fitpreview.mapbox" <<< "$entitlements"
+  grep -Fq "$team.com.nearfuturelaboratory.fitpreview.shared" <<< "$entitlements"
+done
+build=$(sed -n "s/.*CURRENT_PROJECT_VERSION: '\(.*\)'/\1/p" "$source_root/project.yml")
 for bundle in "$source_app" "$extension" "$thumbnails" "$helper"; do
-  codesign --verify --strict "$bundle"
+  test "$(plutil -extract CFBundleVersion raw "$bundle/Contents/Info.plist")" = "$build"
+  codesign --verify --strict --all-architectures "$bundle"
   signing_details=$(codesign -d --verbose=4 "$bundle" 2>&1)
   if ! grep -Fqx "Authority=$identity" <<< "$signing_details" ||
      ! grep -Fqx "TeamIdentifier=$team" <<< "$signing_details" ||
@@ -61,18 +73,11 @@ for binary in "$source_app/Contents/MacOS/FIT Preview" "$extension/Contents/MacO
   fi
   printf 'Verified architectures: %s\n' "$architectures"
 done
-staging=$(mktemp -d "$PWD/.build/dmg-stage.XXXXXX")
-trap 'rm -rf "$staging"' EXIT
-ditto "$source_app" "$staging/FIT Preview.app"
-ln -s /Applications "$staging/Applications"
-cp "$source_root/docs/INSTALL-DOWNLOAD.txt" "$staging/Installation.txt"
-printf '%s\n' "$source_commit" > "$staging/SourceRevision.txt"
 printf '[%s] Creating %s\n' "$(date '+%H:%M:%S')" "$artifact"
-hdiutil create -volname 'FIT Preview' -srcfolder "$staging" -format UDZO "$release_dir/$artifact"
+"$dmgbuild" -s scripts/dmg-settings.py -D "app=$source_app" 'FIT Preview' "$release_dir/$artifact"
 codesign --sign "$identity" --timestamp "$release_dir/$artifact"
 codesign --verify --strict "$release_dir/$artifact"
 hdiutil verify "$release_dir/$artifact"
 cp "$source_root/docs/INSTALL-DOWNLOAD.txt" "$release_dir/Installation.txt"
-cp "$staging/SourceRevision.txt" "$release_dir/SourceRevision.txt"
-(cd "$release_dir" && shasum -a 256 "$artifact" > SHA256SUMS.txt)
-printf '[%s] Verified package: %s/%s\n' "$(date '+%H:%M:%S')" "$release_dir" "$artifact"
+printf '%s\n' "$source_commit" > "$release_dir/SourceRevision.txt"
+printf 'Signed %s. Submit and staple the disk image before generating SHA256SUMS.txt.\n' "$artifact"

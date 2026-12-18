@@ -41,7 +41,7 @@ function render() {
     current = design.value = document.body.dataset.style = id
     document.title = 'FIT Preview for Mac · ' + editions[id].name
     links.forEach((a,i) => i === ids.indexOf(id) ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'))
-    // Remote previews omit the ZIP. Use the same release on GitHub there.
+    // Remote previews omit the installer. Use the same release on GitHub there.
     const local = location.protocol === 'http:' && /^(?:localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname)
     defaults = new Map()
     product.innerHTML = productMarkup(editions[id], {prefix:id+'/',local,originals:defaults})

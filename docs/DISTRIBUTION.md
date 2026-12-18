@@ -4,13 +4,13 @@
 
 Include all current app features in every test and release download unless Julian explicitly requests an exclusion. Preserve previous prereleases as history.
 
-The [GitHub prerelease](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.1.0-preview.6) and the private test website use the same ZIP from `releases/1.1.0-preview.6/`. Apple notarized the app in this ZIP. For a new build, verify its signatures, architectures and bundled resources, then update `prototypes/website-studies/release.js` with the version, build and verified SHA-256. Keep the ZIP, `SourceRevision.txt` and `SHA256SUMS.txt` together in the ignored release folder.
+[Preview 6](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.1.0-preview.6) shipped as a ZIP. Keep it in the release history. For new downloads, verify the signed, stapled DMG and its GitHub checksum before updating the product page or project article.
 
-Run `node prototypes/website-studies/build.mjs` from the repository root. The build verifies the source revision, package checksum and app version before it copies the ZIP into `.build/FITWebsite/` for local and LAN testing. Server Control excludes ZIPs from remote previews. Test both download links against the release checksum.
+Run `node prototypes/website-studies/checks/site.mjs` from the repository root after updating the release manifest. The private site checks the app source, package checksum and bundle version. For a DMG it verifies the disk image, the enclosed app, both tickets, the icon and the Applications shortcut. Use a fresh output directory when changing package formats.
 
 ## Current source and existing downloads
 
-The current source is version 1.1, build 11. Finder rounds the corners of each route thumbnail after FIT Preview fills the entire background. When macOS denies access to a route or PNG destination, the app and Quick Look show recovery steps and offer a retry. The build includes a Quick Look settings shortcut to the welcome window, the FIT Preview menu, and Settings. It includes 9:16 PNG export for Stories, Retina route thumbnails, the interactive chart, both Quick Look extensions, Relief, TCX and KML support, and Terrain with shaded relief and optional satellite imagery. The November 1 development source was version 1.0, build 2.
+The current source is version 1.1, build 12. The mountain route icon ships as `Sources/App/AppIcon.icns`. Finder rounds the corners of each route thumbnail after FIT Preview fills the entire background. When macOS denies access to a route or PNG destination, the app and Quick Look show recovery steps and offer a retry. The build includes a Quick Look settings shortcut to the welcome window, the FIT Preview menu, and Settings. It includes 9:16 PNG export for Stories, Retina route thumbnails, the interactive chart, both Quick Look extensions, Relief, TCX and KML support, and Terrain with shaded relief and optional satellite imagery. The November 1 development source was version 1.0, build 2.
 
 An earlier prerelease is [`v1.0.0-preview.2`](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.0.0-preview.2), published October 25 from `e15e726be2be0273481e52719af31b5788b2b5f6`. It adds GPX support to the original FIT implementation. The earlier `v1.0.0-preview.1` uses the FIT-only source. Their DMGs are Developer ID-signed and not notarized. Each release provides `SourceRevision.txt` and `SHA256SUMS.txt` for its exact package. A local rebuild does not replace those downloads.
 
@@ -20,7 +20,7 @@ Run `bash scripts/build-signed.sh Release` for a local universal build under `.b
 
 ## Prepare a release source snapshot
 
-The DMG packager builds an immutable Git commit and signs the app and disk image with the Developer ID configured in that snapshot's `Configuration/Distribution.xcconfig`. It verifies the Developer ID, team, hardened runtime, secure timestamp, and Apple silicon and Intel slices for the app, both extensions and map-resource helper. Signing credentials stay in the macOS keychain.
+Build from an immutable Git commit. Xcode signs the app during Developer ID distribution. The DMG packager uses the same identity from the snapshot’s `Configuration/Distribution.xcconfig`. It verifies the Developer ID, team, hardened runtime, secure timestamp, and Apple silicon and Intel slices for the app, both extensions and map-resource helper. Signing credentials stay in the macOS keychain.
 
 Set the intended bundle version metadata, regenerate the Xcode project, and commit those files together. Choose the resulting full published source SHA for packaging.
 
@@ -29,30 +29,33 @@ Set the intended bundle version metadata, regenerate the Xcode project, and comm
 | `project.yml` and generated Info.plist properties | App, extension, and helper bundle versions; verify the built `CFBundleShortVersionString` and `CFBundleVersion`. |
 | `VERSION` argument to `scripts/package-dmg.sh` | Output folder and DMG filename. |
 
-Run from the repository root, replacing `FULL_PUBLISHED_COMMIT_SHA` and the example package version:
+Run from the repository root with the intended source commit and an unused release version. Install dmgbuild 2.0.0 in a local virtual environment for the Finder window layout.
 
 ```sh
-distribution_source_commit=$(git rev-parse --verify 'FULL_PUBLISHED_COMMIT_SHA^{commit}') || exit 1
-distribution_source_root="$PWD/.build/DistributionSources/$distribution_source_commit"
-
-if [ ! -d "$distribution_source_root" ]; then
-  mkdir -p "$distribution_source_root"
-  git archive "$distribution_source_commit" | tar -x -C "$distribution_source_root"
-fi
-
-(
-  cd "$distribution_source_root"
-  npm ci
-)
-
-bash scripts/package-dmg.sh "${new_release_version:?Set an unused release version}" "$distribution_source_commit"
+rev=$(git rev-parse --verify 'FULL_SOURCE_SHA^{commit}')
+version=1.1.0-preview.7
+src="$PWD/.build/DistributionSources/$rev"
+out="$PWD/.build/Notarization/$version"
+bash scripts/check-download-source.sh "$rev"
+mkdir -p "$out" "$PWD/.build/DistributionSources"
+mkdir "$src"
+git archive "$rev" | tar -x -C "$src"
+(cd "$src" && npm ci && npm test && bash scripts/test.sh)
+bash "$src/scripts/build-signed.sh" Release "$out" "$PWD/.build/SourcePackages" > "$out/compile.log" 2>&1
+bash scripts/submit-app.sh "$version" "$rev"
 ```
 
-The immutable snapshot needs its own Node dependencies because the map-resource build phase runs there. The packager can create the Git archive, but it currently does not run `npm ci`; prepare that snapshot first as shown above. Garmin dependencies are resolved through Swift Package Manager. Do not add local Debug token configuration to a release snapshot.
+The submission uses Xcode's automatic Developer ID signing and provisioning for the archive. Check the build log for a successful archive and completed entitlements setup. If the local export failed, inspect the error before using direct upload. Wait for Apple to process the submission, then export the notarized app. Retry the export if Apple is still processing it.
 
-Source snapshots live under ignored `.build/DistributionSources`; the signed Release build uses `.build/DistributionDerivedData`. Concurrent working-tree edits are excluded from the app's source snapshot. Run the selected snapshot's native and JavaScript suites before packaging.
+```sh
+xcodebuild -exportNotarizedApp -archivePath "$out"/export.*/FITPreview.xcarchive -exportPath "$out/notarized"
+python3 -m venv .build/dmg-tools
+.build/dmg-tools/bin/python -m pip install dmgbuild==2.0.0
+bash scripts/package-dmg.sh "$version" "$rev" .build/dmg-tools/bin/dmgbuild
+bash scripts/notarize-dmg.sh "$version" FIT-Preview
+```
 
-The durable output folder is `releases/VERSION/`. It contains the DMG, installation instructions, `SourceRevision.txt`, and `SHA256SUMS.txt`. Existing DMGs are never overwritten. Keep the checksum file with the exact final DMG; regenerate it after any notarization stapling step.
+Use an existing, validated notarytool Keychain profile in place of `FIT-Preview` if needed. The notarization script stores the submission ID and result in the build directory, staples Apple's ticket, verifies the mounted app and writes the final checksum. Keep the DMG, `Installation.txt`, `SourceRevision.txt` and `SHA256SUMS.txt` together in `releases/VERSION/`. Check both public links and compare the downloaded bytes with that checksum.
 
 ## Release checks
 
@@ -68,7 +71,7 @@ The current app contains four signed components.
 For the Release app, verify the complete signature and inspect every component's identity and runtime flags:
 
 ```sh
-distribution_app="$PWD/.build/Notarization/1.1.0-preview.6/notarized/FIT Preview.app"
+distribution_app="$out/notarized/FIT Preview.app"
 codesign --verify --deep --strict "$distribution_app"
 codesign -d --verbose=2 "$distribution_app"
 codesign -d --verbose=2 "$distribution_app/Contents/PlugIns/FITQuickLook.appex"
@@ -90,7 +93,7 @@ The [verification notes](VERIFICATION.md#current-status--november-1-2026) cover 
 
 For the universal ZIP, use Xcode’s Developer ID export with automatic signing and the upload destination. After Apple finishes processing the archive, run `xcodebuild -exportNotarizedApp` on that archive. Verify the stapled ticket with `xcrun stapler validate` and check Gatekeeper with `spctl --assess --type execute --verbose=4`. Package the exported app with `ditto -c -k --sequesterRsrc --keepParent`. Repeat the checks on the app extracted from the ZIP and verify the downloaded file against `SHA256SUMS.txt`.
 
-For a DMG, use an explicitly selected, existing `notarytool` keychain profile to submit the DMG to Apple. Record Apple's submission ID and accepted result, staple the ticket to the DMG, and validate it before describing the download as notarized. Without that result, label the release as a development prerelease that is Developer ID-signed and not notarized.
+For a DMG, use an explicitly selected, existing `notarytool` keychain profile to submit the DMG to Apple. Record Apple's submission ID and accepted result, staple the ticket to the DMG, and validate it before describing the download as notarized. Keep the package local until Apple accepts the DMG and both tickets validate.
 
 See [Apple's notarization documentation](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
 
