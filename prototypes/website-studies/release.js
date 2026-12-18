@@ -1,9 +1,9 @@
 // Use a single verified package for every design, both on the cover and in setup.
 export const release = {
   version: '1.1',
-  preview: 4,
-  build: 9,
-  sha256: 'a662ba9cb934657f24ea2e233ff5c4f9aa0308f2b82a1a1e9dbcafd5a872a105'
+  preview: 5,
+  build: 10,
+  sha256: 'f253b3a95d1918b8ace1a0f1ef2ce506ced69fbcfbe90457f32dc031a7d7ec4d'
 }
 export const version = release.version + '.0-preview.' + release.preview
 export const file = 'FIT-Preview-' + version + '-signed-unnotarized.zip'

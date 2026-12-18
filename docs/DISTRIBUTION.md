@@ -4,13 +4,13 @@
 
 Include all current app features in every test and release download unless Julian explicitly requests an exclusion. The public prereleases below are historical.
 
-The website uses the private, signed ZIP in `releases/1.1.0-preview.4/`. Apple has not notarized this build. For a new build, verify its signatures, architectures and bundled resources, then update `prototypes/website-studies/release.js` with the version, build and verified SHA-256. Keep the ZIP, `SourceRevision.txt` and `SHA256SUMS.txt` together in the ignored release folder.
+The website uses the private, signed ZIP in `releases/1.1.0-preview.5/`. Apple has not notarized this build. For a new build, verify its signatures, architectures and bundled resources, then update `prototypes/website-studies/release.js` with the version, build and verified SHA-256. Keep the ZIP, `SourceRevision.txt` and `SHA256SUMS.txt` together in the ignored release folder.
 
 Run `node prototypes/website-studies/build.mjs` from the repository root. The build verifies the source revision, package checksum and app version before it copies the ZIP into `.build/FITWebsite/` for local and LAN testing. Server Control excludes ZIPs from remote previews. Test both download links against the release checksum.
 
 ## Current source and existing downloads
 
-The current source is version 1.1, build 9. When macOS denies access to a route or PNG destination, the app and Quick Look show recovery steps and offer a retry. The build includes a Quick Look settings shortcut to the welcome window, the FIT Preview menu, and Settings. It includes 9:16 PNG export for Stories, Retina route thumbnails, the interactive chart, both Quick Look extensions, Relief, TCX and KML support, and Terrain with shaded relief and optional satellite imagery. The November 1 development source was version 1.0, build 2.
+The current source is version 1.1, build 10. Finder rounds the corners of each route thumbnail after FIT Preview fills the entire background. When macOS denies access to a route or PNG destination, the app and Quick Look show recovery steps and offer a retry. The build includes a Quick Look settings shortcut to the welcome window, the FIT Preview menu, and Settings. It includes 9:16 PNG export for Stories, Retina route thumbnails, the interactive chart, both Quick Look extensions, Relief, TCX and KML support, and Terrain with shaded relief and optional satellite imagery. The November 1 development source was version 1.0, build 2.
 
 The newest published prerelease checked on November 1 is [`v1.0.0-preview.2`](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.0.0-preview.2), published October 25 from `e15e726be2be0273481e52719af31b5788b2b5f6`. It adds GPX support to the original FIT implementation. The earlier `v1.0.0-preview.1` uses the FIT-only source. Their DMGs are Developer ID-signed and not notarized. Each release provides `SourceRevision.txt` and `SHA256SUMS.txt` for its exact package. A local rebuild does not replace those downloads.
 
