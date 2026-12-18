@@ -99,7 +99,7 @@ export function setupEditor(product, style, originals, refresh) {
   byId('restore').onclick = () => { update(null); effective() }
   byId('done').onclick = close
   document.addEventListener('keydown', event => {
-    if (!panel.hidden && event.key === 'Escape' && !byId('viewer').open) close()
+    if (!panel.hidden && event.key === 'Escape') close()
   })
   byId('copy').onclick = async () => {
     try { await navigator.clipboard.writeText(input.value); message('Copied.') }

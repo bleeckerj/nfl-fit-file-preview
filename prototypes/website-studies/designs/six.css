@@ -27,7 +27,7 @@
 [data-style=six] .eyebrow { display:none }
 [data-style=six] #product .tour { font:700 23px/1 var(--body); min-height:38px; color:#111; padding:0; text-decoration:underline; gap:.5em; background:white }
 [data-style=six] .lead { max-width:970px; margin:auto }
-[data-style=six] .lead button { outline:1px solid #aaa; box-shadow:0 10px 24px #0002 }
+[data-style=six] .lead img { outline:1px solid #aaa; box-shadow:0 10px 24px #0002 }
 [data-style=six] #product .directory { border-width:1px; font:700 20px/1 var(--body) }
 [data-style=six] .folio,[data-style=six] .directory b { font:700 16px/1 var(--body); letter-spacing:.015em }
 [data-style=six] #product .choices button { font:700 20px/1 var(--body); border-radius:5px }

@@ -1,9 +1,9 @@
-.switcher,#editor,.viewer-bar {
+.switcher,#editor {
   font:550 13px/1.2 var(--sans); background:#171717; color:white;
   display:flex; gap:6px; align-items:center;
 }
 .switcher { position:sticky; top:0; z-index:10; height:var(--toolbar); padding:5px 1vw }
-.switcher :is(a,button,select), #editor :is(button,select), .viewer-bar :is(button,a) {
+.switcher :is(a,button,select), #editor :is(button,select) {
   display:flex; align-items:center; justify-content:center;
   border-radius:4px; height:34px; min-width:34px; padding:0 10px;
   background:#343434; color:white; text-decoration:none;
@@ -12,8 +12,8 @@
 #studies,.jump { display:flex; align-items:center; gap:5px }
 #studies a::before { content:attr(data-number); opacity:.72; padding-right:6px; font:11px var(--mono) }
 #studies a[aria-current],#edit[aria-expanded=true],#editor #done { background:white; color:#111 }
-#studies a:hover,.switcher button:hover,#editor button:hover,.viewer-bar button:hover { box-shadow:inset 0 0 0 2px #999 }
-#previous,#next,.viewer-bar :is(#back,#forward) { font-size:19px; padding:0 }
+#studies a:hover,.switcher button:hover,#editor button:hover button:hover { box-shadow:inset 0 0 0 2px #999 }
+#previous,#next :is(#back,#forward) { font-size:19px; padding:0 }
 #design { display:none }
 .jump { margin-left:auto; white-space:nowrap; min-width:0 }
 #jump { width:clamp(100px,17vw,260px) }
@@ -35,19 +35,6 @@
 .editing .selected { outline:3px solid #146dff; background:#e0efff; color:#111; text-shadow:none }
 :root:has(.editing) { scroll-padding-bottom:var(--editor-height) }
 
-:root:has(#viewer[open]) { overflow:hidden }
-#viewer {
-  margin:auto; width:98vw; max-width:none; height:97dvh; max-height:none;
-  border:0; padding:0; color:white; background:#171717;
-}
-#viewer::backdrop { background:#000e }
-#viewer[open] { display:grid; grid-template-rows:auto minmax(0,1fr) }
-.viewer-bar { padding:8px }
-#position { font:12px var(--mono); margin-right:auto }
-#viewer figure { display:grid; min-height:0; grid-template-rows:minmax(0,1fr) auto }
-#photo { min-height:0 }
-#photo img { display:block; width:100%; height:100%; object-fit:contain }
-#viewer figcaption { padding:0 12px 12px; max-height:20vh; overflow:auto; text-align:center; overflow-wrap:anywhere }
 @media(max-width:1000px) {
   #studies { display:none }
   #design { display:block; width:clamp(116px,30vw,245px) }
@@ -56,7 +43,7 @@
 @media(max-width:660px) {
   .jump span { display:none }
   .switcher { gap:4px; padding:5px 4px }
-  .switcher :is(select,button), #editor :is(select,button),.viewer-bar :is(button,a) { padding-inline:5px; font-size:12px }
+  .switcher :is(select,button), #editor :is(select,button) { padding-inline:5px; font-size:12px }
   .jump { flex:1 }
   #jump { width:100%; min-width:0 }
   #editor { padding:8px }

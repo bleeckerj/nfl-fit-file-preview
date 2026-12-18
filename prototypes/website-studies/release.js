@@ -9,3 +9,4 @@ export const version = release.version + '.0-preview.' + release.preview
 export const file = 'FIT-Preview-' + version + '-universal.zip'
 export const title = 'FIT Preview ' + release.version + ' Preview ' + release.preview + ' · Build ' + release.build
 export const download = './FIT-Preview-for-Mac.zip'
+export const publicDownload = 'https://github.com/bleeckerj/nfl-fit-file-preview/releases/download/v' + version + '/' + file

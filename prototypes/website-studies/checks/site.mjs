@@ -8,6 +8,8 @@ import { createRequire } from 'node:module'
 import { file, download, title, version } from '../release.js'
 import { verifyChecksum } from '../package.mjs'
 import { ids } from '../editions.js'
+import { solar } from '../solar.js'
+import { productMarkup } from '../product.js'
 import { sections } from '../content.js'
 import { photos } from '../media.js'
 import { createDraft } from '../drafts.js'
@@ -40,16 +42,34 @@ function mount(url) {
   const win = dom.window
   win.HTMLElement.prototype.scrollIntoView = win.scrollTo = () => {}
   win.ResizeObserver = class { observe() {} }
-  win.HTMLDialogElement.prototype.showModal = function () { this.open = true }
-  win.HTMLDialogElement.prototype.close = function () { this.open = false }
   win.eval(script)
   return dom
 }
 
+function checkTips(doc) {
+  for (const selector of ['.cover .tip','#setup .tip','footer a[href*="ko-fi.com"]']) {
+    const tip = doc.querySelector(selector)
+    assert.equal(tip.href,'https://ko-fi.com/nearfuturelaboratory')
+    assert.match(tip.textContent,/Leave a tip on Ko-fi/)
+  }
+}
+
+const publicPage = JSDOM.fragment(productMarkup(solar))
+checkTips(publicPage)
+for (const a of publicPage.querySelectorAll('a[href^="#"]')) assert(publicPage.getElementById(a.hash.slice(1)))
+assert.equal(publicPage.querySelectorAll('dialog,button img,a img,[data-field],[download]').length,0)
+assert.equal(publicPage.querySelectorAll('.tour').length,2)
+for (const a of publicPage.querySelectorAll('.tour')) assert.equal(a.href,
+  'https://github.com/bleeckerj/nfl-fit-file-preview/releases/download/v'+version+'/'+file)
+
 for (const id of ids) {
   const hosted = mount('https://preview.example.org/#'+id)
   assert.equal(hosted.window.document.querySelectorAll('a[download]').length,0)
-  assert.match(hosted.window.document.querySelector('.panel-title').textContent,/LAN preview/)
+  checkTips(hosted.window.document)
+  for (const selector of ['.cover .tour','#setup .tour']) {
+    assert.equal(hosted.window.document.querySelector(selector).href,
+      'https://github.com/bleeckerj/nfl-fit-file-preview/releases/download/v'+version+'/'+file)
+  }
   await check(id+' remote', hosted.serialize())
   hosted.window.close()
   const dom = mount('http://localhost/#'+id)
@@ -58,6 +78,7 @@ for (const id of ids) {
   const get = selector => doc.querySelector(selector)
   const all = selector => [...doc.querySelectorAll(selector)]
   assert.equal(doc.body.dataset.style,id)
+  checkTips(doc)
   assert.equal(all('h1').length,1)
   assert.equal(all('a[download]').length,2)
   for (const anchor of all('a[download]')) {
@@ -83,16 +104,11 @@ for (const id of ids) {
     assert.equal(figure.querySelector('[data-caption]:not([hidden])').dataset.caption,key)
   }
 
-  get('.lead button').click()
-  assert(get('#viewer').open)
-  const seen = new Set()
-  for (let i=0;i<Object.keys(photos).length;i++) {
-    seen.add(get('#photo img').src)
-    get('#forward').click()
+  assert.equal(all('dialog, button img, a img, [aria-haspopup="dialog"]').length,0)
+  for (const [id,url] of [['fargo','https://fargofile.com/'],['video','https://overlandtraces.com/']]) {
+    for (const link of ['h3 a','.product-link']) assert.equal(get('#'+id+' '+link).href,url)
   }
-  assert.equal(seen.size,Object.keys(photos).length)
-  get('#close').click()
-  assert(!get('#viewer').open)
+  assert(get('#video a[href="https://overlandtraces.com/samples#explore"]'))
   get('#edit').click()
   function choose(key) {
     get('#field').value = key
@@ -111,6 +127,9 @@ for (const id of ids) {
   assert.equal(get('h1').textContent,headline)
   get('#done').click()
   assert(get('#editor').hidden)
+  get('#edit').click()
+  doc.dispatchEvent(new win.KeyboardEvent('keydown',{key:'Escape'}))
+  assert(get('#editor').hidden)
   win.close()
 }
 // Exercise the draft fallback when the browser blocks access to storage.
@@ -126,4 +145,4 @@ assert.equal(draft.read('six','title'),'Specific')
 assert.throws(()=>draft.replace(saved.replace('all:title','all:bad')))
 assert.equal(draft.serialize(),saved)
 await writeFile(new URL('SiteChecks/text.txt',base),[...prose].join('\n\n'))
-console.log('Passed section links, galleries, full-screen viewer, editor and JSON checks.')
+console.log('Passed section links, inline screenshots, product links, editor and JSON checks.')

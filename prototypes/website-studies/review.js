@@ -1,6 +1,6 @@
 import { editions, ids, defaultDesign } from './editions.js'
 import { sections } from './content.js'
-import { renderProduct } from './product.js'
+import { productMarkup } from './product.js'
 import { attachGalleries } from './gallery.js'
 import { setupEditor } from './editor.js'
 
@@ -41,7 +41,10 @@ function render() {
     current = design.value = document.body.dataset.style = id
     document.title = 'FIT Preview for Mac · ' + editions[id].name
     links.forEach((a,i) => i === ids.indexOf(id) ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'))
-    defaults = renderProduct(product,id)
+    // Remote previews omit the ZIP. Use the same release on GitHub there.
+    const local = location.protocol === 'http:' && /^(?:localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname)
+    defaults = new Map()
+    product.innerHTML = productMarkup(editions[id], {prefix:id+'/',local,originals:defaults})
     jump.replaceChildren(...[...product.querySelectorAll('[data-place]')].map(el => new Option(sections[el.id],el.id)))
     product.querySelectorAll('details').forEach((el,i)=> { el.open = expanded[i] || false })
     editor ??= setupEditor(product,()=>current,()=>defaults,labels)

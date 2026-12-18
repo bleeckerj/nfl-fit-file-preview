@@ -1,28 +1,29 @@
-import { title, file, download } from './release.js'
-import { editions } from './editions.js'
+import { title, file, download, publicDownload } from './release.js'
 import { sections, stories, setup, questions } from './content.js'
 import { photos, delivery } from './media.js'
 
 function screen(key, priority = false, labeled = false) {
   const item = photos[key]
-  return `<button type="button" class="enlarge" aria-haspopup="dialog" aria-label="Enlarge ${item.caption}" data-image="${key}">
-    ${labeled ? '<span>'+item.label+'</span>' : ''}<img width="${item.width}" height="${item.height}" src="${delivery(item.id)}" alt="${item.alt}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'}>
-  </button>`
+  const image = `<img width="${item.width}" height="${item.height}" src="${delivery(item.id)}" alt="${item.alt}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'}>`
+  return labeled ? `<div class="chart"><span>${item.label}</span>${image}</div>` : image
 }
 
-export function renderProduct(product, style) {
-  const edition = editions[style]
-  // Server Control copies HTML and its display assets. Installers stay on the test network.
-  const local = location.protocol === 'http:' && /^(?:localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname)
-  const getApp = cls => `<a class="${cls}" href="${download}" download="${file}">Download for Mac <span aria-hidden="true">↓</span></a>`
+// The public page uses ordinary fragment links and the notarized GitHub download.
+export function productMarkup(edition, { prefix = '', local = false, originals = null } = {}) {
+  const getApp = `<a class="tour" href="${local ? download : publicDownload}"${local ? ' download="'+file+'"' : ''}>Download for Mac <span aria-hidden="true">↓</span></a>`
+  const fargo = 'https://fargofile.com/'
+  const traces = 'https://overlandtraces.com/'
+  const koFi = 'https://ko-fi.com/nearfuturelaboratory'
+  const tipLabel = 'Leave a tip on Ko-fi ↗'
+  const tip = `<a class="tip" href="${koFi}">${tipLabel}</a>`
   const releaseNote = 'Prerelease · macOS 15 or later'
-  const originals = new Map()
   // All markup here comes from the local catalog. Edits are applied only as text.
   function copy(key, label, text, tag = 'p', cls = '') {
-    originals.set(key, text)
-    return `<${tag} class="${cls}" data-field="${key}" data-label="${label}">${text}</${tag}>`
+    if (originals) originals.set(key, text)
+    const fields = originals ? ` data-field="${key}" data-label="${label}"` : ''
+    return `<${tag} class="${cls}"${fields}>${text}</${tag}>`
   }
-  const link = (place, title, cls='') => `<a href="#${style}/${place}" class="${cls}">${title}</a>`
+  const link = (place, title, cls='') => `<a href="#${prefix}${place}" class="${cls}">${title}</a>`
   const nav = (place, label) => link(place,copy('nav.'+place,'Navigation · '+label,label,'span'))
   const shot = (id, keys) => {
     const choices = keys.length > 1 ? `<div class="choices" role="group" aria-label="${sections[id]}">
@@ -32,7 +33,7 @@ export function renderProduct(product, style) {
       <summary>Compare all three charts</summary>
       <div class="charts">${['plot0','plot1','plot2'].map(key => screen(key, false, true)).join('')}</div>
     </details>` : ''
-    return `<figure class="gallery" data-series="${id}" data-keys="${keys.join(' ')}">
+    return `<figure class="gallery" data-series="${id}">
       ${choices}<div class="screen">${screen(keys[0])}</div>
       ${comparison}<figcaption>${captions}</figcaption></figure>`
   }
@@ -53,7 +54,7 @@ export function renderProduct(product, style) {
   }
   const guides = setup.map(([title, body],i) => `<li>${copy('step.'+i+'.title','Step '+(i+1)+' · Heading',title,'h3')}${copy('step.'+i+'.body','Step '+(i+1),body)}</li>`).join('')
   const qa = questions.map(([q,a],i) => `<details><summary>${copy('q.'+i,'Question '+(i+1),q,'span')}</summary>${copy('a.'+i,'Answer '+(i+1),a)}</details>`).join('')
-  product.innerHTML = `
+  return `
     <header id="top" data-place="top">
       <nav class="product-nav" aria-label="FIT Preview">
         ${link('top','FIT Preview <span>for Mac</span>','home')}
@@ -68,10 +69,11 @@ export function renderProduct(product, style) {
           ${copy('cover.intro','Opening text',edition.intro,'p','intro')}
           ${copy('cover.formats','File formats','Explore FIT, GPX, TCX and KML files on your Mac.','p','formats')}
           <div class="actions">
-            ${local ? getApp('tour') : ''}
-            ${link(first,copy('cover.action','Tour button','Explore FIT Preview','span')+' <span aria-hidden="true">↓</span>',local ? 'explore' : 'tour')}
+            ${getApp}
+            ${link(first,copy('cover.action','Tour button','Explore FIT Preview','span')+' <span aria-hidden="true">↓</span>','explore')}
           </div>
-          <p class="release">${releaseNote}<br>${local ? title : link('setup','Get the test build on your Mac')}</p>
+          ${tip}
+          <p class="release">${releaseNote}<br>${title}</p>
         </div>
         <figure class="lead">${screen(edition.cover,true)}</figure>
       </section>
@@ -83,7 +85,8 @@ export function renderProduct(product, style) {
         <div class="panel-title">
           ${copy('setup.title','Setup heading','Getting started','h2')}
           <p>${title}<br>${releaseNote}<br>Apple silicon and Intel</p>
-          ${local ? getApp('tour') : '<p>Open the local or LAN preview on your Mac and choose Download for Mac. The private web preview can’t host the ZIP.</p>'}
+          ${getApp}
+          ${tip}
           <p>Julian Bleecker signed this build with Developer ID. Apple notarized it.</p>
         </div>
         <div class="instructions"><ol>${guides}</ol>${qa}</div>
@@ -99,19 +102,21 @@ export function renderProduct(product, style) {
         ${copy('products.title','Other products heading','Other products from Near Future Laboratory','h2')}
         <article class="row" id="fargo" data-place="fargo">
           <div class="words">
-            <h3>FargoFile</h3>
+            <h3><a href="${fargo}">FargoFile</a></h3>
             ${copy('fargo.body','FargoFile introduction','A Mac file manager that lets you work with several folders in one window. Give each pane its own view and save the arrangement as a workspace.')}
+            <a class="product-link" href="${fargo}">Visit FargoFile ↗</a>
             <details id="more-fargo">
-              <summary>${copy('fargo.action','FargoFile details link','More about FargoFile','span')}</summary>
+              <summary>${copy('fargo.action','FargoFile details link','Using FargoFile with FIT Preview','span')}</summary>
               ${copy('fargo.more','FargoFile details','Keep a folder of rides beside your exported maps. With FIT Preview installed, select a FIT file in Gallery to see the route and elevation profile. Press Space for Quick Look or choose Open with FIT Preview.')}
             </details>
           </div>
           ${shot('fargo',['workspace','panes'])}
         </article>
         <article class="row" id="video" data-place="video">
-          <div class="words"><h3>Overland Traces</h3>
+          <div class="words"><h3><a href="${traces}">Overland Traces</a></h3>
             ${copy('video.body','Overland Traces introduction','Turn a ride into a movie. Open a FIT, GPX or TCX file with GPS positions and timestamps in Overland Traces Studio. Choose a map and a camera angle, then download the video.')}
             ${copy('video.note','Overland Traces subscription','Overland Traces is a separate subscription.')}
+            <a class="product-link" href="${traces}">Visit Overland Traces ↗</a>
             <a href="https://overlandtraces.com/samples#explore">${copy('video.action','Overland Traces link','Try a sample ride ↗','span')}</a>
           </div>
           <video controls playsinline muted preload="metadata" width="1920" height="1080"
@@ -124,9 +129,8 @@ export function renderProduct(product, style) {
     </main>
     <footer>
       <a href="https://nearfuturelaboratory.com/">Near Future Laboratory</a>
-      <a href="https://ko-fi.com/nearfuturelaboratory">${copy('tip','Ko-fi link','Leave a tip on Ko-fi ↗','span')}</a>
+      <a href="${koFi}">${copy('tip','Ko-fi link',tipLabel,'span')}</a>
       <a href="https://github.com/bleeckerj/nfl-fit-file-preview/issues">Report an issue ↗</a>
       ${link('top','Back to top ↑')}
     </footer>`
-  return originals
 }
