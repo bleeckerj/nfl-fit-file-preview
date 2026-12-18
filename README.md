@@ -4,9 +4,11 @@ FIT Preview shows FIT, GPX, TCX and KML routes in Finder on Apple silicon and In
 
 ## Test the current version
 
-The [private test website](prototypes/website-studies/index.html) uses the full 1.1 Preview 5 build 10 ZIP. The package is signed with Developer ID and has not been notarized by Apple. See [download checks](docs/DISTRIBUTION.md#current-downloads) or [build from source](#build-from-source).
+[Download FIT Preview 1.1 Preview 6 for Mac](https://github.com/bleeckerj/nfl-fit-file-preview/releases/download/v1.1.0-preview.6/FIT-Preview-1.1.0-preview.6-universal.zip) · [Release notes and checksum](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.1.0-preview.6)
 
-1. Choose **Download for Mac** in the local or LAN preview. Double-click the ZIP and drag **FIT Preview** into **Applications**.
+Build 11 runs on Apple silicon and Intel Macs with macOS 15 or later. Julian Bleecker signed the app with Developer ID. Apple notarized it.
+
+1. Double-click the ZIP and drag **FIT Preview** into **Applications**.
 2. Open FIT Preview and click **Open Quick Look Settings**. Enable **FIT Route Preview** and **FIT Route Thumbnails**. You can quit the app. Leave it in Applications.
 3. In Finder, select a FIT, GPX, TCX or KML file and press **Space**. Press **Space** again to close the preview.
 
@@ -24,7 +26,7 @@ If Finder shows a generic icon, open **System Settings → General → Login Ite
   <img alt="Platform: macOS 15 or later" src="https://img.shields.io/badge/macOS-15%2B-1263ff?style=flat-square" />
   <img alt="Native AppKit and MapKit interface" src="https://img.shields.io/badge/native-AppKit%20%2B%20MapKit-081b41?style=flat-square" />
   <img alt="FIT and GPX decoded locally" src="https://img.shields.io/badge/FIT%20%2B%20GPX-decoded%20locally-00895c?style=flat-square" />
-  <img alt="Release status: development build" src="https://img.shields.io/badge/status-development%20build-ff675c?style=flat-square" />
+  <img alt="Notarized prerelease" src="https://img.shields.io/badge/status-notarized%20prerelease-ff675c?style=flat-square" />
 </p>
 
 FIT Preview reads route files on your Mac and opens them on Apple Maps in Quick Look. Tilt and rotate the map or switch to Terrain for a 3D model of the ground around a route. Finder can also show offline route thumbnails. [Map and terrain setup](docs/MAPLIBRE.md)
@@ -251,11 +253,7 @@ Imagery failures leave locally decoded statistics available. Use **Fit Route** t
 
 The signed Debug and Release builds use Developer ID profiles for shared Keychain access. The app, both extensions and the map helper are sandboxed. No build copies the local token into the bundle. The [distribution guide](docs/DISTRIBUTION.md) describes immutable source snapshots, Node dependency preparation, all four signed components, packaging, and checksums.
 
-A notarized release still needs:
-
-- Developer ID and hardened-runtime verification of every executable, including the embedded XPC helper.
-- Notarization and a stapled approval ticket.
-- Clean-install and Finder checks on another Mac, including supported macOS versions and any advertised CPU architectures.
+For Preview 6, all four components passed Developer ID and hardened runtime checks. The app extracted from the public ZIP passed ticket validation and Gatekeeper assessment. Clean installation and Finder behavior on a second Mac remain unverified.
 
 
 ## Project configuration and dependencies

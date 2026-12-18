@@ -15,7 +15,7 @@ export function renderProduct(product, style) {
   // Server Control copies HTML and its display assets. Installers stay on the test network.
   const local = location.protocol === 'http:' && /^(?:localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname)
   const getApp = cls => `<a class="${cls}" href="${download}" download="${file}">Download for Mac <span aria-hidden="true">↓</span></a>`
-  const releaseNote = 'Private beta · macOS 15 or later'
+  const releaseNote = 'Prerelease · macOS 15 or later'
   const originals = new Map()
   // All markup here comes from the local catalog. Edits are applied only as text.
   function copy(key, label, text, tag = 'p', cls = '') {
@@ -84,7 +84,7 @@ export function renderProduct(product, style) {
           ${copy('setup.title','Setup heading','Getting started','h2')}
           <p>${title}<br>${releaseNote}<br>Apple silicon and Intel</p>
           ${local ? getApp('tour') : '<p>Open the local or LAN preview on your Mac and choose Download for Mac. The private web preview can’t host the ZIP.</p>'}
-          <p>Julian Bleecker signed this build with Developer ID. Apple has not notarized it.</p>
+          <p>Julian Bleecker signed this build with Developer ID. Apple notarized it.</p>
         </div>
         <div class="instructions"><ol>${guides}</ol>${qa}</div>
       </section>

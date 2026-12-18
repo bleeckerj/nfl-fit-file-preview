@@ -2,17 +2,17 @@
 
 ## Current downloads
 
-Include all current app features in every test and release download unless Julian explicitly requests an exclusion. The public prereleases below are historical.
+Include all current app features in every test and release download unless Julian explicitly requests an exclusion. Preserve previous prereleases as history.
 
-The website uses the private, signed ZIP in `releases/1.1.0-preview.5/`. Apple has not notarized this build. For a new build, verify its signatures, architectures and bundled resources, then update `prototypes/website-studies/release.js` with the version, build and verified SHA-256. Keep the ZIP, `SourceRevision.txt` and `SHA256SUMS.txt` together in the ignored release folder.
+The [GitHub prerelease](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.1.0-preview.6) and the private test website use the same ZIP from `releases/1.1.0-preview.6/`. Apple notarized the app in this ZIP. For a new build, verify its signatures, architectures and bundled resources, then update `prototypes/website-studies/release.js` with the version, build and verified SHA-256. Keep the ZIP, `SourceRevision.txt` and `SHA256SUMS.txt` together in the ignored release folder.
 
 Run `node prototypes/website-studies/build.mjs` from the repository root. The build verifies the source revision, package checksum and app version before it copies the ZIP into `.build/FITWebsite/` for local and LAN testing. Server Control excludes ZIPs from remote previews. Test both download links against the release checksum.
 
 ## Current source and existing downloads
 
-The current source is version 1.1, build 10. Finder rounds the corners of each route thumbnail after FIT Preview fills the entire background. When macOS denies access to a route or PNG destination, the app and Quick Look show recovery steps and offer a retry. The build includes a Quick Look settings shortcut to the welcome window, the FIT Preview menu, and Settings. It includes 9:16 PNG export for Stories, Retina route thumbnails, the interactive chart, both Quick Look extensions, Relief, TCX and KML support, and Terrain with shaded relief and optional satellite imagery. The November 1 development source was version 1.0, build 2.
+The current source is version 1.1, build 11. Finder rounds the corners of each route thumbnail after FIT Preview fills the entire background. When macOS denies access to a route or PNG destination, the app and Quick Look show recovery steps and offer a retry. The build includes a Quick Look settings shortcut to the welcome window, the FIT Preview menu, and Settings. It includes 9:16 PNG export for Stories, Retina route thumbnails, the interactive chart, both Quick Look extensions, Relief, TCX and KML support, and Terrain with shaded relief and optional satellite imagery. The November 1 development source was version 1.0, build 2.
 
-The newest published prerelease checked on November 1 is [`v1.0.0-preview.2`](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.0.0-preview.2), published October 25 from `e15e726be2be0273481e52719af31b5788b2b5f6`. It adds GPX support to the original FIT implementation. The earlier `v1.0.0-preview.1` uses the FIT-only source. Their DMGs are Developer ID-signed and not notarized. Each release provides `SourceRevision.txt` and `SHA256SUMS.txt` for its exact package. A local rebuild does not replace those downloads.
+An earlier prerelease is [`v1.0.0-preview.2`](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.0.0-preview.2), published October 25 from `e15e726be2be0273481e52719af31b5788b2b5f6`. It adds GPX support to the original FIT implementation. The earlier `v1.0.0-preview.1` uses the FIT-only source. Their DMGs are Developer ID-signed and not notarized. Each release provides `SourceRevision.txt` and `SHA256SUMS.txt` for its exact package. A local rebuild does not replace those downloads.
 
 Apple Maps, Relief and Terrain work without a Mapbox token. Users can enable Blackbird and Satellite in FIT Preview Settings. Neither build configuration embeds a token.
 
@@ -56,24 +56,27 @@ The durable output folder is `releases/VERSION/`. It contains the DMG, installat
 
 ## Release checks
 
-The current app contains three signed components:
+The current app contains four signed components.
 
 | Component | Bundle location |
 | --- | --- |
 | Host app | `FIT Preview.app` |
 | Quick Look extension | `Contents/PlugIns/FITQuickLook.appex` |
+| Thumbnail extension | `Contents/PlugIns/FITThumbnails.appex` |
 | Map-resource helper | `Contents/PlugIns/FITQuickLook.appex/Contents/XPCServices/FITMapResources.xpc` |
 
 For the Release app, verify the complete signature and inspect every component's identity and runtime flags:
 
 ```sh
-distribution_app="$PWD/.build/DistributionDerivedData/Build/Products/Release/FIT Preview.app"
+distribution_app="$PWD/.build/Notarization/1.1.0-preview.6/notarized/FIT Preview.app"
 codesign --verify --deep --strict "$distribution_app"
 codesign -d --verbose=2 "$distribution_app"
 codesign -d --verbose=2 "$distribution_app/Contents/PlugIns/FITQuickLook.appex"
+codesign -d --verbose=2 "$distribution_app/Contents/PlugIns/FITThumbnails.appex"
 codesign -d --verbose=2 "$distribution_app/Contents/PlugIns/FITQuickLook.appex/Contents/XPCServices/FITMapResources.xpc"
 xcrun lipo -archs "$distribution_app/Contents/MacOS/FIT Preview"
 xcrun lipo -archs "$distribution_app/Contents/PlugIns/FITQuickLook.appex/Contents/MacOS/FITQuickLook"
+xcrun lipo -archs "$distribution_app/Contents/PlugIns/FITThumbnails.appex/Contents/MacOS/FITThumbnails"
 xcrun lipo -archs "$distribution_app/Contents/PlugIns/FITQuickLook.appex/Contents/XPCServices/FITMapResources.xpc/Contents/MacOS/FITMapResources"
 ```
 
@@ -81,11 +84,13 @@ The packager checks all four components for the intended Developer ID team, hard
 
 Inspect the mounted DMG and compare its app with the signed Release build. Complete a clean installation on another Mac, lower/uppercase FIT and GPX previews, update registration, map loading, and the [remaining visual checks](VERIFICATION.md#remaining-visual-acceptance). Intel runtime behavior, minimum-supported macOS runtime behavior, and independent clean-install behavior require separate results. Successful packaging and architecture inspection alone do not establish those results.
 
-The current Debug installation and its user confirmation are documented in [verification notes](VERIFICATION.md#current-status--november-1-2026).
+The [verification notes](VERIFICATION.md#current-status--november-1-2026) cover an earlier Debug installation.
 
 ## Notarization
 
-Developer ID signing and Apple notarization are separate steps. Use an explicitly selected, existing `notarytool` keychain profile to submit the DMG to Apple. Record Apple's submission ID and accepted result, staple the ticket to the DMG, and validate it before describing the download as notarized. Without that result, label the release as a development prerelease that is Developer ID-signed and not notarized.
+For the universal ZIP, use Xcode’s Developer ID export with automatic signing and the upload destination. After Apple finishes processing the archive, run `xcodebuild -exportNotarizedApp` on that archive. Verify the stapled ticket with `xcrun stapler validate` and check Gatekeeper with `spctl --assess --type execute --verbose=4`. Package the exported app with `ditto -c -k --sequesterRsrc --keepParent`. Repeat the checks on the app extracted from the ZIP and verify the downloaded file against `SHA256SUMS.txt`.
+
+For a DMG, use an explicitly selected, existing `notarytool` keychain profile to submit the DMG to Apple. Record Apple's submission ID and accepted result, staple the ticket to the DMG, and validate it before describing the download as notarized. Without that result, label the release as a development prerelease that is Developer ID-signed and not notarized.
 
 See [Apple's notarization documentation](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
 
