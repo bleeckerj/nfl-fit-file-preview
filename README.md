@@ -6,7 +6,7 @@ FIT Preview shows FIT, GPX, TCX and KML routes in Finder on Apple silicon and In
 
 [Download FIT Preview 1.1 Preview 6 for Mac](https://github.com/bleeckerj/nfl-fit-file-preview/releases/download/v1.1.0-preview.6/FIT-Preview-1.1.0-preview.6-universal.zip) · [Release notes and checksum](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.1.0-preview.6)
 
-Build 11 runs on Apple silicon and Intel Macs with macOS 15 or later. Julian Bleecker signed the app with Developer ID. Apple notarized it.
+Build 11 runs on Apple silicon and Intel Macs with macOS 15 or later. I signed the app with a Developer ID certificate. Apple notarized it.
 
 1. Double-click the ZIP and drag **FIT Preview** into **Applications**.
 2. Open FIT Preview and click **Open Quick Look Settings**. Enable **FIT Route Preview** and **FIT Route Thumbnails**. You can quit the app. Leave it in Applications.

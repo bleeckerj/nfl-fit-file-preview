@@ -56,6 +56,12 @@ function checkTips(doc) {
 
 const publicPage = JSDOM.fragment(productMarkup(solar))
 checkTips(publicPage)
+assert.doesNotMatch(publicPage.textContent, /Julian Bleecker/i)
+assert.doesNotMatch(publicPage.querySelector('#setup').textContent, /Developer ID|Apple notarized/i)
+assert.match(publicPage.querySelector('#origin').textContent, /I created FIT Preview/)
+const steps = publicPage.querySelectorAll('#setup ol > li')
+assert.equal(steps.length, 3)
+for (const step of steps) assert.ok(step.textContent.trim())
 for (const a of publicPage.querySelectorAll('a[href^="#"]')) assert(publicPage.getElementById(a.hash.slice(1)))
 assert.equal(publicPage.querySelectorAll('dialog,button img,a img,[data-field],[download]').length,0)
 assert.equal(publicPage.querySelectorAll('.tour').length,2)
