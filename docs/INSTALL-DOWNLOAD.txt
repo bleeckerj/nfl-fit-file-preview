@@ -13,7 +13,7 @@ SourceRevision.txt identifies the source included in this download.
 
 If Finder displays a generic icon, choose FIT Preview > Quick Look Settings… and check both switches. You can also find Quick Look under System Settings > General > Login Items & Extensions.
 
-This app is signed with Julian Bleecker's Developer ID. The release notes state its notarization status. Apple's information about opening downloaded apps is at:
+I signed the app with a Developer ID certificate. The release notes state its notarization status. Apple's information about opening downloaded apps is at:
 https://support.apple.com/guide/mac-help/mh40616/mac
 
 Files and Finder thumbnails are decoded locally. Apple Maps and Relief load map data over the network. Terrain loads Mapterhorn tiles when selected. Map requests identify the viewed geographic area.

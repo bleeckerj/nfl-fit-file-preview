@@ -87,14 +87,13 @@ export function productMarkup(edition, { prefix = '', local = false, originals =
           <p>${title}<br>${releaseNote}<br>Apple silicon and Intel</p>
           ${getApp}
           ${tip}
-          <p>Julian Bleecker signed this build with Developer ID. Apple notarized it.</p>
         </div>
         <div class="instructions"><ol>${guides}</ol>${qa}</div>
       </section>
       <section class="origin panel" id="origin" data-place="origin">
         ${copy('origin.title','OMATA heading','How it started','h2')}
         <div>
-          ${copy('origin.body','OMATA story','Julian Bleecker built FIT Preview while working on OMATA. He needed a quick way to see the route inside a ride file.')}
+          ${copy('origin.body','OMATA story','I created FIT Preview while working on OMATA. I needed a quick way to see the route inside a ride file.')}
           <a href="https://nearfuturelaboratory.com/projects/2026/10/fit-preview/">Read the OMATA story ↗</a>
         </div>
       </section>
