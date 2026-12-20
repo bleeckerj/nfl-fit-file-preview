@@ -4,11 +4,11 @@ FIT Preview shows FIT, GPX, TCX and KML routes in Finder on Apple silicon and In
 
 ## Test the current version
 
-[Download FIT Preview 1.1 Preview 6 for Mac](https://github.com/bleeckerj/nfl-fit-file-preview/releases/download/v1.1.0-preview.6/FIT-Preview-1.1.0-preview.6-universal.zip) · [Release notes and checksum](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.1.0-preview.6)
+[Download FIT Preview 1.1 Preview 7 for Mac](https://github.com/bleeckerj/nfl-fit-file-preview/releases/download/v1.1.0-preview.7/FIT-Preview-1.1.0-preview.7-universal.dmg) · [Release notes and checksum](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.1.0-preview.7)
 
-Build 11 runs on Apple silicon and Intel Macs with macOS 15 or later. I signed the app with a Developer ID certificate. Apple notarized it.
+Build 12 runs on Apple silicon and Intel Macs with macOS 15 or later. I signed the app and disk image with a Developer ID certificate. Apple notarized both.
 
-1. Double-click the ZIP and drag **FIT Preview** into **Applications**.
+1. Open the DMG and drag **FIT Preview** into **Applications**.
 2. Open FIT Preview and click **Open Quick Look Settings**. Enable **FIT Route Preview** and **FIT Route Thumbnails**. You can quit the app. Leave it in Applications.
 3. In Finder, select a FIT, GPX, TCX or KML file and press **Space**. Press **Space** again to close the preview.
 
@@ -253,7 +253,7 @@ Imagery failures leave locally decoded statistics available. Use **Fit Route** t
 
 The signed Debug and Release builds use Developer ID profiles for shared Keychain access. The app, both extensions and the map helper are sandboxed. No build copies the local token into the bundle. The [distribution guide](docs/DISTRIBUTION.md) describes immutable source snapshots, Node dependency preparation, all four signed components, packaging, and checksums.
 
-For Preview 6, all four components passed Developer ID and hardened runtime checks. The app extracted from the public ZIP passed ticket validation and Gatekeeper assessment. Clean installation and Finder behavior on a second Mac remain unverified.
+For Preview 7, all four components passed Developer ID and hardened runtime checks. The public DMG and the app inside passed ticket validation and Gatekeeper assessment. Clean installation and Finder behavior on a second Mac remain unverified.
 
 
 ## Project configuration and dependencies

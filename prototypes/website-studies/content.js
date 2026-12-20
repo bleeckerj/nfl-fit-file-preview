@@ -52,7 +52,7 @@ export const stories = {
 }
 
 export const setup = [
-  ['Install FIT Preview', 'Double-click the ZIP, drag FIT Preview into Applications and open it once. Leave it in Applications.'],
+  ['Install FIT Preview', 'Open the DMG and drag FIT Preview into Applications. Open FIT Preview from Applications.'],
   ['Turn on both extensions', 'Click Open Quick Look Settings. Turn on FIT Route Preview for the spacebar and FIT Route Thumbnails for file icons. Click Done. You can quit FIT Preview.'],
   ['Try a file', 'In Finder, select a route and press Space. If you see a list of extensions during setup, click the info button beside Quick Look or FIT Preview.']
 ]
