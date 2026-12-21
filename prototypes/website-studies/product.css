@@ -28,6 +28,8 @@ button { text-align:inherit }
 #product img { display:block; width:100%; height:auto; object-fit:contain }
 .trace-video { display:block; width:100%; height:auto; aspect-ratio:4 / 5; border:0; background:black }
 @media (min-width:801px) {
+  #video.row { align-items:start }
+  #video h3 { text-box:trim-start cap alphabetic }
   .trace-video { max-width:68svh; justify-self:end }
 }
 .product-nav,footer {

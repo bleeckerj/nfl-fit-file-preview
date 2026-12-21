@@ -49,6 +49,11 @@ function measure(previous) {
     near(rect(story.querySelector('.words > p:not(.folio)')).left,nav.left,story.id+' text')
     if (story.id === 'video') {
       near(media.height,media.width*5/4,'Overland Traces frame')
+      const heading = rect(story.querySelector('h3'))
+      if (phone) {
+        near(heading.left,media.left,'Overland Traces heading left')
+        if (heading.bottom > media.top) errors.push('Overland Traces heading overlaps video')
+      } else near(heading.top,media.top,'Overland Traces heading top')
       if (media.width < 1) errors.push('Missing video')
     }
     near(media.right,width-nav.left,story.id+' right')
