@@ -5,6 +5,17 @@ import XCTest
 final class SettingsLayoutTests: XCTestCase {
     private var fieldsByWidth: [CGFloat: NSRect] = [:]
 
+    func testMapboxTokenGuideFitsNarrowSettingsWindow() throws {
+        for replacing in [false, true] {
+            let host = NSHostingView(rootView: MapboxTokenGuide(replacing: replacing))
+            host.setFrameSize(host.fittingSize)
+            XCTAssertLessThan(host.bounds.width, 460)
+            XCTAssertLessThan(host.bounds.height, 525)
+            host.layoutSubtreeIfNeeded()
+            try capture(host, name: replacing ? "token-replace" : "token-save")
+        }
+    }
+
     func testSettingsWidthsAndMessages() throws {
         for width: CGFloat in [460, 530] {
             let vault = TestMapboxVault()

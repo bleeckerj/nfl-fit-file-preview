@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var model: MapboxSettingsModel
     @State private var confirmRemoval = false
+    @State private var showingTokenGuide = false
     private var status: MapboxStatus { model.store.status }
 
     var body: some View {
@@ -11,7 +12,14 @@ struct SettingsView: View {
                 Text("Mapbox").font(.title2.bold())
                 Text("Blackbird and Satellite use your Mapbox account for imagery. Usage counts toward your account’s limits. Apple Maps, Relief and basic Terrain work without a token.")
                     .fixedSize(horizontal: false, vertical: true)
-                Link("Get a Mapbox token ↗", destination: FITPreviewLinks.account)
+                HStack(spacing: 18) {
+                    Link("Mapbox Access Tokens ↗", destination: FITPreviewLinks.account)
+                    Button("How do I get a token?") { showingTokenGuide = true }
+                        .buttonStyle(.link)
+                }
+                .sheet(isPresented: $showingTokenGuide) {
+                    MapboxTokenGuide(replacing: status.lastVerified != nil)
+                }
                 HStack(spacing: 6) {
                     Image(systemName: status.check == .verified ? "checkmark.circle.fill" : "circle")
                         .foregroundStyle(status.check == .verified ? Color.green : Color.secondary)
@@ -57,7 +65,7 @@ struct SettingsView: View {
             Divider()
             VStack(alignment: .leading, spacing: 10) {
                 Text("Support FIT Preview").font(.title2.bold())
-                Text("FIT Preview by Julian Bleecker opens route files in Finder and saves maps as PNGs.")
+                Text("FIT Preview opens route files in Finder and saves maps as PNGs.")
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 18) {
                     TipLink()
