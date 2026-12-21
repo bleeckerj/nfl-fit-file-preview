@@ -85,6 +85,7 @@ figcaption { margin-top:14px; min-height:2.7em }
 details { width:100%; border-top:1px solid }
 summary { cursor:pointer; padding:15px 0; font-weight:650 }
 details p { padding-bottom:20px }
+.origin p + p { margin-top:1em }
 .origin a { display:inline-block; margin-top:18px }
 .products > h2 { padding:var(--space) var(--gutter) 0; border-top:2px solid; text-wrap:balance }
 .products h3 a { text-decoration:none }
