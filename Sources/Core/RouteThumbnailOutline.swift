@@ -39,7 +39,8 @@ struct RouteThumbnailOutline {
         guard let fitted = path.copy(using: &transform) else { return false }
         context.setLineCap(.round)
         context.setLineJoin(.round)
-        context.setLineWidth(max(1.5, side * 0.055))
+        // Keep nearby return legs distinct, with a one-point floor for small Finder icons.
+        context.setLineWidth(max(1, side * 0.009))
         context.setStrokeColor(red: 0.35, green: 0.88, blue: 0.93, alpha: 1)
         context.addPath(fitted)
         context.strokePath()

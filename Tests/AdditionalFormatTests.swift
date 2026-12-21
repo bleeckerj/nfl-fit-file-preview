@@ -35,6 +35,29 @@ final class AdditionalFormatTests: XCTestCase {
         }
     }
 
+    func testThumbnailSeparatesNearbyOutboundAndReturnLegs() throws {
+        // The two legs are about three points apart in a 128-point thumbnail.
+        let route = try GPXRouteDecoder.decode(data: Data("""
+            <gpx><trk><trkseg><trkpt lat="0" lon="0"/><trkpt lat="0" lon="0.1"/>
+            <trkpt lat="0.003" lon="0.1"/><trkpt lat="0.003" lon="0"/></trkseg></trk></gpx>
+            """.utf8), filename: "return.gpx", includesProfile: false)
+        let outline = try XCTUnwrap(RouteThumbnailOutline(segments: route.segments))
+        for scale in [1, 2] {
+            let size = 128 * scale
+            let context = try XCTUnwrap(CGContext(data: nil, width: size, height: size, bitsPerComponent: 8,
+                bytesPerRow: size * 4, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
+            XCTAssertTrue(outline.draw(in: context))
+            let pixels = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+            let middle = size / 2
+            let green = (0..<size).map { pixels[$0 * context.bytesPerRow + middle * 4 + 1] }
+            XCTAssertLessThan(green[middle], 60, "The gap should show the navy background.")
+            XCTAssertTrue(green[..<middle].contains { $0 > 150 })
+            XCTAssertTrue(green[middle...].contains { $0 > 150 })
+        }
+    }
+
     func testThumbnailDrawsRoutePixelsWithoutAProvider() throws {
         let summary = try GPXRouteDecoder.decode(data: Data("""
             <gpx><trk><trkseg><trkpt lat="34" lon="-118"/><trkpt lat="34.01" lon="-118.02"/>
