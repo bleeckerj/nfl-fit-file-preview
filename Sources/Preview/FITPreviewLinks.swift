@@ -1,6 +1,7 @@
 import SwiftUI
 
 enum FITPreviewLinks {
+    static let mapboxSignup = URL(string: "https://account.mapbox.com/auth/signup/")!
     static let account = URL(string: "https://console.mapbox.com/account/access-tokens/")!
     static let tokenHelp = URL(string: "https://docs.mapbox.com/accounts/guides/tokens/")!
     static let support = URL(string: "https://ko-fi.com/nearfuturelaboratory")!

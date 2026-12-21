@@ -10,10 +10,11 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Mapbox").font(.title2.bold())
-                Text("Blackbird and Satellite use your Mapbox account for imagery. Usage counts toward your account’s limits. Apple Maps, Relief and basic Terrain work without a token.")
+                Text("Get a free personal Mapbox key for Blackbird and Satellite. Usage limits apply. Apple Maps, Relief and basic Terrain work without a key.")
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 18) {
-                    Link("Mapbox Access Tokens ↗", destination: FITPreviewLinks.account)
+                    MapboxSignupLink()
+                    Link("Access tokens ↗", destination: FITPreviewLinks.account)
                     Button("How do I get a token?") { showingTokenGuide = true }
                         .buttonStyle(.link)
                 }

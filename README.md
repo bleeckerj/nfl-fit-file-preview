@@ -93,7 +93,7 @@ If there’s no switch for that location, choose **File → Open** in FIT Previe
 
 Open **FIT Preview → Settings…** (⌘,) or choose **Mapbox Settings…** from the Map or Terrain menu. If Finder blocks the shortcut, open FIT Preview from Applications. macOS System Settings controls whether Quick Look extensions are enabled.
 
-1. Click **How do I get a token?** for instructions, or open [Mapbox Access Tokens](https://console.mapbox.com/account/access-tokens/) and copy your default public token. It starts with `pk.` Imagery use counts toward your Mapbox limits.
+1. Click **How do I get a token?** for instructions. [Sign up for a free personal Mapbox key](https://account.mapbox.com/auth/signup/) or open [Access tokens](https://console.mapbox.com/account/access-tokens/) and copy your public token starting with `pk.` [Free usage limits apply](https://www.mapbox.com/pricing/).
 2. Paste the token in the masked field. **Test Connection** checks a fixed satellite tile without sending your route. Choose **Save** after the test succeeds.
 3. Look for **Mapbox verified** in either menu. You can quit FIT Preview and continue in Finder.
 4. To change the saved token, test a new one and choose **Replace**. A failed test leaves the previous token intact. **Remove** deletes the local copy. Revoke the token separately in your Mapbox account if needed.

@@ -5,6 +5,17 @@ import XCTest
 final class SettingsLayoutTests: XCTestCase {
     private var fieldsByWidth: [CGFloat: NSRect] = [:]
 
+    func testMapboxSignupOpensRegistration() throws {
+        var opened: URL?
+        let link = MapboxSignupLink().environment(\.openURL, OpenURLAction { url in
+            opened = url
+            return .handled
+        })
+        try click(link) { NSPoint(x: $0.midX, y: $0.midY) }
+        XCTAssertEqual(opened?.absoluteString, "https://account.mapbox.com/auth/signup/")
+        XCTAssertNotEqual(opened, FITPreviewLinks.account)
+    }
+
     func testMapboxTokenGuideFitsNarrowSettingsWindow() throws {
         for replacing in [false, true] {
             let host = NSHostingView(rootView: MapboxTokenGuide(replacing: replacing))
