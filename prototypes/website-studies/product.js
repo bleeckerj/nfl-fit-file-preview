@@ -134,11 +134,9 @@ export function productMarkup(edition, { prefix = '', local = false, originals =
             <a class="product-link" href="${traces}">Visit Overland Traces ↗</a>
             <a href="https://overlandtraces.com/samples#explore">${copy('video.action','Overland Traces link','Try a sample ride ↗','span')}</a>
           </div>
-          <video controls playsinline muted preload="metadata" width="1920" height="1080"
-            aria-label="Overland Traces ride across a topographic map"
-            src="https://overlandtraces.com/samples/cover-topographic-landscape.mp4?v=bf093af75534667b">
-            <a href="https://overlandtraces.com/samples">Watch sample rides</a>
-          </video>
+          <iframe class="trace-video" title="Pacific to the Left, Pacific to the Right — Overland Traces"
+            src="https://player.mux.com/isbSsT7IPWTnCmWFn201y8GLEDoroxJ00Hf01LbPZFNLRE?muted=true"
+            width="1080" height="1350" loading="lazy" allow="fullscreen; picture-in-picture" allowfullscreen></iframe>
         </article>
       </section>
     </main>

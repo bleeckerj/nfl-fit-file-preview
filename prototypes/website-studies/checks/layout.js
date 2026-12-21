@@ -45,8 +45,12 @@ function measure(previous) {
     if (tip.right > width+1 || button.right > width+1) errors.push(block.id+' overflow')
   })
   for (const story of find('.story, #fargo, #video')) {
-    const media = rect(story.querySelector('.gallery,video'))
+    const media = rect(story.querySelector('.gallery,.trace-video'))
     near(rect(story.querySelector('.words > p:not(.folio)')).left,nav.left,story.id+' text')
+    if (story.id === 'video') {
+      near(media.height,media.width*5/4,'Overland Traces frame')
+      if (media.width < 1) errors.push('Missing video')
+    }
     near(media.right,width-nav.left,story.id+' right')
     const visit = story.querySelector('.product-link')
     if (visit) near(rect(visit).left,nav.left,story.id+' link')

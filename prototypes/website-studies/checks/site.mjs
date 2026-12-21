@@ -136,6 +136,10 @@ for (const id of ids) {
     for (const link of ['h3 a','.product-link']) assert.equal(get('#'+id+' '+link).href,url)
   }
   assert(get('#video a[href="https://overlandtraces.com/samples#explore"]'))
+  const clip = get('#video iframe.trace-video')
+  assert.equal(clip.src,'https://player.mux.com/isbSsT7IPWTnCmWFn201y8GLEDoroxJ00Hf01LbPZFNLRE?muted=true')
+  assert.equal(clip.width/clip.height,4/5)
+  assert(clip.title.includes('Pacific to the Left'))
   get('#edit').click()
   function choose(key) {
     get('#field').value = key
