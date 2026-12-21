@@ -93,8 +93,9 @@ export function productMarkup(edition, { prefix = '', local = false, originals =
       <section class="origin panel" id="origin" data-place="origin">
         ${copy('origin.title','OMATA heading','How it started','h2')}
         <div>
-          ${copy('origin.body','OMATA story','I created FIT Preview while working on OMATA. I needed a quick way to see the route inside a ride file.')}
-          <a href="https://nearfuturelaboratory.com/projects/2026/10/fit-preview/">Read the OMATA story ↗</a>
+          ${copy('origin.body','OMATA story','When I was working on OMATA, I was creating compact FIT files that held the tracker data for a ride, a run, or whatever activity someone had been out doing. FIT is an industry-standard format for that kind of data. Having a way to quickly see what those files represented on a map was absolutely necessary.')}
+          ${copy('origin.preview','OMATA story · Quick Look','So I created FIT Preview, a macOS Quick Look extension that does just that.')}
+          <a href="https://nearfuturelaboratory.com/projects/2026/10/fit-preview/">Read the project notes ↗</a>
         </div>
       </section>
       <section class="products" id="products" data-place="products">

@@ -6,7 +6,7 @@ export const photos = {
     "width": 1760,
     "height": 432,
     "label": "Route thumbnails",
-    "caption": "Gravel Mob, Grind, the coastal ride and AVA Century.",
+    "caption": "Gravel Mob, Grind, the coastal ride and WildernessRoute.gpx.",
     "alt": "Four dark blue file thumbnails show the different shapes of four rides in bright cyan."
   },
   "coast": {
@@ -58,35 +58,35 @@ export const photos = {
     "alt": "A cyan loop circles Ojai on a three-dimensional terrain model above the distance, elapsed time, ascent and elevation profile."
   },
   "elevation": {
-    "id": "f7ddfcd5-7c96-4a4e-99fc-ddc9f153be00",
+    "id": "ecbdb34f-3a1f-437a-f5ae-df49560eaa00",
     "width": 1880,
     "height": 1400,
     "label": "Elevation",
-    "caption": "AVA Century at mile 47.2, with elevation below the map.",
-    "alt": "A marker on the AVA Century route east of San Jose matches the cursor on the elevation chart below the map."
+    "caption": "WildernessRoute.gpx at mile 47.2, with elevation below the map.",
+    "alt": "A marker on the route in WildernessRoute.gpx matches the cursor on the elevation chart below the map."
   },
   "power": {
-    "id": "0cdead8c-b84a-463f-cf79-ffe03e10af00",
+    "id": "30a085c5-35bd-4ef6-0ab8-628546db7e00",
     "width": 1880,
     "height": 1400,
     "label": "Power",
-    "caption": "AVA Century at mile 47.2, with power below the map.",
-    "alt": "A marker on the AVA Century route east of San Jose matches the cursor on the power chart below the map."
+    "caption": "WildernessRoute.gpx at mile 47.2, with power below the map.",
+    "alt": "A marker on the route in WildernessRoute.gpx matches the cursor on the power chart below the map."
   },
   "heart": {
-    "id": "5327ca1b-6e1e-4300-c72e-c0df4937b900",
+    "id": "ab0b724d-e929-4e06-7886-c6aa1404c500",
     "width": 1880,
     "height": 1400,
     "label": "Heart rate",
-    "caption": "AVA Century at mile 47.2, with heart rate below the map.",
-    "alt": "A marker on the AVA Century route east of San Jose matches the cursor on the heart rate chart below the map."
+    "caption": "WildernessRoute.gpx at mile 47.2, with heart rate below the map.",
+    "alt": "A marker on the route in WildernessRoute.gpx matches the cursor on the heart rate chart below the map."
   },
   "plot0": {
     "id": "4ae90758-76b7-46ec-93fc-812331f07100",
     "width": 1560,
     "height": 162,
     "label": "Elevation",
-    "caption": "AVA Century · Elevation over 105.5 miles.",
+    "caption": "WildernessRoute.gpx · Elevation over 105.5 miles.",
     "alt": "Blue elevation profile across 105.5 miles, with the highest summit in the first quarter."
   },
   "plot1": {
@@ -94,7 +94,7 @@ export const photos = {
     "width": 1560,
     "height": 162,
     "label": "Power",
-    "caption": "AVA Century · Power over 105.5 miles.",
+    "caption": "WildernessRoute.gpx · Power over 105.5 miles.",
     "alt": "Purple power trace across 105.5 miles with a short peak near the midpoint."
   },
   "plot2": {
@@ -102,7 +102,7 @@ export const photos = {
     "width": 1560,
     "height": 162,
     "label": "Heart rate",
-    "caption": "AVA Century · Heart rate over 105.5 miles.",
+    "caption": "WildernessRoute.gpx · Heart rate over 105.5 miles.",
     "alt": "Red heart rate trace across the same 105.5-mile ride."
   },
   "workspace": {
