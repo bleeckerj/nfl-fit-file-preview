@@ -16,6 +16,7 @@ export function productMarkup(edition, { prefix = '', local = false, originals =
   const koFi = 'https://ko-fi.com/nearfuturelaboratory'
   const tipLabel = 'Leave a tip on Ko-fi ↗'
   const tip = `<a class="tip" href="${koFi}">${tipLabel}</a>`
+  const downloadPair = `<div class="download-pair">${getApp}${tip}</div>`
   const releaseNote = 'Prerelease · macOS 15 or later'
   // All markup here comes from the local catalog. Edits are applied only as text.
   function copy(key, label, text, tag = 'p', cls = '') {
@@ -48,6 +49,7 @@ export function productMarkup(edition, { prefix = '', local = false, originals =
          ${copy(id+'.title',sections[id]+' · Heading',item.title,'h2')}
          ${copy(id+'.body',sections[id]+' · Text',item.body)}
          ${item.detail ? copy(id+'.detail',sections[id]+' · Details',item.detail) : ''}
+         ${index % 2 === 1 ? downloadPair : ''}
        </div>
        ${shot(id, item.photos[0] === edition.cover && id === first ? [...item.photos].reverse() : item.photos)}
      </section>`
@@ -69,10 +71,9 @@ export function productMarkup(edition, { prefix = '', local = false, originals =
           ${copy('cover.intro','Opening text',edition.intro,'p','intro')}
           ${copy('cover.formats','File formats','Explore FIT, GPX, TCX and KML files on your Mac.','p','formats')}
           <div class="actions">
-            ${getApp}
+            ${downloadPair}
             ${link(first,copy('cover.action','Tour button','Explore FIT Preview','span')+' <span aria-hidden="true">↓</span>','explore')}
           </div>
-          ${tip}
           <p class="release">${releaseNote}<br>${title}</p>
         </div>
         <figure class="lead">${screen(edition.cover,true)}</figure>
@@ -85,13 +86,14 @@ export function productMarkup(edition, { prefix = '', local = false, originals =
         <div class="panel-title">
           ${copy('setup.title','Setup heading','Getting started','h2')}
           <p>${title}<br>${releaseNote}<br>Apple silicon and Intel</p>
-          ${getApp}
-          ${tip}
         </div>
         <div class="instructions"><ol>${guides}</ol>${qa}</div>
       </section>
       <section class="origin panel" id="origin" data-place="origin">
-        ${copy('origin.title','OMATA heading','How it started','h2')}
+        <div class="words">
+          ${copy('origin.title','OMATA heading','How it started','h2')}
+          ${downloadPair}
+        </div>
         <div>
           ${copy('origin.body','OMATA story','When I was working on OMATA, I was creating compact FIT files that held the tracker data for a ride, a run, or whatever activity someone had been out doing. FIT is an industry-standard format for that kind of data. Having a way to quickly see what those files represented on a map was absolutely necessary.')}
           ${copy('origin.preview','OMATA story · Quick Look','So I created FIT Preview, a macOS Quick Look extension that does just that.')}

@@ -55,8 +55,9 @@ footer { flex-wrap:wrap; padding-block:26px; border-top:1px solid }
 .actions { display:flex; flex-wrap:wrap; align-items:center; gap:16px 20px }
 .explore { font:600 15px/1.25 var(--sans); padding-block:8px }
 .tip { display:inline-flex; align-items:center; min-height:32px; font:650 16px/1.25 var(--sans); text-underline-offset:.22em }
-.panel-title .tip { margin-top:12px }
-#product .panel-title .tour { margin-top:22px; width:fit-content }
+.download-pair { display:grid; justify-items:start; gap:8px; max-width:100% }
+.actions:has(.download-pair) { align-items:flex-start }
+.actions .download-pair + .explore { min-height:52px; display:flex; align-items:center; gap:.35em }
 .tour:hover { text-decoration:none; transform:translateY(-2px) }
 .release { font-size:12px }
 .lead,.gallery { min-width:0; width:100% }
@@ -86,11 +87,11 @@ details { width:100%; border-top:1px solid }
 summary { cursor:pointer; padding:15px 0; font-weight:650 }
 details p { padding-bottom:20px }
 .origin p + p { margin-top:1em }
-.origin a { display:inline-block; margin-top:18px }
+.origin > div > a { display:inline-block; margin-top:18px }
 .products > h2 { padding:var(--space) var(--gutter) 0; border-top:2px solid; text-wrap:balance }
 .products h3 a { text-decoration:none }
 .products h3 a:hover { text-decoration:underline; text-decoration-thickness:.06em }
-.product-link,#video .words > a,.origin a { font-weight:600 }
+.product-link,#video .words > a,.origin > div > a { font-weight:600 }
 .comparison { margin-top:18px }
 .story:has(.comparison) .words { align-self:start; padding-top:60px }
 #fargo { align-items:start }

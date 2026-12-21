@@ -21,14 +21,25 @@ function measure(previous) {
     }
   })
   near(document.documentElement.scrollWidth,width,'viewport')
-  for (const area of ['.cover','#setup']) {
-    const actions = rect(document.querySelector(area + (area === '.cover' ? ' .actions' : ' .tour')))
-    const tip = rect(document.querySelector(area+' .tip'))
-    if (area === '.cover' && document.body.dataset.style === 'six') {
-      near(tip.left+tip.width/2,actions.left+actions.width/2,'centered tip')
-    } else near(tip.left,actions.left,area+' tip')
-    if (tip.top < actions.bottom || tip.right > width+1) errors.push(area+' tip overlap')
-  }
+  const blocks = find('#main > section:not(.products)')
+  blocks.forEach((block,index)=>{
+    const expected = index % 2 === 0 || index === blocks.length-1
+    for (const selector of ['.tour','.tip']) {
+      const links = block.querySelectorAll(selector)
+      if (links.length !== Number(expected)) errors.push([block.id,selector,'count'])
+      if (expected && links[0]?.href !== document.querySelector('.cover '+selector).href)
+        errors.push([block.id,selector,'destination'])
+    }
+    if (!expected || !block.querySelector('.tour') || !block.querySelector('.tip')) return
+    const button = rect(block.querySelector('.tour'))
+    const tip = rect(block.querySelector('.tip'))
+    const heading = rect(block.querySelector('h1,h2'))
+    near(button.left,heading.left,block.id+' heading')
+    near(button.left,tip.left,block.id+' tip')
+    near(button.width,rect(document.querySelector('.cover .tour')).width,block.id+' width')
+    near(tip.top,button.bottom+8,block.id+' spacing')
+    if (tip.right > width+1 || button.right > width+1) errors.push(block.id+' overflow')
+  })
   for (const story of find('.story, #fargo, #video')) {
     const media = rect(story.querySelector('.gallery,video'))
     near(rect(story.querySelector('.words > p:not(.folio)')).left,nav.left,story.id+' text')
