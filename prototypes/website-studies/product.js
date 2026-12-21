@@ -129,10 +129,10 @@ export function productMarkup(edition, { prefix = '', local = false, originals =
         </article>
         <article class="row" id="video" data-place="video">
           <div class="words"><h3><a href="${traces}">Overland Traces</a></h3>
-            ${copy('video.body','Overland Traces introduction','Turn a ride into a movie. Open a FIT, GPX or TCX file with GPS positions and timestamps in Overland Traces Studio. Choose a map and a camera angle, then download the video.')}
+            ${copy('video.body','Overland Traces introduction','Now you can turn your GPS tracked adventure into a movie. Open a FIT, GPX, TCX files with GPS positions and timestamps in Overland Traces Studio. Make a cinematographic overhead tiny film of it with highly dynamic and keyframe-able camera kinematics, including SteadiCam platforms, drone patters, high-altitude eye-in-the-sky views, selectable map styles, adjustable colors and data presentation and, like..way more. Generate videos in a variety of your more popular aspect rations — and then download the video to share!')}
             ${copy('video.note','Overland Traces subscription','Overland Traces is a separate subscription.')}
             <a class="product-link" href="${traces}">Visit Overland Traces ↗</a>
-            <a href="https://overlandtraces.com/samples#explore">${copy('video.action','Overland Traces link','Try a sample ride ↗','span')}</a>
+            <a href="https://overlandtraces.com/samples#explore">${copy('video.action','Overland Traces link','Try it out ↗','span')}</a>
           </div>
           <iframe class="trace-video" title="Pacific to the Left, Pacific to the Right — Overland Traces"
             src="https://player.mux.com/isbSsT7IPWTnCmWFn201y8GLEDoroxJ00Hf01LbPZFNLRE?muted=true"
