@@ -46,16 +46,35 @@ function mount(url) {
   return dom
 }
 
-function checkTips(doc) {
-  for (const selector of ['.cover .tip','#setup .tip','footer a[href*="ko-fi.com"]']) {
-    const tip = doc.querySelector(selector)
+function checkDownloads(doc, local = false) {
+  const blocks = [...doc.querySelectorAll('#main > section:not(.products)')]
+  const expected = blocks.filter((section, index) => index % 2 === 0 || section.id === 'origin')
+  assert.equal(expected.length, 5)
+  for (const selector of ['.tour', '.tip']) {
+    assert.deepEqual([...doc.querySelectorAll(selector)].map(a => a.closest('section').id),
+      expected.map(section => section.id))
+  }
+  for (const section of expected) {
+    const a = section.querySelector('.download-pair > .tour')
+    assert(a, 'Missing download in ' + section.id)
+    if (local) {
+      assert.equal(a.getAttribute('href'), download)
+      assert.equal(a.download, file)
+    } else {
+      assert.equal(a.href, 'https://github.com/bleeckerj/nfl-fit-file-preview/releases/download/v'+version+'/'+file)
+    }
+  }
+  assert.equal(doc.querySelectorAll('[download]').length, local ? expected.length : 0)
+  const tips = doc.querySelectorAll('.download-pair > .tip, footer a[href*="ko-fi.com"]')
+  assert.equal(tips.length, expected.length + 1)
+  for (const tip of tips) {
     assert.equal(tip.href,'https://ko-fi.com/nearfuturelaboratory')
     assert.match(tip.textContent,/Leave a tip on Ko-fi/)
   }
 }
 
 const publicPage = JSDOM.fragment(productMarkup(solar))
-checkTips(publicPage)
+checkDownloads(publicPage)
 assert.doesNotMatch(publicPage.textContent, /Julian Bleecker/i)
 assert.doesNotMatch(publicPage.querySelector('#setup').textContent, /Developer ID|Apple notarized/i)
 const story = publicPage.querySelectorAll('#origin p')
@@ -71,18 +90,10 @@ assert.equal(steps.length, 3)
 for (const step of steps) assert.ok(step.textContent.trim())
 for (const a of publicPage.querySelectorAll('a[href^="#"]')) assert(publicPage.getElementById(a.hash.slice(1)))
 assert.equal(publicPage.querySelectorAll('dialog,button img,a img,[data-field],[download]').length,0)
-assert.equal(publicPage.querySelectorAll('.tour').length,2)
-for (const a of publicPage.querySelectorAll('.tour')) assert.equal(a.href,
-  'https://github.com/bleeckerj/nfl-fit-file-preview/releases/download/v'+version+'/'+file)
 
 for (const id of ids) {
   const hosted = mount('https://preview.example.org/#'+id)
-  assert.equal(hosted.window.document.querySelectorAll('a[download]').length,0)
-  checkTips(hosted.window.document)
-  for (const selector of ['.cover .tour','#setup .tour']) {
-    assert.equal(hosted.window.document.querySelector(selector).href,
-      'https://github.com/bleeckerj/nfl-fit-file-preview/releases/download/v'+version+'/'+file)
-  }
+  checkDownloads(hosted.window.document)
   await check(id+' remote', hosted.serialize())
   hosted.window.close()
   const dom = mount('http://localhost/#'+id)
@@ -91,13 +102,8 @@ for (const id of ids) {
   const get = selector => doc.querySelector(selector)
   const all = selector => [...doc.querySelectorAll(selector)]
   assert.equal(doc.body.dataset.style,id)
-  checkTips(doc)
+  checkDownloads(doc, true)
   assert.equal(all('h1').length,1)
-  assert.equal(all('a[download]').length,2)
-  for (const anchor of all('a[download]')) {
-    assert.equal(anchor.getAttribute('href'),download)
-    assert.equal(anchor.download,file)
-  }
   assert(get('.panel-title').textContent.includes(title))
   assert.equal(all('[data-place]').length,Object.keys(sections).length)
   assert.equal(all('[data-field]').length,new Set(all('[data-field]').map(el=>el.dataset.field)).size)

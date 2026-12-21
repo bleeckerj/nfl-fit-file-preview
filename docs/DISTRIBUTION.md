@@ -4,7 +4,7 @@
 
 Include all current app features in every test and release download unless Julian explicitly requests an exclusion. Preserve previous prereleases as history.
 
-[Preview 7](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.1.0-preview.7) ships as a signed, notarized DMG for build 12. [Preview 6](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.1.0-preview.6) shipped as a ZIP. Keep it in the release history. For new downloads, verify the signed, stapled DMG and its GitHub checksum before updating the product page or project article.
+[Preview 8](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.1.0-preview.8) ships as a signed, notarized DMG for build 13. [Preview 6](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.1.0-preview.6) shipped as a ZIP. Keep it in the release history. For new downloads, verify the signed, stapled DMG and its GitHub checksum before updating the product page or project article.
 
 Run `node prototypes/website-studies/checks/site.mjs` from the repository root after updating the release manifest. The private site checks the app source, package checksum and bundle version. For a DMG it verifies the disk image, the enclosed app, both tickets, the icon and the Applications shortcut. Use a fresh output directory when changing package formats.
 
@@ -33,7 +33,7 @@ Run from the repository root with the intended source commit and an unused relea
 
 ```sh
 rev=$(git rev-parse --verify 'FULL_SOURCE_SHA^{commit}')
-version=1.1.0-preview.7
+version=1.1.0-preview.8
 src="$PWD/.build/DistributionSources/$rev"
 out="$PWD/.build/Notarization/$version"
 bash scripts/check-download-source.sh "$rev"
