@@ -21,6 +21,10 @@ function measure(previous) {
     }
   })
   near(document.documentElement.scrollWidth,width,'viewport')
+  const release = document.querySelector('[data-style=solar] .cover .release')
+  if (phone && release && getComputedStyle(release).backgroundColor === 'rgba(0, 0, 0, 0)') {
+    errors.push('Cover stripes can obscure the release label')
+  }
   const blocks = find('#main > section:not(.products)')
   blocks.forEach((block,index)=>{
     const expected = index % 2 === 0 || index === blocks.length-1

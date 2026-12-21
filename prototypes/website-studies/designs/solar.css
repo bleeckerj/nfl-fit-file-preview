@@ -25,6 +25,7 @@
 [data-style=solar] .products::before { content:""; display:block; height:32px; background:var(--stripes) }
 @media(max-width:800px) {
   [data-style=solar] #product .cover::before { height:35%; width:56%; right:20% }
+  [data-style=solar] .cover .release { background:var(--paper) }
   [data-style=solar] #product h1 { font-size:clamp(48px,11vw,80px) }
   [data-style=solar] :is(.lead,.screen) img { box-shadow:4px 5px var(--ink) }
 }

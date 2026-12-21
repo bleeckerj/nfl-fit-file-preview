@@ -23,7 +23,7 @@ export const stories = {
   map: {
     label:'Maps', title:'Which way did you go?',
     body:'Drag the map to follow a turn. Scroll to get closer. Choose Fit Route to see the whole ride again, with north at the top.',
-    detail:'Apple Maps shows the roads and towns. Relief brings out the shape of the hills. To use Blackbird or Satellite, add your own Mapbox token in Settings.',
+    detail:'Apple Maps, Relief and basic Terrain work without a key. For Blackbird and Satellite, you can get a free personal key from Mapbox. Mapbox calls it a public access token.',
     photos:['relief','coast','grind']
   },
   terrain: {

@@ -8,6 +8,18 @@ function screen(key, priority = false, labeled = false) {
   return labeled ? `<div class="chart"><span>${item.label}</span>${image}</div>` : image
 }
 
+function mapboxGuide() {
+  return `<details class="mapbox-guide">
+    <summary>How do I get a token?</summary>
+    <ol>
+      <li>Sign in to <a href="https://console.mapbox.com/account/access-tokens/">Mapbox</a> or <a href="https://account.mapbox.com/auth/signup/">create a free account</a>.</li>
+      <li>Copy your public token starting with <code>pk.</code> Keep secret tokens beginning with <code>sk.</code> private.</li>
+      <li>Open <strong>FIT Preview → Settings</strong>, paste the token and click <strong>Test Connection</strong>. When the test succeeds, click <strong>Save</strong>.</li>
+    </ol>
+    <p>Free use has limits. With a payment method on file, Mapbox can charge for usage above its <a href="https://www.mapbox.com/pricing/">free tier</a>.</p>
+  </details>`
+}
+
 // The public page uses ordinary fragment links and the notarized GitHub download.
 export function productMarkup(edition, { prefix = '', local = false, originals = null } = {}) {
   const getApp = `<a class="tour" href="${local ? download : publicDownload}"${local ? ' download="'+file+'"' : ''}>Download for Mac <span aria-hidden="true">↓</span></a>`
@@ -50,6 +62,7 @@ export function productMarkup(edition, { prefix = '', local = false, originals =
          ${copy(id+'.body',sections[id]+' · Text',item.body)}
          ${item.detail ? copy(id+'.detail',sections[id]+' · Details',item.detail) : ''}
          ${index % 2 === 1 ? downloadPair : ''}
+         ${id === 'map' ? mapboxGuide() : ''}
        </div>
        ${shot(id, item.photos[0] === edition.cover && id === first ? [...item.photos].reverse() : item.photos)}
      </section>`

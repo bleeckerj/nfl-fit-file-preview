@@ -2,12 +2,12 @@ export const delivery = id => 'https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/
 
 export const photos = {
   "browse": {
-    "id": "63a1cfdc-2c37-46c7-733b-2d0de2457f00",
+    "id": "0c17a4ad-937c-433a-69da-91a687e8a600",
     "width": 1760,
     "height": 432,
     "label": "Route thumbnails",
     "caption": "Gravel Mob, Grind, the coastal ride and WildernessRoute.gpx.",
-    "alt": "Four dark blue file thumbnails show the different shapes of four rides in bright cyan."
+    "alt": "Thin cyan lines trace four rides on dark blue Finder icons. The third route doubles back near the bottom."
   },
   "coast": {
     "id": "d7c597b6-bb84-4d14-4857-9e636aae1800",

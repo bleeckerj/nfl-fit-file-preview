@@ -86,6 +86,11 @@ figcaption { margin-top:14px; min-height:2.7em }
 details { width:100%; border-top:1px solid }
 summary { cursor:pointer; padding:15px 0; font-weight:650 }
 details p { padding-bottom:20px }
+#map.row { align-items:start }
+.mapbox-guide ol { padding-left:1.4em; margin-bottom:1em }
+.mapbox-guide li + li { margin-top:.6em }
+.mapbox-guide a { text-decoration:underline; text-underline-offset:.16em }
+.mapbox-guide p { font-size:.9em }
 .origin p + p { margin-top:1em }
 .origin > div > a { display:inline-block; margin-top:18px }
 .products > h2 { padding:var(--space) var(--gutter) 0; border-top:2px solid; text-wrap:balance }
