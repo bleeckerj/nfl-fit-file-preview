@@ -4,13 +4,13 @@
 
 Include all current app features in every test and release download unless Julian explicitly requests an exclusion. Preserve previous prereleases as history.
 
-[Preview 9](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.1.0-preview.9) ships as a signed, notarized DMG for build 14. [Preview 6](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.1.0-preview.6) shipped as a ZIP. Keep it in the release history. For new downloads, verify the signed, stapled DMG and its GitHub checksum before updating the product page or project article.
+[Preview 10](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.1.0-preview.10) ships as a signed, notarized DMG for build 15. [Preview 6](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.1.0-preview.6) shipped as a ZIP. Keep it in the release history. For new downloads, verify the signed, stapled DMG and its GitHub checksum before updating the product page or project article.
 
 Run `node prototypes/website-studies/checks/site.mjs` from the repository root after updating the release manifest. The private site checks the app source, package checksum and bundle version. For a DMG it verifies the disk image, the enclosed app, both tickets, the icon and the Applications shortcut. Use a fresh output directory when changing package formats.
 
 ## Current source and existing downloads
 
-The current source is version 1.1, build 14. Settings and the token guide link directly to signup for a free personal Mapbox key and explain usage limits. Finder thumbnails use thinner route lines. The mountain route icon ships as `Sources/App/AppIcon.icns`. Finder rounds the corners of each route thumbnail after FIT Preview fills the entire background. When macOS denies access to a route or PNG destination, the app and Quick Look show recovery steps and offer a retry. The build includes a Quick Look settings shortcut to the welcome window, the FIT Preview menu, and Settings. It includes 9:16 PNG export for Stories, Retina route thumbnails, the interactive chart, both Quick Look extensions, Relief, TCX and KML support, and Terrain with shaded relief and optional satellite imagery. The November 1 development source was version 1.0, build 2.
+The current source is version 1.1, build 15. The preview heading follows edits to the route name in Frame & Save. TCX v2 courses support separate tracks, named course points and Finder thumbnails. Settings and the token guide link directly to signup for a free personal Mapbox key and explain usage limits. Finder thumbnails use thinner route lines. The mountain route icon ships as `Sources/App/AppIcon.icns`. Finder rounds the corners of each route thumbnail after FIT Preview fills the entire background. When macOS denies access to a route or PNG destination, the app and Quick Look show recovery steps and offer a retry. The build includes a Quick Look settings shortcut to the welcome window, the FIT Preview menu, and Settings. It includes 9:16 PNG export for Stories, Retina route thumbnails, the interactive chart, both Quick Look extensions, Relief, TCX and KML support, and Terrain with shaded relief and optional satellite imagery. The November 1 development source was version 1.0, build 2.
 
 An earlier prerelease is [`v1.0.0-preview.2`](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.0.0-preview.2), published October 25 from `e15e726be2be0273481e52719af31b5788b2b5f6`. It adds GPX support to the original FIT implementation. The earlier `v1.0.0-preview.1` uses the FIT-only source. Their DMGs are Developer ID-signed and not notarized. Each release provides `SourceRevision.txt` and `SHA256SUMS.txt` for its exact package. A local rebuild does not replace those downloads.
 
@@ -33,7 +33,7 @@ Run from the repository root with the intended source commit and an unused relea
 
 ```sh
 rev=$(git rev-parse --verify 'FULL_SOURCE_SHA^{commit}')
-version=1.1.0-preview.9
+version=1.1.0-preview.10
 src="$PWD/.build/DistributionSources/$rev"
 out="$PWD/.build/Notarization/$version"
 bash scripts/check-download-source.sh "$rev"

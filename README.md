@@ -4,9 +4,9 @@ FIT Preview shows FIT, GPX, TCX and KML routes in Finder on Apple silicon and In
 
 ## Test the current version
 
-[Download FIT Preview 1.1 Preview 9 for Mac](https://github.com/bleeckerj/nfl-fit-file-preview/releases/download/v1.1.0-preview.9/FIT-Preview-1.1.0-preview.9-universal.dmg) · [Release notes and checksum](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.1.0-preview.9)
+[Download FIT Preview 1.1 Preview 10 for Mac](https://github.com/bleeckerj/nfl-fit-file-preview/releases/download/v1.1.0-preview.10/FIT-Preview-1.1.0-preview.10-universal.dmg) · [Release notes and checksum](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.1.0-preview.10)
 
-Build 14 runs on Apple silicon and Intel Macs with macOS 15 or later. I signed the app and disk image with a Developer ID certificate. Apple notarized both.
+Build 15 runs on Apple silicon and Intel Macs with macOS 15 or later. I signed the app and disk image with a Developer ID certificate. Apple notarized both.
 
 1. Open the DMG and drag **FIT Preview** into **Applications**.
 2. Open FIT Preview and click **Open Quick Look Settings**. Enable **FIT Route Preview** and **FIT Route Thumbnails**. You can quit the app. Leave it in Applications.
@@ -253,7 +253,7 @@ Imagery failures leave locally decoded statistics available. Use **Fit Route** t
 
 The signed Debug and Release builds use Developer ID profiles for shared Keychain access. The app, both extensions and the map helper are sandboxed. No build copies the local token into the bundle. The [distribution guide](docs/DISTRIBUTION.md) describes immutable source snapshots, Node dependency preparation, all four signed components, packaging, and checksums.
 
-For Preview 9, all four components passed Developer ID and hardened runtime checks. The public DMG and the app inside passed ticket validation and Gatekeeper assessment. Clean installation and Finder behavior on a second Mac remain unverified.
+For Preview 10, all four components passed Developer ID and hardened runtime checks. The public DMG and the app inside passed ticket validation and Gatekeeper assessment. Clean installation and Finder behavior on a second Mac remain unverified.
 
 
 ## Project configuration and dependencies

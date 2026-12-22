@@ -1,9 +1,9 @@
 // Use a single verified package for every design, both on the cover and in setup.
 export const release = {
   version: '1.1',
-  preview: 9,
-  build: 14,
-  sha256: '66f829f36f11fe4dc820f4bcbf9930daa5902576f0f19e4df30a0cd2d6d77bf2'
+  preview: 10,
+  build: 15,
+  sha256: 'd1335693a153d034011655979a01b54966c7e98481ab0053f26b9ceb3296021b'
 }
 export const version = release.version + '.0-preview.' + release.preview
 export const file = 'FIT-Preview-' + version + '-universal.dmg'
