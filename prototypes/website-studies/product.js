@@ -1,3 +1,4 @@
+import { copyText } from './copy.js'
 import { title, file, download, publicDownload } from './release.js'
 import { sections, stories, setup, questions } from './content.js'
 import { photos, delivery } from './media.js'
@@ -21,7 +22,7 @@ function mapboxGuide() {
 }
 
 // The public page uses ordinary fragment links and the notarized GitHub download.
-export function productMarkup(edition, { prefix = '', local = false, originals = null } = {}) {
+export function productMarkup(edition, { prefix = '', local = false, originals = null, footer = true } = {}) {
   const getApp = `<a class="tour" href="${local ? download : publicDownload}"${local ? ' download="'+file+'"' : ''}>Download for Mac <span aria-hidden="true">↓</span></a>`
   const fargo = 'https://fargofile.com/'
   const traces = 'https://overlandtraces.com/'
@@ -82,10 +83,10 @@ export function productMarkup(edition, { prefix = '', local = false, originals =
           <p class="eyebrow">Mac · Quick Look</p>
           ${copy('cover.title','Opening headline',edition.title,'h1')}
           ${copy('cover.intro','Opening text',edition.intro,'p','intro')}
-          ${copy('cover.formats','File formats','Explore FIT, GPX, TCX and KML files on your Mac.','p','formats')}
+          ${copy('cover.formats','File formats',copyText['cover.formats'],'p','formats')}
           <div class="actions">
             ${downloadPair}
-            ${link(first,copy('cover.action','Tour button','Explore FIT Preview','span')+' <span aria-hidden="true">↓</span>','explore')}
+            ${link(first,copy('cover.action','Tour button',copyText['cover.action'],'span')+' <span aria-hidden="true">↓</span>','explore')}
           </div>
           <p class="release">${releaseNote}<br>${title}</p>
         </div>
@@ -97,42 +98,42 @@ export function productMarkup(edition, { prefix = '', local = false, originals =
       ${sequence.map(story).join('')}
       <section class="setup panel" id="setup" data-place="setup">
         <div class="panel-title">
-          ${copy('setup.title','Setup heading','Getting started','h2')}
+          ${copy('setup.title','Setup heading',copyText['setup.title'],'h2')}
           <p>${title}<br>${releaseNote}<br>Apple silicon and Intel</p>
         </div>
         <div class="instructions"><ol>${guides}</ol>${qa}</div>
       </section>
       <section class="origin panel" id="origin" data-place="origin">
         <div class="words">
-          ${copy('origin.title','OMATA heading','How it started','h2')}
+          ${copy('origin.title','OMATA heading',copyText['origin.title'],'h2')}
           ${downloadPair}
         </div>
         <div>
-          ${copy('origin.body','OMATA story','When I was working on OMATA, I was creating compact FIT files that held the tracker data for a ride, a run, or whatever activity someone had been out doing. FIT is an industry-standard format for that kind of data. Having a way to quickly see what those files represented on a map was absolutely necessary.')}
-          ${copy('origin.preview','OMATA story · Quick Look','So I created FIT Preview, a macOS Quick Look extension that does just that.')}
+          ${copy('origin.body','OMATA story',copyText['origin.body'])}
+          ${copy('origin.preview','OMATA story · Quick Look',copyText['origin.preview'])}
           <a href="https://nearfuturelaboratory.com/projects/2026/10/fit-preview/">Read the project notes ↗</a>
         </div>
       </section>
       <section class="products" id="products" data-place="products">
-        ${copy('products.title','Other products heading','Other products from Near Future Laboratory','h2')}
+        ${copy('products.title','Other products heading',copyText['products.title'],'h2')}
         <article class="row" id="fargo" data-place="fargo">
           <div class="words">
             <h3><a href="${fargo}">FargoFile</a></h3>
-            ${copy('fargo.body','FargoFile introduction','A Mac file manager that lets you work with several folders in one window. Give each pane its own view and save the arrangement as a workspace.')}
+            ${copy('fargo.body','FargoFile introduction',copyText['fargo.body'])}
             <a class="product-link" href="${fargo}">Visit FargoFile ↗</a>
             <details id="more-fargo">
-              <summary>${copy('fargo.action','FargoFile details link','Using FargoFile with FIT Preview','span')}</summary>
-              ${copy('fargo.more','FargoFile details','Keep a folder of rides beside your exported maps. With FIT Preview installed, select a FIT file in Gallery to see the route and elevation profile. Press Space for Quick Look or choose Open with FIT Preview.')}
+              <summary>${copy('fargo.action','FargoFile details link',copyText['fargo.action'],'span')}</summary>
+              ${copy('fargo.more','FargoFile details',copyText['fargo.more'])}
             </details>
           </div>
           ${shot('fargo',['workspace','panes'])}
         </article>
         <article class="row" id="video" data-place="video">
           <div class="words"><h3><a href="${traces}">Overland Traces</a></h3>
-            ${copy('video.body','Overland Traces introduction','Now you can turn your GPS tracked adventure into a movie. Open a FIT, GPX, TCX files with GPS positions and timestamps in Overland Traces Studio. Make a cinematographic overhead tiny film of it with highly dynamic and keyframe-able camera kinematics, including SteadiCam platforms, drone patters, high-altitude eye-in-the-sky views, selectable map styles, adjustable colors and data presentation and, like..way more. Generate videos in a variety of your more popular aspect rations — and then download the video to share!')}
-            ${copy('video.note','Overland Traces subscription','Overland Traces is a separate subscription.')}
+            ${copy('video.body','Overland Traces introduction',copyText['video.body'])}
+            ${copy('video.note','Overland Traces subscription',copyText['video.note'])}
             <a class="product-link" href="${traces}">Visit Overland Traces ↗</a>
-            <a href="https://overlandtraces.com/samples#explore">${copy('video.action','Overland Traces link','Try it out ↗','span')}</a>
+            <a href="https://overlandtraces.com/samples#explore">${copy('video.action','Overland Traces link',copyText['video.action'],'span')}</a>
           </div>
           <iframe class="trace-video" title="Pacific to the Left, Pacific to the Right — Overland Traces"
             src="https://player.mux.com/isbSsT7IPWTnCmWFn201y8GLEDoroxJ00Hf01LbPZFNLRE?muted=true"
@@ -140,10 +141,10 @@ export function productMarkup(edition, { prefix = '', local = false, originals =
         </article>
       </section>
     </main>
-    <footer>
+    ${footer ? `<footer>
       <a href="https://nearfuturelaboratory.com/">Near Future Laboratory</a>
       <a href="${koFi}">${copy('tip','Ko-fi link',tipLabel,'span')}</a>
       <a href="https://github.com/bleeckerj/nfl-fit-file-preview/issues">Report an issue ↗</a>
       ${link('top','Back to top ↑')}
-    </footer>`
+    </footer>` : ''}`
 }

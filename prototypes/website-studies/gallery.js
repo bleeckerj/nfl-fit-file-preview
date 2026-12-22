@@ -1,6 +1,6 @@
 import { photos, delivery } from './media.js'
 
-export function attachGalleries(root) {
+export function attachGalleries(root, signal) {
   const choices = new Map()
   function choose(button) {
     const gallery = button.closest('[data-series]')
@@ -20,7 +20,7 @@ export function attachGalleries(root) {
   root.addEventListener('click', e => {
     const button = e.target.closest('[data-view]')
     if (button) choose(button)
-  })
+  }, { signal })
   root.addEventListener('keydown', e => {
     const button = e.target.closest('[data-view]')
     if (!button) return
@@ -32,7 +32,7 @@ export function attachGalleries(root) {
     e.preventDefault()
     choose(buttons[next])
     buttons[next].focus({preventScroll:true})
-  })
+  }, { signal })
   return () => {
     for (const gallery of root.querySelectorAll('[data-series]')) {
       const key = choices.get(gallery.dataset.series)
