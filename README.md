@@ -2,7 +2,7 @@
 
 FIT Preview shows FIT, GPX, TCX and KML routes in Finder on Apple silicon and Intel Macs running macOS 15 or later. Press Space to explore maps, terrain and ride data. Use Frame & Save to export a PNG.
 
-## Test the current version
+## Download and install
 
 [Download FIT Preview 1.2 Release 2 for Mac](https://github.com/bleeckerj/nfl-fit-file-preview/releases/download/v1.2.0-release.2/FIT-Preview-1.2.0-release.2-universal.dmg) · [Release notes and checksum](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.2.0-release.2)
 
@@ -14,13 +14,11 @@ Build 16 runs on Apple silicon and Intel Macs with macOS 15 or later. I signed t
 
 If Finder shows a generic icon, open **System Settings → General → Login Items & Extensions → Quick Look** and check both extensions. If macOS blocks the app, see [Apple’s guide to opening downloaded apps](https://support.apple.com/en-us/102445).
 
-### Gravel Mob GPX route in Finder
+### Gravel Mob around Ojai
 
-![Finder shows the Gravel Mob route near Ojai on a shaded relief map, with an elevation profile below.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/760cdf12-1b8f-46d0-3c9f-3654a5846600/full)
+Open the GPX file in Finder with **Space** and choose **Relief**. The cyan line follows the route through the mountains around Ojai.
 
-### FIT file preview
-
-![Quick Look shows a coastal FIT route, distance, activity time, and map controls.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/34222f95-f3fe-4b92-ed59-55e13e863b00/full)
+![The Gravel Mob route circles Ojai on a grayscale relief map, with the elevation profile below.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/48c559c7-80d9-46ee-56e2-81ef22067400/full)
 
 <p align="center">
   <img alt="Platform: macOS 15 or later" src="https://img.shields.io/badge/macOS-15%2B-1263ff?style=flat-square" />
@@ -81,6 +79,12 @@ Run these commands from the repository root. If FIT Preview is already installed
 
 If Finder shows a generic file icon, use [the troubleshooting steps below](#troubleshooting). The current extension recognizes both Garmin and OMATA FIT identifiers.
 
+### Follow a climb on the map
+
+In `WildernessRoute.gpx`, move the pointer along the elevation profile to mile 47.2. The marker on the map follows the pointer. Click to pin the reading, then switch to **Power** or **Heart Rate** to compare the readings at the same point.
+
+![Quick Look shows a marker on WildernessRoute.gpx at mile 47.2 and a matching cursor on the elevation profile.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/ecbdb34f-3a1f-437a-f5ae-df49560eaa00/full)
+
 ### If macOS denies access to a route or PNG
 
 You can start using FIT Preview without granting access to entire folders. If a route won’t open or a PNG won’t save because of a permission error, FIT Preview shows the filename and folder.
@@ -109,6 +113,16 @@ In Finder, press Space on a route file. Choose **Frame & Save** to keep working 
 3. Select the route name, date, distance, elapsed time, ascent, descent and elevation graph you want. You can edit the name and change units. Missing values are disabled. An ≈ marks an estimate. FIT elapsed time includes pauses when the file supplies a complete elapsed total.
 4. Drag the **Trace** slider to adjust the route width from 0.5 to 12 points. Click the color swatch to change the line color. Your changes apply to the preview and the PNG for the current file.
 5. Check the dimensions on **Save PNG**, then choose a destination. The image contains the selected details as visible text and graphics. The original route file stays unchanged. Choose **Preview** to return to the interactive chart.
+
+### Piuma Was Unnecessary
+
+For this ride through the Santa Monica Mountains, choose **Blackbird**, open **Frame & Save**, and select **4:5** and **View**. Choose a lime trace and include the distance, elapsed time, ascent, and elevation graph.
+
+![The Frame & Save editor shows a lime route over the Blackbird map beside the 4:5 framing controls and Save PNG button.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/58380384-dd90-4748-9f71-5b3b131f3900/full)
+
+Click **Save PNG**. With **View** selected, the map keeps its 4:5 frame. FIT Preview adds the ride statistics and elevation profile below it.
+
+![The exported Piuma Was Unnecessary map shows the route above Malibu and Santa Monica, with ride statistics and a blue elevation profile.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/6986fb07-313a-42f3-ea25-6c9dc9163000/full)
 
 ### Install a rebuilt version
 
