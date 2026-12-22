@@ -1,5 +1,5 @@
 // node prototypes/website-studies/choose-view/build.mjs /path/to/recording.mp4
-import { execFileSync } from 'node:child_process'
+import { prepareMedia } from './media.mjs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
@@ -9,15 +9,11 @@ import { solar } from '../../../../nfl-backoffice/src/components/fit-preview/sol
 const dir = fileURLToPath(new URL('.', import.meta.url))
 const out = fileURLToPath(new URL('../../../.build/ViewStudy/software/fit-preview/', import.meta.url))
 await mkdir(out, {recursive:true})
-if (process.argv[2]) {
-  execFileSync('ffmpeg', ['-v','error','-y','-i',process.argv[2],'-map_metadata','-1','-an',
-    '-c:v','libx264','-fps_mode','vfr','-preset','fast','-crf','20','-g','12','-bf','0',
-    '-movflags','+faststart',out+'tilt.mp4'], {stdio:'inherit'})
-} else {
-  await readFile(out+'tilt.mp4')
-}
+if (process.argv[2]) await prepareMedia(process.argv[2], out)
 
-const section = await readFile(dir+'section.html','utf8')
+const sheets = Array.from({length:5}, (_, i) =>
+  `<img src="./tilt-${i+1}.webp" alt="" hidden>`).join('')
+const section = (await readFile(dir+'section.html','utf8')).replace('<!-- frames -->', sheets)
 const finder = '<section class="story row" id="finder"'
 const page = productMarkup(solar)
 if (!page.includes(finder)) throw Error('Check FIT Preview story order')
