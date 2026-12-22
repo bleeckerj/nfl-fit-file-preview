@@ -4,9 +4,9 @@ FIT Preview shows FIT, GPX, TCX and KML routes in Finder on Apple silicon and In
 
 ## Test the current version
 
-[Download FIT Preview 1.1 Preview 10 for Mac](https://github.com/bleeckerj/nfl-fit-file-preview/releases/download/v1.1.0-preview.10/FIT-Preview-1.1.0-preview.10-universal.dmg) · [Release notes and checksum](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.1.0-preview.10)
+[Download FIT Preview 1.2 Release 2 for Mac](https://github.com/bleeckerj/nfl-fit-file-preview/releases/download/v1.2.0-release.2/FIT-Preview-1.2.0-release.2-universal.dmg) · [Release notes and checksum](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.2.0-release.2)
 
-Build 15 runs on Apple silicon and Intel Macs with macOS 15 or later. I signed the app and disk image with a Developer ID certificate. Apple notarized both.
+Build 16 runs on Apple silicon and Intel Macs with macOS 15 or later. I signed the app and disk image with a Developer ID certificate. Apple notarized both.
 
 1. Open the DMG and drag **FIT Preview** into **Applications**.
 2. Open FIT Preview and click **Open Quick Look Settings**. Enable **FIT Route Preview** and **FIT Route Thumbnails**. You can quit the app. Leave it in Applications.
@@ -26,7 +26,7 @@ If Finder shows a generic icon, open **System Settings → General → Login Ite
   <img alt="Platform: macOS 15 or later" src="https://img.shields.io/badge/macOS-15%2B-1263ff?style=flat-square" />
   <img alt="Native AppKit and MapKit interface" src="https://img.shields.io/badge/native-AppKit%20%2B%20MapKit-081b41?style=flat-square" />
   <img alt="FIT and GPX decoded locally" src="https://img.shields.io/badge/FIT%20%2B%20GPX-decoded%20locally-00895c?style=flat-square" />
-  <img alt="Notarized prerelease" src="https://img.shields.io/badge/status-notarized%20prerelease-ff675c?style=flat-square" />
+  <img alt="Notarized release" src="https://img.shields.io/badge/status-notarized%20release-ff675c?style=flat-square" />
 </p>
 
 FIT Preview reads route files on your Mac and opens them on Apple Maps in Quick Look. Tilt and rotate the map or switch to Terrain for a 3D model of the ground around a route. Finder can also show offline route thumbnails. [Map and terrain setup](docs/MAPLIBRE.md)
@@ -52,7 +52,7 @@ FIT Preview reads route files on your Mac and opens them on Apple Maps in Quick 
 
 ## Build from source
 
-These instructions are for developers building FIT Preview 1.1.
+These instructions are for developers building FIT Preview 1.2.
 
 ### Build requirements
 
@@ -70,7 +70,7 @@ bash scripts/install.sh
 
 Run these commands from the repository root. If FIT Preview is already installed, use `bash scripts/install.sh --update`. You can also open [FITPreview.xcodeproj](FITPreview.xcodeproj) in Xcode and build the **FITPreview** scheme. Garmin's FIT SDK version and the resolved dependencies are pinned in the project and package lockfile. Optional MapLibre setup is described in [the map guide](docs/MAPLIBRE.md#local-configuration-and-build).
 
-## Using FIT Preview 1.1
+## Using FIT Preview 1.2
 
 ### Preview a recording
 
@@ -253,7 +253,7 @@ Imagery failures leave locally decoded statistics available. Use **Fit Route** t
 
 The signed Debug and Release builds use Developer ID profiles for shared Keychain access. The app, both extensions and the map helper are sandboxed. No build copies the local token into the bundle. The [distribution guide](docs/DISTRIBUTION.md) describes immutable source snapshots, Node dependency preparation, all four signed components, packaging, and checksums.
 
-For Preview 10, all four components passed Developer ID and hardened runtime checks. The public DMG and the app inside passed ticket validation and Gatekeeper assessment. Clean installation and Finder behavior on a second Mac remain unverified.
+For 1.2 Release 2, all four components passed Developer ID and hardened runtime checks. The public DMG and the app inside passed ticket validation and Gatekeeper assessment. Clean installation and Finder behavior on a second Mac remain unverified.
 
 
 ## Project configuration and dependencies
