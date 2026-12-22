@@ -7,6 +7,36 @@ final class RouteOpenButtonTests: XCTestCase {
         view.subviews.flatMap { [$0] + descendants($0) }
     }
 
+    func testPopupHeadingFollowsFrameName() throws {
+        let point = try XCTUnwrap(RouteCoordinate(latitude: 34, longitude: -118))
+        var route = RouteSummary(filename: "ride.gpx", segments: [[point, point]], date: nil,
+                                 distanceMeters: nil, durationSeconds: nil, durationIsElapsed: false)
+        route.metadata.name = "Original ride"
+        for width: CGFloat in [420, 980] {
+            let view = RoutePreviewView(frame: NSRect(x: 0, y: 0, width: width, height: 700))
+            view.display(route, editing: true)
+            view.layoutSubtreeIfNeeded()
+            let controls = descendants(view)
+            let heading = try XCTUnwrap(controls.compactMap { $0 as? NSTextField }.first { $0.toolTip == "Original ride" })
+            let settings = try XCTUnwrap(controls.compactMap { $0 as? FrameSettingsView }.first)
+            let button = try XCTUnwrap(controls.compactMap { $0 as? NSButton }.first { $0.title == "Preview" })
+            let start = button.convert(button.bounds, to: view)
+            for name in [String(repeating: "Long ride ", count: 20), "  ", "Big Century Loop!"] {
+                settings.name.onEdit?(name)
+                view.layoutSubtreeIfNeeded()
+                XCTAssertEqual(heading.stringValue, settings.settings?.value(.name))
+                XCTAssertEqual(heading.toolTip, heading.stringValue)
+                let textRect = heading.alignmentRect(forFrame: heading.frame)
+                XCTAssertEqual(heading.superview?.convert(textRect, to: view).minX, 20)
+                XCTAssertEqual(button.convert(button.bounds, to: view), start)
+            }
+            view.toggleFrame()
+            XCTAssertEqual(heading.stringValue, "Big Century Loop!")
+            view.loading(filename: "next.fit")
+            XCTAssertEqual(heading.stringValue, "next.fit")
+        }
+    }
+
     func testOpenActionAndCameraLayout() throws {
         let rect = NSRect(x: 0, y: 0, width: 900, height: 620)
         XCTAssertFalse(descendants(RoutePreviewView(frame: rect)).contains { $0 is RouteOpenButton })

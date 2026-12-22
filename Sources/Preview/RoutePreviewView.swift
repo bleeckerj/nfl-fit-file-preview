@@ -25,6 +25,7 @@ final class RoutePreviewView: NSView {
         wantsLayer = true
         titleLabel.font = .systemFont(ofSize: 17, weight: .semibold)
         titleLabel.lineBreakMode = .byTruncatingMiddle
+        content.settings.onNameChange = { [weak self] in self?.setHeading($0) }
         filenameLabel.font = .systemFont(ofSize: 11)
         filenameLabel.textColor = .secondaryLabelColor
         filenameLabel.lineBreakMode = .byTruncatingMiddle
@@ -150,12 +151,16 @@ final class RoutePreviewView: NSView {
         layer?.backgroundColor = NSColor.textBackgroundColor.cgColor
     }
 
+    private func setHeading(_ name: String) {
+        titleLabel.stringValue = name
+        titleLabel.toolTip = name
+    }
+
     func loading(filename: String) {
         openButton?.setFile(nil)
         if content.editing { toggleFrame() }
         content.prepare(nil, url: nil)
-        titleLabel.stringValue = filename
-        titleLabel.toolTip = filename
+        setHeading(filename)
         filenameLabel.stringValue = ""
         filenameLabel.isHidden = true
         detailsLabel.stringValue = ""
@@ -167,8 +172,7 @@ final class RoutePreviewView: NSView {
         content.fileAccess.dismiss()
         openButton?.setFile(url)
         if content.editing { toggleFrame() }
-        titleLabel.stringValue = summary.metadata.name ?? summary.filename
-        titleLabel.toolTip = titleLabel.stringValue
+        setHeading(summary.metadata.name ?? summary.filename)
         filenameLabel.stringValue = summary.filename
         filenameLabel.isHidden = summary.metadata.name == nil
         detailsLabel.stringValue = SummaryFormatter.details(for: summary)

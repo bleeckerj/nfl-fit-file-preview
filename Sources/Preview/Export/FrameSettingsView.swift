@@ -16,6 +16,7 @@ final class FrameSettingsView: NSView, NSTextFieldDelegate {
     private var values: [FrameField: NSTextField] = [:]
     private(set) var settings: RouteFrame?
     var onChange: ((RouteFrame) -> Void)?
+    var onNameChange: ((String) -> Void)?
     var onRotate: ((Int) -> Void)?
     override var isFlipped: Bool { true }
 
@@ -137,6 +138,7 @@ final class FrameSettingsView: NSView, NSTextFieldDelegate {
         guard var frame = settings, frame.name != value else { return }
         frame.name = value
         settings = frame
+        onNameChange?(frame.value(.name) ?? frame.summary.filename)
         status.stringValue = ""
         onChange?(frame)
     }
