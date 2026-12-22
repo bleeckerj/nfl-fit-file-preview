@@ -2,7 +2,7 @@ import { solar } from './solar.js'
 
 export const editions = {
   solar,
-  biscayne: { number:'03', name:'Biscayne Dispatch', title:'Take another look at that climb.', intro:'Select a ride in Finder and press Space. Tilt the map and follow the road up the mountain.', cover:'mountain', feature:'terrain' },
+  biscayne: { number:'03', name:'Biscayne Dispatch', title:'Take another look at that climb.', intro:'Select a ride in Finder and press Space. Tilt the map and follow the road up the mountain.', cover:'relief', feature:'map' },
   copy: { number:'05', name:'Copy Shop', title:'Your ride. On paper.', intro:'Press Space on a route file in Finder. Frame your map, save a PNG and print it.', cover:'frame', feature:'export' },
   six: { number:'06', name:'Six Colors', title:'Remember that ride?', intro:'Select the file in Finder and press the spacebar. FIT Preview shows you where you went, how far you rode and how much you climbed.', cover:'relief', feature:'chart' }
 }

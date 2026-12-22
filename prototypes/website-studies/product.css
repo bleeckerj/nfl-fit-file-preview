@@ -66,7 +66,7 @@ footer { flex-wrap:wrap; padding-block:26px; border-top:1px solid }
 .tour:hover { text-decoration:none; transform:translateY(-2px) }
 .release { font-size:12px }
 .lead,.gallery { min-width:0; width:100% }
-.directory { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); padding:18px var(--gutter); gap:6px; border-block:2px solid; font:650 15px/1.1 var(--sans) }
+.directory { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); padding:18px var(--gutter); gap:6px; border-block:2px solid; font:650 15px/1.1 var(--sans) }
 .directory a { display:flex; align-items:center; gap:.6em; min-height:46px; text-decoration:none }
 .directory b { font:600 12px var(--mono) }
 .story,#video { border-top:1px solid }
@@ -83,6 +83,7 @@ footer { flex-wrap:wrap; padding-block:26px; border-top:1px solid }
 #fargo .screen img { height:100%; background:transparent }
 figcaption { margin-top:14px; min-height:2.7em }
 .panel { align-items:start; border-top:2px solid }
+.panel-title .download-pair { margin-top:20px }
 .panel-title p { margin-top:20px; font:500 14px/1.5 var(--mono) }
 .instructions ol { list-style:none; counter-reset:step; margin-bottom:32px; padding:0 }
 .instructions li { counter-increment:step; display:grid; grid-template-columns:40px 1fr; row-gap:8px; margin-bottom:24px }

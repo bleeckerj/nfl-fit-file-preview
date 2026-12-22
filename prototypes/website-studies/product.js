@@ -74,7 +74,7 @@ export function productMarkup(edition, { prefix = '', local = false, originals =
     <header id="top" data-place="top">
       <nav class="product-nav" aria-label="FIT Preview">
         ${link('top','FIT Preview <span>for Mac</span>','home')}
-        <div>${nav('finder','Quick Look')}${nav('terrain','Terrain')}${nav('export','Export')}${nav('setup','Setup')}</div>
+        <div>${nav('finder','Quick Look')}${nav('export','Export')}${nav('setup','Setup')}</div>
       </nav>
     </header>
     <main id="main" tabindex="-1">
@@ -100,6 +100,7 @@ export function productMarkup(edition, { prefix = '', local = false, originals =
         <div class="panel-title">
           ${copy('setup.title','Setup heading',copyText['setup.title'],'h2')}
           <p>${title}<br>${releaseNote}<br>Apple silicon and Intel</p>
+          ${sequence.length % 2 === 1 ? downloadPair : ''}
         </div>
         <div class="instructions"><ol>${guides}</ol>${qa}</div>
       </section>

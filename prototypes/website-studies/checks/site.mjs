@@ -75,6 +75,17 @@ function checkDownloads(doc, local = false) {
 
 const publicPage = JSDOM.fragment(productMarkup(solar))
 checkDownloads(publicPage)
+const features = ['map', 'finder', 'chart', 'export', 'browse']
+const links = [...publicPage.querySelectorAll('.directory a')]
+assert.equal(links.length, features.length)
+assert.equal(publicPage.querySelectorAll('.story').length, features.length)
+assert.equal(publicPage.querySelector('#terrain, a[href="#terrain"]'), null)
+features.forEach((id, index) => {
+  const number = String(index + 1).padStart(2, '0')
+  assert.equal(links[index].getAttribute('href'), '#' + id)
+  assert.equal(links[index].querySelector('b').textContent, number)
+  assert.equal(publicPage.querySelector('#' + id + ' .folio b').textContent, number)
+})
 const guide = publicPage.querySelector('#map .mapbox-guide')
 assert.match(publicPage.querySelector('#map').textContent, /free personal key from Mapbox/)
 assert.equal(guide.querySelectorAll('ol li').length, 3)

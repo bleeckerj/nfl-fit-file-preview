@@ -3,7 +3,6 @@ export const sections = {
   top: 'FIT Preview',
   finder: 'Press Space',
   map: 'Explore the map',
-  terrain: 'Look at that climb',
   chart: 'Follow your ride',
   export: 'Frame and save',
   browse: 'Browse your collection',
@@ -23,14 +22,8 @@ export const stories = {
   map: {
     label:'Maps', title:'Which way did you go?',
     body:'Drag the map to follow a turn. Scroll to get closer. Choose Fit Route to see the whole ride again, with north at the top.',
-    detail:'Apple Maps, Relief and basic Terrain work without a key. For Blackbird and Satellite, you can get a free personal key from Mapbox. Mapbox calls it a public access token.',
+    detail:'Apple Maps and Relief work without a key. For Blackbird and Satellite, you can get a free personal key from Mapbox. Mapbox calls it a public access token.',
     photos:['relief','coast','grind']
-  },
-  terrain: {
-    label:'Terrain', title:'Look at that climb.',
-    body:'Choose Terrain to see the ground beneath your route in three dimensions. Drag to turn the mountain, change the height and follow the switchbacks around the ridge.',
-    detail:'Hold Shift while you drag to move across the terrain. Choose Reset View to return to the whole route.',
-    photos:['mountain','relief']
   },
   chart: {
     label:'Ride data', title:'Where was the steep bit?',
@@ -58,7 +51,7 @@ export const setup = [
 ]
 export const questions = [
   ['Which files can I open?', 'FIT activities and courses, GPX tracks and routes, TCX v2 activities, and KML lines and named placemarks. GPX distance is approximate. Without GPS positions, FIT Preview shows the available activity details.'],
-  ['What stays on my Mac?', 'FIT Preview reads your files and draws thumbnails on your Mac. Maps and terrain load over the network. Map providers receive requests for the area in view. Apple Maps, Relief and basic Terrain work without an account.'],
+  ['What stays on my Mac?', 'FIT Preview reads your files and draws thumbnails on your Mac. Maps and elevation data load over the network. Map providers receive requests for the area in view. Apple Maps and Relief work without an account.'],
   ['Seeing only a file icon?', 'Open FIT Preview and choose Quick Look Settings. Check that FIT Route Preview is on. You can also find Quick Look in System Settings under General → Login Items & Extensions.'],
   ['Can’t open a ride or save a PNG?', 'If FIT Preview offers Open Files & Folders Settings, allow access to the affected folder or drive and click Try Again. You can also choose File → Open in FIT Preview or choose a different destination for your PNG.']
 ]
