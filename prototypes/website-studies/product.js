@@ -9,6 +9,17 @@ function screen(key, priority = false, labeled = false) {
   return labeled ? `<div class="chart"><span>${item.label}</span>${image}</div>` : image
 }
 
+function traceVideo() {
+  const poster = delivery('6af9fda0-c0e2-4366-62e4-d7b371410300')
+  const player = 'https://player.mux.com/isbSsT7IPWTnCmWFn201y8GLEDoroxJ00Hf01LbPZFNLRE'
+  return `<div class="trace-video">
+    <img src="${poster}" alt="" width="1080" height="1350" loading="lazy">
+    <iframe title="Pacific to the Left, Pacific to the Right — Overland Traces"
+      src="${player}?autoplay=true&amp;muted=true&amp;loop=true&amp;poster=${encodeURIComponent(poster)}"
+      width="1080" height="1350" loading="lazy" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+  </div>`
+}
+
 function mapboxGuide() {
   return `<details class="mapbox-guide">
     <summary>How do I get a token?</summary>
@@ -136,9 +147,7 @@ export function productMarkup(edition, { prefix = '', local = false, originals =
             <a class="product-link" href="${traces}">Visit Overland Traces ↗</a>
             <a href="https://overlandtraces.com/samples#explore">${copy('video.action','Overland Traces link',copyText['video.action'],'span')}</a>
           </div>
-          <iframe class="trace-video" title="Pacific to the Left, Pacific to the Right — Overland Traces"
-            src="https://player.mux.com/isbSsT7IPWTnCmWFn201y8GLEDoroxJ00Hf01LbPZFNLRE?muted=true"
-            width="1080" height="1350" loading="lazy" allow="fullscreen; picture-in-picture" allowfullscreen></iframe>
+          ${traceVideo()}
         </article>
       </section>
     </main>

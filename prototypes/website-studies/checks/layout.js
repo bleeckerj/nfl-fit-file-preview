@@ -49,6 +49,10 @@ function measure(previous) {
     near(rect(story.querySelector('.words > p:not(.folio)')).left,nav.left,story.id+' text')
     if (story.id === 'video') {
       near(media.height,media.width*5/4,'Overland Traces frame')
+      for (const layer of story.querySelectorAll('.trace-video img, .trace-video iframe')) {
+        const box = rect(layer)
+        for (const edge of ['top','right','bottom','left']) near(box[edge],media[edge],'Overland Traces '+edge)
+      }
       const heading = rect(story.querySelector('h3'))
       if (phone) {
         near(heading.left,media.left,'Overland Traces heading left')
