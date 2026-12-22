@@ -126,6 +126,77 @@ final class AdditionalFormatTests: XCTestCase {
         }
     }
 
+    func testTCXCourseWithSeparateTracksAndCues() throws {
+        let xml = """
+        <TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:x="urn:other">
+          <Courses>
+            <Course><Name>Empty</Name><Lap><BeginPosition><LatitudeDegrees>4</LatitudeDegrees>
+              <LongitudeDegrees>5</LongitudeDegrees></BeginPosition></Lap></Course>
+            <Course><Name>  Pass &amp; Ridge </Name><x:Name>Foreign</x:Name>
+              <Track>
+                <Trackpoint><Position><LatitudeDegrees>34</LatitudeDegrees><LongitudeDegrees>-118</LongitudeDegrees></Position>
+                  <AltitudeMeters>120</AltitudeMeters></Trackpoint>
+                <Trackpoint><Position><LatitudeDegrees>34.01</LatitudeDegrees><LongitudeDegrees>-118</LongitudeDegrees></Position>
+                  <AltitudeMeters>150</AltitudeMeters></Trackpoint>
+              </Track>
+              <Track>
+                <Trackpoint><Position><LatitudeDegrees>35</LatitudeDegrees><LongitudeDegrees>-119</LongitudeDegrees></Position></Trackpoint>
+                <Trackpoint><Position><LatitudeDegrees>35.01</LatitudeDegrees><LongitudeDegrees>-119</LongitudeDegrees></Position></Trackpoint>
+              </Track>
+              <CoursePoint><Name>Left</Name><Position><LatitudeDegrees>34.01</LatitudeDegrees>
+                <LongitudeDegrees>-118</LongitudeDegrees></Position></CoursePoint>
+              <CoursePoint><Name>Missing position</Name></CoursePoint>
+            </Course>
+            <Course><Name>Later</Name></Course>
+          </Courses>
+        </TrainingCenterDatabase>
+        """
+        let data = Data(xml.utf8)
+        let route = try TCXRouteDecoder.decode(data: data, filename: "plan.TCX")
+        XCTAssertEqual(route.metadata.name, "Pass & Ridge")
+        XCTAssertNil(route.metadata.activityCount)
+        XCTAssertNil(route.date)
+        XCTAssertNil(route.durationSeconds)
+        XCTAssertEqual(route.segments.map(\.count), [2, 2])
+        XCTAssertEqual(try XCTUnwrap(route.distanceMeters), 2224, accuracy: 5)
+        XCTAssertEqual(route.profile.map(\.elevation), [120, 150, nil, nil])
+        XCTAssertEqual(route.profile.map(\.beginsSegment), [true, false, true, false])
+        XCTAssertEqual(route.placemarks.map(\.name), ["Left"])
+        XCTAssertEqual(route.placemarks.first?.coordinate, route.segments.first?.last)
+        let icon = try TCXRouteDecoder.decode(data: data, filename: "plan.TCX", includesProfile: false)
+        XCTAssertEqual(icon.segments, route.segments)
+        XCTAssertNotNil(RouteThumbnailOutline(segments: icon.segments))
+        XCTAssertTrue(icon.profile.isEmpty)
+        XCTAssertTrue(icon.placemarks.isEmpty)
+    }
+
+    func testTCXPrefersActivityAndFallsBackToFirstDrawableCourse() throws {
+        let track = """
+        <Track>
+          <Trackpoint><Position><LatitudeDegrees>34</LatitudeDegrees><LongitudeDegrees>-118</LongitudeDegrees></Position></Trackpoint>
+          <Trackpoint><Position><LatitudeDegrees>35</LatitudeDegrees><LongitudeDegrees>-119</LongitudeDegrees></Position></Trackpoint>
+        </Track>
+        """
+        let courses = "<Courses><Course><Name>First</Name>\(track)</Course><Course><Name>Next</Name>\(track)</Course></Courses>"
+        func decode(_ body: String) throws -> RouteSummary {
+            let xml = """
+            <TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2">
+              \(body)
+            </TrainingCenterDatabase>
+            """
+            return try TCXRouteDecoder.decode(data: Data(xml.utf8), filename: "mixed.tcx")
+        }
+        let activity = "<Activities><Activity Sport=\"Running\"><Lap>\(track)</Lap></Activity></Activities>"
+        for body in [activity + courses, courses + activity] {
+            let result = try decode(body)
+            XCTAssertEqual(result.metadata.activityTypes, ["Running"])
+            XCTAssertNil(result.metadata.name)
+            XCTAssertEqual(result.pointCount, 2)
+        }
+        XCTAssertEqual(try decode("<Activities><Activity/></Activities>" + courses).metadata.name, "First")
+        XCTAssertThrowsError(try decode("<Courses><Course><Name>Empty</Name></Course></Courses>"))
+    }
+
     func testTCXSelectsFirstValidActivityAndKeepsLapBreaks() throws {
         let xml = """
         <TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"

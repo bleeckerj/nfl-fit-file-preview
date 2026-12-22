@@ -11,12 +11,13 @@ enum TCXRouteDecoder {
         try LocalRouteXML(start: reader.start, end: reader.end)
             .parse(data, format: "TCX", allowIndentedDeclaration: true)
         guard reader.validRoot else { throw RouteXMLFileError.malformed("TCX") }
-        guard var activity = reader.selected else { throw RouteXMLFileError.empty("TCX") }
-        return activity.summary(filename: filename, activityCount: reader.activityCount)
+        guard var route = reader.activity ?? reader.course else { throw RouteXMLFileError.empty("TCX") }
+        return route.summary(filename: filename, activityCount: reader.activity == nil ? nil : reader.activityCount)
     }
 }
 
 private struct TCXPoint {
+    var name: String?
     var date: Date?
     var latitude: Double?
     var longitude: Double?
@@ -24,9 +25,16 @@ private struct TCXPoint {
     var heartRate: Double?
     var cadence: Double?
     var power: Double?
+
+    var coordinate: RouteCoordinate? {
+        guard let latitude, let longitude else { return nil }
+        return RouteCoordinate(latitude: latitude, longitude: longitude)
+    }
 }
 
-private struct TCXActivity {
+private struct TCXRoute {
+    var name: String?
+    var placemarks: [RoutePlacemark] = []
     var sport: String?
     var activityDate: Date?
     private var firstSample: Date?
@@ -38,11 +46,10 @@ private struct TCXActivity {
     private var profile = RouteProfileBuilder()
     private var sensors = SensorAccumulator()
     private(set) var isPreviewable = false
+    var hasCourseLine: Bool { geometry.segments.contains { $0.count > 1 } }
 
     mutating func append(_ point: TCXPoint, includesProfile: Bool) {
-        let coordinate = point.latitude.flatMap { latitude in point.longitude.flatMap {
-            RouteCoordinate(latitude: latitude, longitude: $0)
-        } }
+        let coordinate = point.coordinate
         geometry.append(coordinate)
         if let previousCoordinate, let coordinate { distance += RouteDistance.meters(from: previousCoordinate, to: coordinate) }
         previousCoordinate = coordinate
@@ -68,24 +75,33 @@ private struct TCXActivity {
         previousCoordinate = nil
     }
 
-    mutating func summary(filename: String, activityCount: Int) -> RouteSummary {
+    mutating func summary(filename: String, activityCount: Int?) -> RouteSummary {
         split()
         let date = activityDate ?? firstSample
         let elapsed = firstSample.flatMap { first in lastSample?.timeIntervalSince(first) }
-        let metadata = RouteMetadata(activityCount: activityCount, activityTypes: sport.map { [$0] } ?? [],
+        let metadata = RouteMetadata(activityCount: activityCount, name: name, activityTypes: sport.map { [$0] } ?? [],
             elevation: elevations.finish(), sensors: sensors.statistics)
         return RouteSummary(filename: filename, segments: geometry.finish(), date: date,
             distanceMeters: distance > 0 ? distance : nil, durationSeconds: elapsed,
-            durationIsElapsed: true, distanceIsEstimated: true, metadata: metadata, profile: profile.samples)
+            durationIsElapsed: true, distanceIsEstimated: true, metadata: metadata, profile: profile.samples,
+            placemarks: placemarks)
     }
 }
 
 private final class TCXReader {
     private static let namespace = "http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"
     private static let extensionNamespace = "http://www.garmin.com/xmlschemas/ActivityExtension/v2"
-    private static let activity = ["TrainingCenterDatabase", "Activities", "Activity"]
-    private static let track = activity + ["Lap", "Track"]
-    private static let trackpoint = track + ["Trackpoint"]
+    private static let activityPath = ["TrainingCenterDatabase", "Activities", "Activity"]
+    private static let coursePath = ["TrainingCenterDatabase", "Courses", "Course"]
+    private static let cuePath = coursePath + ["CoursePoint"]
+    private static let courseName = coursePath + ["Name"]
+    private static let cueName = cuePath + ["Name"]
+    private static let activityID = activityPath + ["Id"]
+    private static let activityTrack = activityPath + ["Lap", "Track"]
+    private static let courseTrack = coursePath + ["Track"]
+    private static let activityPoint = activityTrack + ["Trackpoint"]
+    private static let coursePoint = courseTrack + ["Trackpoint"]
+    private static let pointPaths = [activityPoint, coursePoint, cuePath]
     private let includesProfile: Bool
     private let timestamps = ISO8601DateFormatter()
     private let fractionalTimestamps: ISO8601DateFormatter = {
@@ -93,35 +109,58 @@ private final class TCXReader {
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return formatter
     }()
-    private var current = TCXActivity()
+    private var current = TCXRoute()
     private var point = TCXPoint()
     private(set) var validRoot = false
-    private(set) var selected: TCXActivity?
+    private(set) var activity: TCXRoute?
+    private(set) var course: TCXRoute?
     private(set) var activityCount = 0
 
     init(includesProfile: Bool) { self.includesProfile = includesProfile }
+
+    private func shouldRead(_ names: [String]) -> Bool {
+        guard validRoot, activity == nil else { return false }
+        if course != nil && names.starts(with: Self.coursePath) { return false }
+        return includesProfile || !names.starts(with: Self.cuePath)
+    }
 
     func start(_ path: [RouteXMLElement], attributes: [String: String]) -> Int? {
         let names = path.map { $0.namespace == Self.namespace ? $0.name : "" }
         if names.count == 1 { validRoot = names == ["TrainingCenterDatabase"] }
         guard validRoot else { return nil }
-        if names == Self.activity {
-            activityCount += 1
-            current = TCXActivity()
-            current.sport = MetadataText.clean(attributes["Sport"])
+        if names == Self.activityPath { activityCount += 1 }
+        guard shouldRead(names) else { return nil }
+        if names == Self.activityPath || names == Self.coursePath {
+            current = TCXRoute()
+            if names == Self.activityPath { current.sport = MetadataText.clean(attributes["Sport"]) }
         }
-        guard selected == nil else { return nil }
-        if names == Self.trackpoint { point = TCXPoint() }
+        if Self.pointPaths.contains(names) { point = TCXPoint() }
+        if names == Self.courseName || names == Self.cueName { return 16_384 }
         return field(path, names: names) == nil ? nil : 256
     }
 
     func end(_ path: [RouteXMLElement], text: String?) {
-        guard selected == nil, validRoot else { return }
         let names = path.map { $0.namespace == Self.namespace ? $0.name : "" }
-        if names == Self.trackpoint { current.append(point, includesProfile: includesProfile); return }
-        if names == Self.track { current.split(); return }
-        if names == Self.activity {
-            if current.isPreviewable { selected = current }
+        guard shouldRead(names) else { return }
+        if names == Self.activityPoint || names == Self.coursePoint {
+            current.append(point, includesProfile: includesProfile)
+            return
+        }
+        if names == Self.activityTrack || names == Self.courseTrack { current.split(); return }
+        if names == Self.activityPath {
+            if current.isPreviewable { activity = current }
+            return
+        }
+        if names == Self.coursePath {
+            if current.hasCourseLine { course = current }
+            return
+        }
+        if names == Self.courseName { current.name = MetadataText.clean(text); return }
+        if names == Self.cueName { point.name = MetadataText.clean(text); return }
+        if names == Self.cuePath {
+            if let name = point.name, let coordinate = point.coordinate {
+                current.placemarks.append(RoutePlacemark(name: name, coordinate: coordinate))
+            }
             return
         }
         guard let text, let field = field(path, names: names) else { return }
@@ -140,12 +179,14 @@ private final class TCXReader {
     }
 
     private func field(_ path: [RouteXMLElement], names: [String]) -> String? {
-        if names == Self.activity + ["Id"] { return "Id" }
-        let suffix = Array(names.dropFirst(Self.trackpoint.count))
-        guard names.starts(with: Self.trackpoint), let leaf = suffix.last else { return nil }
+        if names == Self.activityID { return "Id" }
+        guard let prefix = Self.pointPaths.first(where: { names.starts(with: $0) }),
+              let leaf = names.last else { return nil }
+        let suffix = Array(names.dropFirst(prefix.count))
+        if suffix == ["Position", "LatitudeDegrees"] || suffix == ["Position", "LongitudeDegrees"] { return leaf }
+        guard prefix != Self.cuePath else { return nil }
         if suffix.count == 1, ["Time", "AltitudeMeters", "Cadence"].contains(leaf) { return leaf }
         if suffix == ["HeartRateBpm", "Value"] { return "Value" }
-        if suffix == ["Position", "LatitudeDegrees"] || suffix == ["Position", "LongitudeDegrees"] { return leaf }
         if suffix == ["Extensions", "", ""],
            path.suffix(2).map(\.namespace).allSatisfy({ $0 == Self.extensionNamespace }),
            path.suffix(2).map(\.name) == ["TPX", "Watts"] { return "Watts" }
