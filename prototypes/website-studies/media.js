@@ -29,14 +29,14 @@ export const images = {
     "height": 1400
   },
   "frame": {
-    "id": "1166f616-235f-419a-b136-0fcf7f1ae500",
-    "width": 2300,
-    "height": 1620
+    "id": "58380384-dd90-4748-9f71-5b3b131f3900",
+    "width": 1600,
+    "height": 1580
   },
   "print": {
-    "id": "0f2b8363-978b-42ab-17b9-f8ae037e3300",
-    "width": 2400,
-    "height": 2492
+    "id": "6986fb07-313a-42f3-ea25-6c9dc9163000",
+    "width": 1920,
+    "height": 2858
   },
   "elevation": {
     "id": "ecbdb34f-3a1f-437a-f5ae-df49560eaa00",

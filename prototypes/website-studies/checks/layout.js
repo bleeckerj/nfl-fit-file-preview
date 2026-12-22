@@ -56,6 +56,17 @@ function measure(previous) {
       } else near(heading.top,media.top,'Overland Traces heading top')
       if (media.width < 1) errors.push('Missing video')
     }
+    if (story.id === 'export') {
+      const image = story.querySelector('.screen img')
+      const box = rect(image)
+      const style = getComputedStyle(image)
+      near(box.left,media.left,'Frame & Save image')
+      if (style.objectFit !== 'contain' || !style.objectPosition.startsWith('0%'))
+        errors.push('Frame & Save image must be fully visible and left aligned')
+      if (phone) near(box.width,media.width,'Frame & Save mobile width')
+      for (const button of story.querySelectorAll('.choices button'))
+        near(rect(button).height,44,'Frame & Save control height')
+    }
     near(media.right,width-nav.left,story.id+' right')
     const visit = story.querySelector('.product-link')
     if (visit) near(rect(visit).left,nav.left,story.id+' link')

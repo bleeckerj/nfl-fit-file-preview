@@ -76,8 +76,8 @@ footer { flex-wrap:wrap; padding-block:26px; border-top:1px solid }
 .choices [aria-pressed=true] { background:var(--button,#111); color:var(--on-button,white); border-color:var(--button,#111) }
 .screen { display:flex; align-items:center; justify-content:center }
 .screen img { background:white }
-#export .screen { aspect-ratio:1.42 }
-#export .screen img { height:100%; background:transparent }
+#export .screen { height:min(55vw,70svh) }
+#export .screen img { height:100%; object-position:left center; background:transparent }
 #browse .screen img { background:transparent }
 #fargo .screen { aspect-ratio:1.5 }
 #fargo .screen img { height:100%; background:transparent }
@@ -122,8 +122,7 @@ details p { padding-bottom:20px }
   :is(.story, .products article) .words { display:contents }
   :is(.story, .products article) :is(.folio, h2, h3) { order:-2 }
   :is(.story, .products article) :is(.gallery,.trace-video) { order:-1 }
-  #export .screen { aspect-ratio:auto }
-   #export .screen img { height:auto }
+  #export .screen, #export .screen img { height:auto }
   .products .words > a { justify-self:start }
   .words p { max-width:56ch }
   .release { font-size:12px }

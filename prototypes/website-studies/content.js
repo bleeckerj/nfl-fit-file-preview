@@ -38,9 +38,9 @@ export const stories = {
     photos:['elevation','power','heart']
   },
   export: {
-    label:'Frame & Save', title:'Make a map to keep.',
-    body:'Choose a view, adjust the line weight and color, and pick the details you want under the map. Add a name, distance, elapsed time, ascent or an elevation profile.',
-    detail:'Choose 16:9, 5:4, 4:5 or 9:16. Whole image fits the map and its details into the frame. Save a PNG and the original route file stays unchanged.',
+    label:'Frame & Save', title:'Save your preview as a PNG.',
+    body:'Choose Frame & Save. Pick a frame, position the map and adjust the route line. Select the ride details you want below the map, then click Save PNG…',
+    detail:'Choose 16:9, 5:4, 4:5 or 9:16. View applies those proportions to the map. Whole image fits the map and ride details together. Your original route file stays unchanged.',
     photos:['frame','print']
   },
   browse: {

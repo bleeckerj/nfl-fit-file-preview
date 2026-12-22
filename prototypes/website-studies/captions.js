@@ -26,13 +26,13 @@ export const captions = {
   },
   "frame": {
     "label": "Frame & Save",
-    "caption": "Gravel Mob in Frame & Save with the terrain view selected.",
-    "alt": "The complete terrain preview, elevation profile and ride statistics sit beside the PNG size, details and trace controls."
+    "caption": "Piuma Was Unnecessary in Blackbird. Choose 4:5 and View, then click Save PNG…",
+    "alt": "FIT Preview shows a lime route through the Santa Monica Mountains beside the 4:5 framing controls and the Save PNG button."
   },
   "print": {
     "label": "Saved PNG",
-    "caption": "Gravel Mob with the route, ride details and elevation profile in the exported PNG.",
-    "alt": "A cyan loop circles Ojai on a three-dimensional terrain model above the distance, elapsed time, ascent and elevation profile."
+    "caption": "The saved PNG includes the route, distance, elapsed time, ascent and elevation graph.",
+    "alt": "A lime route loops through the mountains above Malibu and Santa Monica on a black-and-white map. The saved image includes ride statistics and a blue elevation profile."
   },
   "elevation": {
     "label": "Elevation",
