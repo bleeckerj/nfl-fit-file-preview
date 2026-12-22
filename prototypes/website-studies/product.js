@@ -22,7 +22,7 @@ function mapboxGuide() {
 }
 
 // The public page uses ordinary fragment links and the notarized GitHub download.
-export function productMarkup(edition, { prefix = '', local = false, originals = null, footer = true } = {}) {
+export function productMarkup(edition, { prefix = '', local = false, originals = null, footer = true, nflOrigin = 'https://nearfuturelaboratory.com' } = {}) {
   const getApp = `<a class="tour" href="${local ? download : publicDownload}"${local ? ' download="'+file+'"' : ''}>Download for Mac <span aria-hidden="true">↓</span></a>`
   const fargo = 'https://fargofile.com/'
   const traces = 'https://overlandtraces.com/'
@@ -111,7 +111,7 @@ export function productMarkup(edition, { prefix = '', local = false, originals =
         <div>
           ${copy('origin.body','OMATA story',copyText['origin.body'])}
           ${copy('origin.preview','OMATA story · Quick Look',copyText['origin.preview'])}
-          <a href="https://nearfuturelaboratory.com/projects/2026/10/fit-preview/">Read the project notes ↗</a>
+          <a href="${nflOrigin}/projects/2026/10/fit-preview/">Read the project notes ↗</a>
         </div>
       </section>
       <section class="products" id="products" data-place="products">
@@ -142,7 +142,7 @@ export function productMarkup(edition, { prefix = '', local = false, originals =
       </section>
     </main>
     ${footer ? `<footer>
-      <a href="https://nearfuturelaboratory.com/">Near Future Laboratory</a>
+      <a href="${nflOrigin}/">Near Future Laboratory</a>
       <a href="${koFi}">${copy('tip','Ko-fi link',tipLabel,'span')}</a>
       <a href="https://github.com/bleeckerj/nfl-fit-file-preview/issues">Report an issue ↗</a>
       ${link('top','Back to top ↑')}
