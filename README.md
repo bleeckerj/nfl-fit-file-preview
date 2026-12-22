@@ -2,11 +2,11 @@
 
 FIT Preview shows FIT, GPX, TCX and KML routes in Finder on Apple silicon and Intel Macs running macOS 15 or later. Press Space to explore maps, terrain and ride data. Use Frame & Save to export a PNG.
 
-## Test the current version
+## Download and install
 
-[Download FIT Preview 1.1 Preview 10 for Mac](https://github.com/bleeckerj/nfl-fit-file-preview/releases/download/v1.1.0-preview.10/FIT-Preview-1.1.0-preview.10-universal.dmg) · [Release notes and checksum](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.1.0-preview.10)
+[Download FIT Preview 1.2 Release 2 for Mac](https://github.com/bleeckerj/nfl-fit-file-preview/releases/download/v1.2.0-release.2/FIT-Preview-1.2.0-release.2-universal.dmg) · [Release notes and checksum](https://github.com/bleeckerj/nfl-fit-file-preview/releases/tag/v1.2.0-release.2)
 
-Build 15 runs on Apple silicon and Intel Macs with macOS 15 or later. I signed the app and disk image with a Developer ID certificate. Apple notarized both.
+Build 16 runs on Apple silicon and Intel Macs with macOS 15 or later. I signed the app and disk image with a Developer ID certificate. Apple notarized both.
 
 1. Open the DMG and drag **FIT Preview** into **Applications**.
 2. Open FIT Preview and click **Open Quick Look Settings**. Enable **FIT Route Preview** and **FIT Route Thumbnails**. You can quit the app. Leave it in Applications.
@@ -14,19 +14,17 @@ Build 15 runs on Apple silicon and Intel Macs with macOS 15 or later. I signed t
 
 If Finder shows a generic icon, open **System Settings → General → Login Items & Extensions → Quick Look** and check both extensions. If macOS blocks the app, see [Apple’s guide to opening downloaded apps](https://support.apple.com/en-us/102445).
 
-### Gravel Mob GPX route in Finder
+### Gravel Mob around Ojai
 
-![Finder shows the Gravel Mob route near Ojai on a shaded relief map, with an elevation profile below.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/760cdf12-1b8f-46d0-3c9f-3654a5846600/full)
+Open the GPX file in Finder with **Space** and choose **Relief**. The cyan line follows the route through the mountains around Ojai.
 
-### FIT file preview
-
-![Quick Look shows a coastal FIT route, distance, activity time, and map controls.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/34222f95-f3fe-4b92-ed59-55e13e863b00/full)
+![The Gravel Mob route circles Ojai on a grayscale relief map, with the elevation profile below.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/48c559c7-80d9-46ee-56e2-81ef22067400/full)
 
 <p align="center">
   <img alt="Platform: macOS 15 or later" src="https://img.shields.io/badge/macOS-15%2B-1263ff?style=flat-square" />
   <img alt="Native AppKit and MapKit interface" src="https://img.shields.io/badge/native-AppKit%20%2B%20MapKit-081b41?style=flat-square" />
   <img alt="FIT and GPX decoded locally" src="https://img.shields.io/badge/FIT%20%2B%20GPX-decoded%20locally-00895c?style=flat-square" />
-  <img alt="Notarized prerelease" src="https://img.shields.io/badge/status-notarized%20prerelease-ff675c?style=flat-square" />
+  <img alt="Notarized release" src="https://img.shields.io/badge/status-notarized%20release-ff675c?style=flat-square" />
 </p>
 
 FIT Preview reads route files on your Mac and opens them on Apple Maps in Quick Look. Tilt and rotate the map or switch to Terrain for a 3D model of the ground around a route. Finder can also show offline route thumbnails. [Map and terrain setup](docs/MAPLIBRE.md)
@@ -52,7 +50,7 @@ FIT Preview reads route files on your Mac and opens them on Apple Maps in Quick 
 
 ## Build from source
 
-These instructions are for developers building FIT Preview 1.1.
+These instructions are for developers building FIT Preview 1.2.
 
 ### Build requirements
 
@@ -70,7 +68,7 @@ bash scripts/install.sh
 
 Run these commands from the repository root. If FIT Preview is already installed, use `bash scripts/install.sh --update`. You can also open [FITPreview.xcodeproj](FITPreview.xcodeproj) in Xcode and build the **FITPreview** scheme. Garmin's FIT SDK version and the resolved dependencies are pinned in the project and package lockfile. Optional MapLibre setup is described in [the map guide](docs/MAPLIBRE.md#local-configuration-and-build).
 
-## Using FIT Preview 1.1
+## Using FIT Preview 1.2
 
 ### Preview a recording
 
@@ -80,6 +78,12 @@ Run these commands from the repository root. If FIT Preview is already installed
 4. Scrub the chart or explore the map and Terrain. Press **space** again to close the preview.
 
 If Finder shows a generic file icon, use [the troubleshooting steps below](#troubleshooting). The current extension recognizes both Garmin and OMATA FIT identifiers.
+
+### Follow a climb on the map
+
+In `WildernessRoute.gpx`, move the pointer along the elevation profile to mile 47.2. The marker on the map follows the pointer. Click to pin the reading, then switch to **Power** or **Heart Rate** to compare the readings at the same point.
+
+![Quick Look shows a marker on WildernessRoute.gpx at mile 47.2 and a matching cursor on the elevation profile.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/ecbdb34f-3a1f-437a-f5ae-df49560eaa00/full)
 
 ### If macOS denies access to a route or PNG
 
@@ -109,6 +113,16 @@ In Finder, press Space on a route file. Choose **Frame & Save** to keep working 
 3. Select the route name, date, distance, elapsed time, ascent, descent and elevation graph you want. You can edit the name and change units. Missing values are disabled. An ≈ marks an estimate. FIT elapsed time includes pauses when the file supplies a complete elapsed total.
 4. Drag the **Trace** slider to adjust the route width from 0.5 to 12 points. Click the color swatch to change the line color. Your changes apply to the preview and the PNG for the current file.
 5. Check the dimensions on **Save PNG**, then choose a destination. The image contains the selected details as visible text and graphics. The original route file stays unchanged. Choose **Preview** to return to the interactive chart.
+
+### Piuma Was Unnecessary
+
+For this ride through the Santa Monica Mountains, choose **Blackbird**, open **Frame & Save**, and select **4:5** and **View**. Choose a lime trace and include the distance, elapsed time, ascent, and elevation graph.
+
+![The Frame & Save editor shows a lime route over the Blackbird map beside the 4:5 framing controls and Save PNG button.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/58380384-dd90-4748-9f71-5b3b131f3900/full)
+
+Click **Save PNG**. With **View** selected, the map keeps its 4:5 frame. FIT Preview adds the ride statistics and elevation profile below it.
+
+![The exported Piuma Was Unnecessary map shows the route above Malibu and Santa Monica, with ride statistics and a blue elevation profile.](https://imagedelivery.net/gaLGizR3kCgx5yRLtiRIOw/6986fb07-313a-42f3-ea25-6c9dc9163000/full)
 
 ### Install a rebuilt version
 
@@ -253,7 +267,7 @@ Imagery failures leave locally decoded statistics available. Use **Fit Route** t
 
 The signed Debug and Release builds use Developer ID profiles for shared Keychain access. The app, both extensions and the map helper are sandboxed. No build copies the local token into the bundle. The [distribution guide](docs/DISTRIBUTION.md) describes immutable source snapshots, Node dependency preparation, all four signed components, packaging, and checksums.
 
-For Preview 10, all four components passed Developer ID and hardened runtime checks. The public DMG and the app inside passed ticket validation and Gatekeeper assessment. Clean installation and Finder behavior on a second Mac remain unverified.
+For 1.2 Release 2, all four components passed Developer ID and hardened runtime checks. The public DMG and the app inside passed ticket validation and Gatekeeper assessment. Clean installation and Finder behavior on a second Mac remain unverified.
 
 
 ## Project configuration and dependencies
