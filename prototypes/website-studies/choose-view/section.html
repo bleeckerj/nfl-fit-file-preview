@@ -1,0 +1,23 @@
+<section class="row" id="choose-view" aria-labelledby="view-heading">
+  <div class="words">
+    <p class="folio">Map tilt</p>
+    <h2 id="view-heading">Choose a view.</h2>
+    <p>Look straight down at the route or tilt the map toward the horizon. In FIT Preview, hold Command and drag up or down on the map.</p>
+    <div class="view-modes" hidden>
+      <div class="choices" role="group" aria-label="Playback">
+        <button type="button" data-mode="auto">Loop</button>
+        <button type="button" data-mode="scrub">Scrub</button>
+        <button type="button" data-mode="scroll">Scroll</button>
+      </div>
+      <p role="status"></p>
+    </div>
+  </div>
+  <figure>
+    <video src="./tilt.mp4" width="1030" height="812" muted playsinline loop controls preload="auto"
+      aria-label="The route through the Santa Monica Mountains tilts from an overhead view toward the horizon."></video>
+    <div class="view-transport" hidden>
+      <button type="button">Play</button>
+      <input type="range" aria-label="Map tilt video position" min="0" max="100" step="1" value="0">
+    </div>
+  </figure>
+</section>
